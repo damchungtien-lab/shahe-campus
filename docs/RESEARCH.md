@@ -20,3 +20,7 @@
 | [综合体育馆启用时间](https://www.sohu.com/a/591039518_434501) · [后勤服务中心](https://bhhq.buaa.edu.cn/info/1019/3751.htm) | 参考综合馆、咏曼剧场、比赛馆、跑廊与附属设施的功能，室内选择性重建。 |
 | [南门实景](https://commons.wikimedia.org/wiki/File:South_Gate_of_BUAA_Shahe_Campus.jpg) · [校门规范名称](https://news.buaa.edu.cn/info/1010/50245.htm) | 观察南门左右双塔的留空、顶部镂空横梁、校名墙和灯杆。其他校门根据平面位置和常见入口构成近似。 |
 | [光影北航](https://news.buaa.edu.cn/info/1007/48131.htm) | 参考沙河东门入口的标识颜色与字牌。未套用该文的学院路校区建筑。 |
+
+## 渲染实现依据
+
+使用 Godot 4.8 正式版的 [RenderingDevice](https://docs.godotengine.org/en/4.8/classes/class_renderingdevice.html)、[RDAccelerationStructureInstance](https://docs.godotengine.org/en/4.8/classes/class_rdaccelerationstructureinstance.html)、[RDAccelerationStructureGeometry](https://docs.godotengine.org/en/4.8/classes/class_rdaccelerationstructuregeometry.html)、[CompositorEffect](https://docs.godotengine.org/en/4.8/classes/class_compositoreffect.html)。代码在本机查询设备特性，支持时才允许启用光追选项。镜池和南湖的主反射通过独立镜像相机实现。

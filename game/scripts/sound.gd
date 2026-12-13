@@ -1,0 +1,221 @@
+extends Node
+## Original sound bed: cross-fades are keyed to the time, actual listener
+## position, speed, nearby residents and the rain mask used by the GPU.
+var world
+var bank={}
+var loops={}
+var oneshots=[]
+var spatial=[]
+var engines=[]
+var shot_index=0
+var scene_index=0
+var sound_ids=0
+var t:=0.
+var hour:=-1
+var last_note=-1.
+var random=RandomNumberGenerator.new()
+var amount:=.75
+var score:=.55
+var music_on:=true
+var radio=-1
+var horn_lock:=0.
+var footsteps:=0
+var in_hall:=false
+var last_soil:=""
+var cached_buses=[]
+var radio_names=["风的来信","起飞前一分钟","南湖夜谈"]
+var meter:AudioEffectCapture
+var measured:=0.
+var sample_frames:=0
+
+func clip(id:String):
+    if not bank.has(id):
+        bank[id]=load("res://sound/"+id+".ogg")
+    return bank[id]
+
+func loop(id:String):
+    var p=AudioStreamPlayer.new()
+    var asset=clip(id)
+    asset.loop=true
+    p.stream=asset
+    p.volume_db=-80.
+    add_child(p)
+    loops[id]=p
+    p.play()
+    return p
+
+func init(root):
+    world=root
+    random.seed=405
+    for id in ["wind","birds","insects","rain","quiet","courtyard","fountain","letters","airport","nocturne","tires","rotor","engine","bus"]:loop(id)
+    for i in 18:
+        var p=AudioStreamPlayer.new()
+        add_child(p)
+        oneshots.append(p)
+    for i in 10:
+        var s=AudioStreamPlayer3D.new()
+        s.unit_size=4.2
+        s.max_distance=92.
+        s.attenuation_filter_cutoff_hz=6100.
+        add_child(s)
+        spatial.append(s)
+    for i in 4:
+        var s=AudioStreamPlayer3D.new()
+        s.unit_size=4.5
+        s.max_distance=48.
+        s.attenuation_filter_cutoff_hz=4700.
+        s.volume_db=-80.
+        add_child(s)
+        engines.append(s)
+    if world.player:
+        var p=world.player
+        p.footfall.connect(foot)
+        p.landed.connect(func():emit("step0",.105,.78))
+        p.collided.connect(func():emit("bump",.27,random.randf_range(.91,1.12)))
+    preference()
+    if world.testing and "--monitor-audio" in OS.get_cmdline_user_args():
+        meter=AudioEffectCapture.new()
+        meter.buffer_length=.45
+        AudioServer.add_bus_effect(0,meter)
+
+func preference():
+    amount=world.archive.preference.volume
+    score=world.archive.preference.music
+    music_on=world.archive.preference.radio
+    AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.00001,amount)))
+
+func emit(id:String,gain:=.32,pitch:=1.):
+    if oneshots.is_empty():return
+    var player=oneshots[shot_index]
+    shot_index=(shot_index+1)%oneshots.size()
+    player.stream=clip(id)
+    player.volume_db=linear_to_db(maxf(.00001,gain))
+    player.pitch_scale=pitch
+    player.play()
+    sound_ids+=1
+
+func at(id:String,where:Vector3,gain:=.33,pitch:=1.,reach:=65.):
+    if spatial.is_empty():return
+    var s=spatial[scene_index]
+    scene_index=(scene_index+1)%spatial.size()
+    s.stream=clip(id)
+    s.global_position=where
+    s.max_distance=reach
+    s.unit_size=4. if reach<122. else 42.
+    s.volume_db=linear_to_db(maxf(.00001,gain))
+    s.pitch_scale=pitch
+    s.play()
+    sound_ids+=1
+
+func foot(fast):
+    if not world.player or world.player.mode!=0:return
+    var p=world.player.global_position
+    var id="step"+str(footsteps%4)
+    var floor_y=world.nav.floor_height(p)
+    if floor_y<.023:id="grass"
+    elif world.atmosphere.wet>.75 and not world.climate.inside(p):id="water"
+    last_soil=id
+    emit(id,.136 if fast else .085,random.randf_range(.91,1.11))
+    footsteps+=1
+
+func note(order:int):
+    emit("note"+str(order),.441)
+    last_note=t
+
+func ring():
+    if horn_lock>0.:return
+    horn_lock=.8
+    if world.player.mode==1:emit("cycle",.254)
+    elif world.player.mode==2:emit("horn",.23)
+    else:emit("ding",.13,1.11)
+
+func next_station():
+    var value=radio+1
+    if value>2:value=-1
+    radio=value
+    music_on=radio>=0
+    world.archive.preference.radio=music_on
+    world.announce("校园电台   ·   "+(radio_names[radio] if radio>=0 else "静音"))
+    emit("click",.1)
+
+func fade(id:String,gain:float,dt:float,k:=3.4):
+    var p=loops[id]
+    var a=db_to_linear(p.volume_db)
+    var v=lerpf(a,maxf(0.,gain),1.-exp(-dt*k))
+    p.volume_db=linear_to_db(maxf(.00001,v))
+    p.stream_paused=v<.000035 and gain<.00001
+
+func position_engines(dt:float,eye:Vector3,level:float):
+    var close=[]
+    for driver in world.traffic.cars:
+        var d=driver.origin.distance_squared_to(eye)
+        if d<1380.:close.append([d,driver])
+    close.sort_custom(func(a,b):return a[0]<b[0])
+    for i in engines.size():
+        var s=engines[i]
+        if i>=close.size():
+            s.volume_db=move_toward(s.volume_db,-80.,dt*67.)
+            if s.volume_db< -75.:s.stop()
+            continue
+        var car=close[i][1]
+        var base=clip("bus" if car.rig.is_bus else "engine")
+        if not s.playing or s.stream!=base:
+            s.stream=base
+            s.play(random.randf_range(.0,1.99))
+        s.global_position=car.origin+Vector3.UP*.74
+        s.pitch_scale=.56+.071*car.speed
+        s.volume_db=linear_to_db(.00001+level*(.051+.014*car.speed))
+
+func _process(dt):
+    if not world or not world.player:return
+    t+=dt
+    horn_lock=maxf(0.,horn_lock-dt)
+    var hero=world.player
+    var eye=world.camera.global_position
+    var env=world.atmosphere
+    var indoor=world.climate.inside(eye)
+    var playing=world.screen in ["play","photo","bus"]
+    var live=(1. if playing else .37)
+    var amb=live*(.21 if indoor else 1.)
+    var active=1. if not world.frozen else .36
+    var near_pool=1.-smoothstep(5.,59.,eye.distance_to(Vector3(.0,.38,15.)))
+    var close_people=0
+    for resident in world.people.live:
+        if eye.distance_squared_to(resident.where)<728.:close_people+=1
+    var flight=hero.mode==3
+    var wind=(.033+.02*world.climate.wind)*amb
+    if flight:wind+=.12*active
+    var quiet=(.029 if indoor else .009)
+    var rain=env.rain*.28*amb
+    fade("wind",wind,dt)
+    fade("quiet",quiet*live,dt)
+    fade("rain",rain,dt)
+    fade("fountain",.122*near_pool*amb if world.climate.jet_obj.visible else .0,dt)
+    fade("courtyard",(.014+minf(.077,.0066*close_people))*live*(.61 if indoor else 1.)*(1.0-.8*env.darkness),dt)
+    fade("insects",.083*env.darkness*(1.-env.rain)*amb*(1.-env.snowfall),dt)
+    fade("birds",.115*(1.-env.rain)*(1.-env.darkness)*amb*(1.-env.snowfall*.63),dt)
+    var speed=absf(hero.ground_speed)
+    fade("tires",.087*smoothstep(0.,8.,speed)*active if hero.mode==1 else .0,dt)
+    loops.tires.pitch_scale=clampf(.48+speed*.091,.48,1.82)
+    fade("engine",(.05+.047*smoothstep(0.,9.,speed))*active if hero.mode==2 else .0,dt)
+    loops.engine.pitch_scale=clampf(.62+speed*.052,.62,1.96)
+    fade("rotor",.084*active if flight else .0,dt)
+    loops.rotor.pitch_scale=.65+.021*speed
+    fade("bus",.068 if world.screen=="bus" else .0,dt)
+    var channel=radio if radio>=0 else (1 if flight or hero.mode==2 else (2 if env.darkness>.54 else 0))
+    var mix=score*(.38 if world.screen=="title" else .186)
+    if world.screen in ["talk","journal","pause","map","settings"]:mix*=.56
+    if world.screen=="piano" or not music_on:mix=0.
+    for i in 3:fade(["letters","airport","nocturne"][i],mix if i==channel else .0,dt,1.25)
+    var hr=floori(env.clock)
+    if hr!=hour and hr>=7 and hr<=21 and hour>=0 and env.clock-hr<.012 and playing:
+        at("century",Vector3(6.9,3.6,253.5),.58,1.,477.)
+    hour=hr
+    position_engines(dt,eye,amb)
+    if meter:
+        var frames=meter.get_frames_available()
+        if frames>0:
+            var b=meter.get_buffer(frames)
+            sample_frames+=frames
+            for i in range(0,b.size(),16):measured=maxf(measured,b[i].length())
+

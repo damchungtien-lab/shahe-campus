@@ -20,6 +20,29 @@ const Shapes=preload("res://scripts/objects.gd")
 const Vehicle=preload("res://scripts/vehicle.gd")
 var player
 var sensitivity:=1.
+var ray=preload("res://scripts/trace_effect.gd").new()
+var rayview:=0
+var ray_on:=false
+
+func enable_rt(value:bool)->bool:
+    if not value or not ray.supported() or ray.failed:
+        camera.compositor=null
+        ray.enabled=false
+        ray_on=false
+        return false
+    ray.trees=metadata.trees
+    ray.initialize()
+    ray.update(atmosphere,camera,rayview)
+    if not camera.compositor:camera.compositor=Compositor.new()
+    camera.compositor.compositor_effects=[ray]
+    ray.enabled=true
+    ray_on=true
+    return true
+
+func _exit_tree():
+    if is_instance_valid(camera):camera.compositor=null
+    if ray:ray.shutdown()
+
 var rides=[]
 var nav=preload("res://scripts/network.gd").new()
 var traffic=preload("res://scripts/traffic.gd").new()
@@ -71,6 +94,7 @@ func _ready():
     camera.position=Vector3(-5,2.15,43)
     camera.look_at(Vector3(0,13,-145))
     var args=OS.get_cmdline_user_args()
+    if "--rt" in args:enable_rt(true)
     if "--cast" in args:
         for i in Person.STYLES.size():
             var fig=Person.new()
@@ -105,6 +129,8 @@ func inspect(path:String):
         camera.fov=shot.get("fov",60.)
         camera.reset_physics_interpolation()
         climate.inspect(shot)
+        rayview=int(shot.get("rtdebug",0))
+        if shot.has("rt"):enable_rt(shot.rt)
         for i in shot.get("frames",28):await RenderingServer.frame_post_draw
         var im=get_viewport().get_texture().get_image()
         var status=im.save_png(shot.path)
@@ -142,6 +168,7 @@ func _input(e):
             KEY_R:climate.set_weather(climate.mode+1)
 
 func _process(dt):
+    if ray_on:ray.update(atmosphere,camera,rayview)
     for i in examples.size():
         examples[i].animate(dt,1.72 if i%2 else 0.)
     if preview:return

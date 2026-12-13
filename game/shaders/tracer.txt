@@ -1,0 +1,164 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+layout(set=0,binding=0) uniform accelerationStructureEXT university;
+layout(set=0,binding=1) uniform sampler2D depthInfo;
+layout(set=0,binding=2) uniform sampler2D gbuffer;
+layout(rgba16f, set=0,binding=3) uniform writeonly image2D rays;
+layout(std430, set=0,binding=4) readonly buffer Materials { uvec2 value[]; } tri;
+layout(set=0,binding=5) uniform sampler2D botany;
+layout(push_constant, std430) uniform Camera {
+    vec4 eye;       // w = near plane
+    vec4 u;         // scaled right
+    vec4 v;         // scaled up
+    vec4 w;         // forward; w = far plane
+    vec4 sun;       // direction and darkness
+    vec4 conditions;// wetness, cloud, frame, diagnostics
+    vec4 pixel;     // offset, inverse size
+} cam;
+struct Result { float t; uint face; vec3 foliage; };
+vec2 leaf_uv(uint code,vec2 bary){
+    uint idx=(code-64u)/2u;
+    vec2 uv=(code&1u)==0u?vec2(bary.x+bary.y,1.-bary.x):vec2(bary.y,1.-bary.x-bary.y);
+    return (vec2(float(idx%4u),float(idx/4u))+uv)*.25;
+}
+//@stage
+layout(location=0) rayPayloadEXT Result hit;
+float hash2(vec2 uv) {
+    vec3 v=fract(uv.xyx*vec3(.1031,.1030,.0973));
+    v+=dot(v,v.yzx+33.33);
+    return fract((v.x+v.y)*v.z);
+}
+float linear_depth(float d) {
+    return cam.eye.w*cam.w.w/max(.00001,cam.eye.w+d*(cam.w.w-cam.eye.w));
+}
+vec3 ray_result(vec3 src,vec3 dir,vec3 glow, float dusk){
+    vec3 c=unpackUnorm4x8(tri.value[hit.face].x).rgb;
+    uint kind=tri.value[hit.face].x>>24;
+    vec3 n=unpackUnorm4x8(tri.value[hit.face].y).rgb*2.-1.;
+    if(dot(n,dir)>.0)n=-n;
+    vec3 wp=src+dir*hit.t;
+    vec3 base=pow(c,vec3(2.2));
+    float diffuse=max(.0,dot(n,cam.sun.xyz));
+    float cloud=cam.conditions.y;
+    if(kind>=64u)return hit.foliage*(.94-.84*dusk);
+    vec3 color=base*(mix(vec3(.35,.42,.52),vec3(.42,.46,.5),cloud)+glow*diffuse*(1.-cloud*.79))*(1.-.92*dusk);
+    if(kind==1u){
+        float l=hash2(floor(vec2(wp.x+wp.z,wp.y)/vec2(3.5,4.1)));
+        color=mix(color,vec3(.18,.25,.34)*(1.-.82*dusk),.37);
+        color+=vec3(.68,.4,.22)*dusk*step(.72,l);
+    }else if(kind==2u)color+=base*(.15+2.3*dusk);
+    else if(kind==3u)color*=.64+.47*hash2(floor(wp.xz*1.34));
+    return color;
+}
+void main(){
+    ivec2 pix=ivec2(gl_LaunchIDEXT.xy);
+    ivec2 size=imageSize(rays);
+    vec2 uv=(vec2(pix)+.5)/vec2(size);
+    vec2 ndc=uv*2.-1.;
+    ivec2 xy=clamp(ivec2(uv*textureSize(depthInfo,0)),ivec2(0),textureSize(depthInfo,0)-1);
+    float depth=texelFetch(depthInfo,xy,0).r;
+    float z=linear_depth(depth);
+    if(z>240. || z<.14 || depth<=.000001){
+        imageStore(rays,pix,vec4(0,0,0,1));
+        return;
+    }
+    // Reconstruct the bottom-up camera basis from the engine's reversed-Z buffer.
+    ndc=(vec2(xy)+.5)*cam.pixel.zw*2.-1.;
+    vec3 aim=cam.w.xyz+cam.u.xyz*ndc.x-cam.v.xyz*ndc.y;
+    vec3 p=cam.eye.xyz+aim*z;
+    vec4 g=texelFetch(gbuffer,xy,0);
+    float rough=min(g.w,1.-g.w)*(255./127.);
+    vec3 view_normal=normalize(g.rgb*2.-1.);
+    vec3 n=normalize(normalize(cam.u.xyz)*view_normal.x+normalize(cam.v.xyz)*view_normal.y-cam.w.xyz*view_normal.z);
+    vec3 dir=normalize(aim);
+    if(dot(n,dir)>0.)n=-n;
+    vec3 origin=p+n*(.031+z*.00069)-dir*(.02+z*.00041);
+    vec3 up=abs(n.y)>.95?vec3(0.,0.,1.):vec3(0.,1.,0.);
+    vec3 x=normalize(cross(up,n));
+    vec3 y=cross(n,x);
+    float phase=hash2(vec2(xy)+cam.conditions.z*.57);
+    float night=cam.sun.w;
+    float overcast=cam.conditions.y;
+    vec3 sunColor=mix(vec3(1.,.62,.37),vec3(1.,.94,.85),smoothstep(.04,.6,cam.sun.y));
+    float weight=1.;
+    vec3 added=vec3(.0);
+    float shade=0.;
+    float near_mix=1.-smoothstep(48.,114.,z);
+    bool water=abs(p.y-.076)<.067 && ((abs(p.x)<16.1 && p.z>-75. && p.z<40.7) || (p.x>-18.&&p.x<42.&&p.z>69.&&p.z<148.));
+    if(z<114. && !water){
+        // Two diffuse rays (half-resolution), with stratification and bilateral
+        // reconstruction in a second pass. There is no precomputed AO texture here.
+        const int samples=2;
+        for(int i=0;i<samples;i++){
+            float angle=6.2831853*(phase+float(i)*.51);
+            float radius=sqrt(fract(phase*1.62+.5*float(i))*.89+.04);
+            vec3 omega=normalize(x*(cos(angle)*radius)+y*(sin(angle)*radius)+n*sqrt(max(.0,1.-radius*radius)));
+            traceRayEXT(university,gl_RayFlagsOpaqueEXT,1,0,0,0,origin,.014,omega,6.75,0);
+            if(hit.t>0.){
+                float block=(1.-smoothstep(.02,6.75,hit.t))*.50;
+                shade+=block;
+                vec3 other=ray_result(origin,omega,sunColor,night);
+                added+=min(vec3(.9),other)*block*.053*near_mix;
+            }
+        }
+        weight-=shade*.41*near_mix;
+    }
+    float facing=max(.0,dot(n,cam.sun.xyz));
+    float direct=smoothstep(.027,.21,cam.sun.y)*(1.-overcast*.96);
+    // Extend building shadows beyond the short-range raster cascade.
+    if(!water && direct*facing>.01 && z>43.){
+        traceRayEXT(university,gl_RayFlagsOpaqueEXT|gl_RayFlagsTerminateOnFirstHitEXT,1,0,0,0,origin,.034,cam.sun.xyz,193.,0);
+        if(hit.t>0.){
+            weight*=1.-(.20+.30*smoothstep(119.,206.,z))*direct*facing;
+            shade+=.48;
+        }
+    }
+    float wet=cam.conditions.x;
+    float puddle=wet*(1.-smoothstep(.1,.46,rough))*smoothstep(.72,.97,n.y);
+    float glass=(1.-smoothstep(.13,.236,rough))*(1.-abs(n.y))*.33;
+    float refl=max(puddle,glass);
+    if(refl>.03 && !water && z<149.){
+        vec3 r=normalize(reflect(dir,n));
+        traceRayEXT(university,gl_RayFlagsNoneEXT,3,0,0,0,origin,.04,r,230.,0);
+        if(hit.t>.07){
+            vec3 light=ray_result(origin,r,sunColor,night);
+            float f=pow(1.-max(.0,dot(-dir,n)),2.);
+            float k=refl*(.26+.51*f)*(1.-smoothstep(80.,155.,z));
+            weight*=1.-k;
+            added+=light*k;
+        }
+    }
+    if(cam.conditions.w>.5) {
+        added=cam.conditions.w>1.5?vec3(fract(p.y*.5),.2+.7*n.y,z/80.):vec3(.71)*clamp(1.-shade,.0,1.);
+        weight=0.;
+    }
+    imageStore(rays,pix,vec4(added,weight));
+}
+//@stage
+layout(location=0) rayPayloadInEXT Result hit;
+hitAttributeEXT vec2 bary;
+void main(){
+    hit.t=gl_HitTEXT;
+    hit.face=uint(gl_PrimitiveID)+uint(gl_InstanceCustomIndexEXT);
+    uint code=tri.value[hit.face].x>>24;
+    if(code>=64u){
+        vec3 sample_c=textureLod(botany,leaf_uv(code,bary),2.).rgb;
+        float light=dot(sample_c,vec3(.29,.59,.12));
+        vec3 autumn=unpackUnorm4x8(tri.value[hit.face].x).rgb;
+        hit.foliage=mix(sample_c*.73,autumn*light,.79);
+    }else hit.foliage=vec3(.0);
+}
+//@stage
+layout(location=0) rayPayloadInEXT Result hit;
+void main(){hit.t=-1.;hit.face=0u;hit.foliage=vec3(0);}
+//@stage
+layout(location=0) rayPayloadInEXT Result hit;
+hitAttributeEXT vec2 interpolated;
+void main(){
+    uint idx=uint(gl_PrimitiveID)+uint(gl_InstanceCustomIndexEXT);
+    uint code=tri.value[idx].x>>24;
+    if(code>=64u && textureLod(botany,leaf_uv(code,interpolated),1.).a<.34){
+        ignoreIntersectionEXT;
+    }
+}
+

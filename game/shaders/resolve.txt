@@ -1,0 +1,37 @@
+#version 450
+layout(local_size_x=8,local_size_y=8,local_size_z=1) in;
+layout(rgba16f,set=0,binding=0) uniform image2D hdr;
+layout(set=0,binding=1) uniform sampler2D depthInfo;
+layout(set=0,binding=2) uniform sampler2D gbuffer;
+layout(set=0,binding=3) uniform sampler2D rayBuffer;
+void main(){
+    ivec2 p=ivec2(gl_GlobalInvocationID.xy);
+    ivec2 sz=imageSize(hdr);
+    if(any(greaterThanEqual(p,sz)))return;
+    float z=texelFetch(depthInfo,p,0).r;
+    if(z<=.000001)return;
+    vec3 n=texelFetch(gbuffer,p,0).rgb*2.-1.;
+    ivec2 low=textureSize(rayBuffer,0);
+    vec2 uv=(vec2(p)+.5)/vec2(sz);
+    vec2 target=uv*vec2(low)-.5;
+    vec4 accumulated=vec4(0.);
+    float total=0.;
+    ivec2 mid=ivec2(round(target));
+    for(int i=-1;i<=1;i++){
+        for(int j=-1;j<=1;j++){
+            ivec2 q=clamp(mid+ivec2(i,j),ivec2(0),low-1);
+            ivec2 fp=min(sz-1,ivec2((vec2(q)+.5)*vec2(sz)/vec2(low)));
+            vec3 nd=texelFetch(gbuffer,fp,0).rgb*2.-1.;
+            float zd=texelFetch(depthInfo,fp,0).r;
+            float dist=abs(zd-z)/max(z,.0001);
+            float weight=1./(1.+dist*67.+dot(n-nd,n-nd)*8.+dot(target-vec2(q),target-vec2(q))*.57);
+            weight*=weight;
+            accumulated+=texelFetch(rayBuffer,q,0)*weight;
+            total+=weight;
+        }
+    }
+    vec4 r=accumulated/max(.00001,total);
+    vec4 pixel=imageLoad(hdr,p);
+    vec3 shade=pixel.rgb*r.a+r.rgb;
+    if(total>.011)imageStore(hdr,p,vec4(max(vec3(0.),shade),pixel.a));
+}
