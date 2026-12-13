@@ -8,6 +8,14 @@
 
 > An unofficial, MIT-licensed Godot 4.8 reconstruction of Beihang University's Shahe campus (autumn 2026). Walk, cycle, drive or fly a glider over a playable world whose geometry is generated entirely from code. Only open data and CC0 assets are shipped.
 
+## 下载试玩
+
+不想配环境？直接下载 Windows x64 发布包：
+
+**[⬇ v0.1.0 发布页](https://github.com/damchungtien-lab/shahe-campus/releases/latest)** · `Shahe-v0.1.0-win64.zip`（约 166 MiB）
+
+解压后双击 `Shahe.exe` 即可游玩。需要 Windows 10 / 11 64 位与支持 Vulkan 的显卡（NVIDIA GTX 900+ / AMD RX 400+ / Intel Iris Xe+）。压缩包内附 `README.txt`（运行方法与操作说明）、`LICENSE` 与 SHA-256 校验值；其他平台请按下方「本地运行」从源码构建。
+
 ## 画面
 
 ![世纪之钟](docs/screenshots/01-century-bell.png)
