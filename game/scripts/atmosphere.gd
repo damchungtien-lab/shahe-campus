@@ -9,6 +9,7 @@ var wet := 0.0
 var cloud := 0.0
 var snowfall := 0.0
 var rain := 0.0
+var mist := 0.0
 var darkness := 0.0
 var sun_dir := Vector3.UP
 var materials := []
@@ -16,7 +17,7 @@ var lamps := []
 var quality := 2
 
 func setup(metadata: Dictionary):
-    for path in ["stone","glass","water"]:
+    for path in ["stone","glass","water","context"]:
         var mat := ShaderMaterial.new()
         mat.shader=load("res://shaders/"+path+".gdshader")
         materials.append(mat)
@@ -111,7 +112,7 @@ func update_lighting():
     env.tonemap_exposure=lerpf(1.15,.87,day)
     env.fog_light_color=Color("182945").lerp(Color("e1b49c").lerp(Color("bdcde2"),day),dusk).lerp(Color("99acb9"),cloud*dusk)
     env.fog_light_energy=lerpf(.24,.82,dusk)
-    env.fog_density=.00044+.0024*cloud+.0018*rain
+    env.fog_density=.00054+.00163*cloud+.0015*rain+.0098*mist
     for mat in materials:
         mat.set_shader_parameter("wetness",wet)
         mat.set_shader_parameter("darkness",darkness)

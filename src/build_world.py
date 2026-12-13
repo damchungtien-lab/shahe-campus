@@ -5,6 +5,10 @@ from planting import planting
 from sculpture import bell
 from districts import districts
 from sports import sports
+from aviation import aviation
+from horizon import context
+from routes import plan
+from streets import streets,portal,water_feature
 def build():
     m=Mesh()
     m.extras['_approach']=[]
@@ -13,8 +17,14 @@ def build():
     districts(m)
     bell(m)
     sports(m)
+    aviation(m)
+    portal(m)
+    water_feature(m)
     g=ground(m)
+    streets(m,g)
+    plan(g)
     planting(m,g)
+    context(m)
     m.dump('game/world/campus.bin')
     m.meta('game/world/campus.json')
 if __name__=='__main__':build()

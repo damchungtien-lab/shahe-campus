@@ -127,6 +127,7 @@ func teleport(pos:Vector3,angle:float):
     previous_location=pos
     rotation=Vector3(0,angle,0)
     mount.rotation=Vector3.ZERO
+    mount.position=Vector3.ZERO
     reset_physics_interpolation()
     update_camera(0.01,true)
     cam.reset_physics_interpolation()
@@ -207,6 +208,8 @@ func dismount()->bool:
             var parked_vehicle=vehicle
             parked_vehicle.reparent(world,true)
             parked_vehicle.rotation=Vector3(0.,heading,0.)
+            if global_position.y<.18:parked_vehicle.position.y=world.nav.floor_height(global_position)+.005
+            parked_vehicle.park()
             parked_vehicle.travel(.1,0.,0.,0.,false)
             parked.append(parked_vehicle)
             if parked.size()>5:parked.pop_front().queue_free()
@@ -225,6 +228,7 @@ func mount_nearby(node):
     var old=global_position
     var old_heading=heading
     var target=node.global_position
+    if node.blocker:node.blocker.collision_layer=0
     heading=node.rotation.y
     global_position=target+Vector3.UP*.06
     if ride(node.type,node.source):
@@ -234,6 +238,7 @@ func mount_nearby(node):
         view_yaw=heading
         reset_physics_interpolation()
     else:
+        if node.blocker:node.blocker.collision_layer=1
         global_position=old
         heading=old_heading
 
@@ -346,6 +351,10 @@ func _physics_process(dt):
         jump_pending=false
         var was_floor=is_on_floor()
         move_and_slide()
+        if is_on_floor() and global_position.y<.17:
+            var lift=world.nav.floor_height(global_position)-global_position.y+.006
+            mount.position.y=lerpf(mount.position.y,lift,1.-exp(-dt*28.))
+        else:mount.position.y=lerpf(mount.position.y,.0,1.-exp(-dt*18.))
         if not was_floor and is_on_floor():landed.emit()
         if is_on_wall() and mode!=WALK:
             if absf(ground_speed)>4. and collision_timer<=0.:

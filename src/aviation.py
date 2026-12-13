@@ -111,3 +111,59 @@ def exhibit(m,x,z,a,title,tag):
     m.label((0,.86,.064),tag,.082,0,'36505a')
     m.clear_xf()
 
+
+def sailplane(m,x,z,angle,scale,accent):
+    m.transform((x,1.57,z),angle,scale)
+    shape=[(-5.3,.086,.14),(-5,.11,.12),(-2,.17,.19),(-1,.22,.3),(.21,.365,.394),(1.04,.396,.422),(2.39,.34,.33),(2.89,.18,.21),(3.08,.023,.041)]
+    loft(m,[oval((0,-z0*.046),w,h,z0,16) for z0,w,h in shape],PAINT,'ebe9db',cap=True)
+    loft(m,[oval((0,.22),w,h,z0,16) for z0,w,h in [(.2,.14,.13),(.95,.327,.31),(1.76,.31,.319),(2.45,.18,.11)]],PAINT,'235879',cap=True)
+    for s in [-1,1]:
+        airfoil(m,[(0,.136,.32,.81),(4.6,.36,.2,.56),(7.6,.56,-.12,.43),(8.58,.63,-.37,.21),(8.89,.88,-.58,.1)],s,['ebe9db','ebe9db',accent,accent])
+        airfoil(m,[(0,1.61,-5.05,.49),(1.5,1.69,-5.26,.27),(1.84,1.71,-5.37,.13)],s,['ebe9db',accent])
+        m.pipe((s*.29,0.,1.76),(s*.322,.074,-.68),.035,PAINT,accent,7)
+    fin=Polygon([(-5.5,.21),(-5.47,1.63),(-4.92,1.63),(-4.41,.2)])
+    relief(m,fin,-.074,.074,accent,lambda a,b,c:(-c,b,a),PAINT)
+    m.clear_xf()
+    m.pipe((x,.071,z),(x,1.45,z),.33,9,'b6b8b8',16,.11)
+    m.hit(x,.94,z,.81,1.92,6.32*scale,angle)
+    m.extras['plots'].append([x,z,17*scale,14*scale])
+def aviation(m):
+    # Period school planes alongside two original student projects.
+    transport(m,395.4,79.5,-1.97,1.,False,'153661')
+    transport(m,455.84,7.30,-1.42,.49,True,'2a7e89',legend='北 航')
+    transport(m,292.2,57.8,-.24,.61,True,'b36d36','ced0c8',legend='追 风')
+    transport(m,278.1,103.56,.78,.63,True,'285d78','8db0a9',legend='晨 曦')
+    for x,z,s in [(395.4,79.5,18.74),(455.84,7.3,10.72)]:
+        m.flat(circle(x,z,s)-circle(x,z,s-1.87),.125,4,.94)
+        m.flat(circle(x,z,s+.29)-circle(x,z,s),.132,9,.81)
+        for j in range(9):
+            t=j*tau/9
+            u=x+sin(t)*(s-2.42);v=z+cos(t)*(s-2.42)
+            m.pipe((u,.0,v),(u,.46,v),.092,METAL,'3e4548')
+            m.pipe((u,.441,v),(u,.51,v),.097,NIGHT,'fff0cd')
+            if j%2==0:m.lights.append([u,1.1,v,8.2,1.12,'ffc880','night'])
+    for x,z,t,sc,c in [(246.,88.,1.12,.9,'bb342d'),(342.63,103.7,-.693,1.04,'c55b2c'),(350.86,57.6,.64,.88,'1f6285')]:sailplane(m,x,z,t,sc,c)
+    for x,z,a,name,tag in [(380.3,76.,-1.69,'云端来信','四桨运输机  ·  静态展陈'),(447.2,8.8,-1.27,'老校机','沙河校区   /   东门'),(302.,61.,1.31,'追风','双桨运输机    习作'),(285.,100.,2.17,'晨曦','通航运输机    习作'),(334.,104.8,-1.32,'乘风','学生滑翔机    习作'),(251.,88.,1.2,'纸鸢','学生滑翔机    习作')]:
+        exhibit(m,x,z,a,name,tag)
+    # Low sculpted inscription stone at the point where the paths converge.
+    m.transform((326.11,.09,56.92),-.026)
+    m.box(0,.18,0,6.35,.36,1.73,9,'bab0a6')
+    rings=[]
+    for zi,fac in [(-.82,.66),(-.67,.94),(.16,1.),(.69,.92),(.76,.76)]:
+        rings.append([(x*fac,(y-.3)*fac+.3,zi) for x,y in [(3.07,.32),(2.8,1.7),(2.2,2.),(.1,2.13),(-1.7,2.29),(-2.79,1.9),(-3.32,.28)]])
+    loft(m,rings,17,'c2b5a4',cap=True)
+    calligraphy(m,0,1.17,.77,'德才兼备知行合一',.547,.025,'9e2e25',PAINT)
+    m.hit(0,1.,0,5.97,2.,1.61)
+    m.clear_xf()
+    # Marker on the south approach to the teaching cluster.
+    x,z=82.3,138.51
+    m.pipe((x,0,z),(x,.67,z),1.04,9,'dfdfd9',24,.93)
+    m.label((x,.38,z+1.04),'向  往',.19,0,'f5d994')
+    for s in [-1,1]:
+        m.pipe((x+.141*s,.66,z+.14*s),(x+.126*s,1.61,z),.093,DARKMETAL,'84664b',8,.142)
+        m.pipe((x+.14*s,2.14,z),(x+.77*s,2.41,z-.09),.089,DARKMETAL,'967754',8,.048)
+        m.bar((x+.46*s,2.29,z),(x+1.23*s,2.32,z-.21),.29,.067,DARKMETAL,'9e835f')
+    m.pipe((x,1.42,z),(x,2.24,z),.267,DARKMETAL,'8a664a',12,.23)
+    m.ball((x,2.4,z),(.144,.19,.168),DARKMETAL,'84664b')
+    m.hit(x,.83,z,1.64,1.67,1.67)
+

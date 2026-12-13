@@ -8,6 +8,8 @@ var atmosphere=Atmosphere.new()
 var metadata:Dictionary
 var camera:=Camera3D.new()
 var font:=SystemFont.new()
+var climate=preload("res://scripts/climate.gd").new()
+var furniture=preload("res://scripts/furniture.gd").new()
 var mirror=preload("res://scripts/lake.gd").new()
 var grove=preload("res://scripts/grove.gd").new()
 var preview=false
@@ -19,6 +21,9 @@ const Vehicle=preload("res://scripts/vehicle.gd")
 var player
 var sensitivity:=1.
 var rides=[]
+var nav=preload("res://scripts/network.gd").new()
+var traffic=preload("res://scripts/traffic.gd").new()
+var people=preload("res://scripts/people.gd").new()
 var testing:=false
 var frozen:=false
 
@@ -46,14 +51,23 @@ func _ready():
     Blocks.colliders(campus,metadata)
     Blocks.signs(campus,metadata,font)
     camera.near=.1
-    camera.far=2450
+    camera.far=3750
     camera.fov=61
     add_child(camera)
     camera.current=true
+    add_child(furniture)
+    furniture.populate(self)
+    nav.prepare(metadata)
+    add_child(traffic)
+    traffic.populate(self)
+    add_child(people)
+    people.populate(self)
     add_child(mirror)
     mirror.initialise(camera,atmosphere)
     add_child(grove)
     grove.initialise(camera,atmosphere,metadata)
+    add_child(climate)
+    climate.initialise(self)
     camera.position=Vector3(-5,2.15,43)
     camera.look_at(Vector3(0,13,-145))
     var args=OS.get_cmdline_user_args()
@@ -90,10 +104,7 @@ func inspect(path:String):
         camera.look_at(Blocks.position3(shot.target))
         camera.fov=shot.get("fov",60.)
         camera.reset_physics_interpolation()
-        atmosphere.clock=shot.get("time",14.)
-        atmosphere.cloud=shot.get("cloud",0.)
-        atmosphere.wet=shot.get("wet",0.)
-        atmosphere.update_lighting()
+        climate.inspect(shot)
         for i in shot.get("frames",28):await RenderingServer.frame_post_draw
         var im=get_viewport().get_texture().get_image()
         var status=im.save_png(shot.path)
@@ -127,9 +138,8 @@ func _input(e):
             KEY_P:
                 player.photo=not player.photo
                 player.photo_offset=Vector3.ZERO
-            KEY_T:
-                atmosphere.clock=fposmod(atmosphere.clock+2.,24.)
-                atmosphere.update_lighting()
+            KEY_T:climate.next_hour()
+            KEY_R:climate.set_weather(climate.mode+1)
 
 func _process(dt):
     for i in examples.size():

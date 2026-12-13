@@ -27,6 +27,11 @@ var shadow:MeshInstance3D
 var head_yaw:float=0.
 var torso_pose:=Transform3D.IDENTITY
 var extra:=0.0
+var parasol:MeshInstance3D
+var handheld:MeshInstance3D
+var carrying:=""
+var holding_umbrella:=false
+var gesture_weight:=0.
 
 static func bake(id:String):
     var path="res://cast/"+id
@@ -135,7 +140,15 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
     var u=phase
     var walking:=action=="walk" or action=="wave"
     var cycling:=action=="cycle"
-    var seated:=action=="sit"
+    var seated:=action in ["sit","piano"]
+    var rain_pose=holding_umbrella and walking
+    gesture_weight=lerpf(gesture_weight,1. if rain_pose else 0.,1.-exp(-dt*8.))
+    if is_instance_valid(parasol):
+        parasol.visible=gesture_weight>.32
+        if parasol.visible:
+            parasol.position=Vector3(.21+lean_offset(),stature-.47+.014*sin(phase),.18)
+            parasol.rotation.z=.138
+    if is_instance_valid(handheld):handheld.visible=walking and carrying!=""
     var leap:=action=="jump"
     var bend:=action=="pet" or action=="pickup"
     var wt:float=gait if walking else 0.
@@ -209,6 +222,8 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
         var hint:=Vector3(side*.36,-.35,-1.)
         if cycling:
             goal=Vector3(.269*side,1.13,.425)
+        elif action=="piano":
+            goal=Vector3(side*.174+.126*sin(elapsed*2.67+side),.817+.03*cos(elapsed*17.32+side),.558)
         elif seated:
             goal=Vector3(.178*side,.764,.245)
         elif bend:
@@ -220,7 +235,29 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
             hint=Vector3(-1.,-.8,-.24)
         elif action=="camera":
             goal=Vector3(.087*side,stature-.18,.263)
+        if walking and side>0. and gesture_weight>.002:
+            goal=goal.lerp(Vector3(.21,stature-.47,.18),gesture_weight)
+        if walking and side<0. and handheld and action!="wave":
+            match carrying:
+                "camera":
+                    goal=Vector3(-.14,1.1+breath*.012,.344)
+                    handheld.position=goal+Vector3(.071,0,.042)
+                "phone":
+                    goal=Vector3(-.127,1.168+breath*.023,.338)
+                    handheld.position=goal+Vector3(.015,.066,.057)
+                    handheld.rotation.x=.67
+                "latte":
+                    goal=Vector3(-.257,.984+breath*.027,.312)
+                    handheld.position=goal+Vector3(.016,.055,.089)
+                "book":
+                    goal=Vector3(-.265,.971+.017*breath,.145)
+                    handheld.position=goal+Vector3(.02,0.,.117)
+                    handheld.rotation.z=1.21
         solve(b,shoulder,goal,hint,spin,Quaternion(Vector3.RIGHT,.14 if cycling else .40),true)
     if backpack:
         backpack.transform=torso_pose
+
+
+func lean_offset()->float:
+    return .021*gait*sin(phase)
 

@@ -15,7 +15,7 @@ void fragment(){
     vec2 f=fract(UV);
     vec2 fw=clamp(fwidth(UV),.0001,.48);
     float seed=hash(cell+round(world.xz*.005));
-    float light=hash(floor(cell*vec2(.5,1.))+floor(world.xz*.003));
+    float light=hash(floor(cell*vec2(.5,1.))+floor(world.xz*.003)+floor(world.y*.2)*7.);
     float fresnel=pow(1.-max(0.,dot(NORMAL,VIEW)),3.);
     // Virtual room depth is tied to the camera, so back walls and blinds move
     // behind the real frame as the player walks along each street.
@@ -35,7 +35,7 @@ void fragment(){
     vec3 tint=pow(COLOR.rgb,vec3(2.2));
     vec3 face = tint*(.14+.17*seed+.06*ceiling-.06*corner);
     face=mix(face,vec3(.23,.22,.19)*louvre,blind*.37);
-    float lit=smoothstep(.54,.60,light)*(.22+.48*seed)*darkness;
+    float lit=smoothstep(.59,.64,light)*(.13+.47*seed)*darkness;
     float office=step(.12,inside.x)*step(inside.x,.89)*(1.-smoothstep(.025,.065,abs(inside.y-.17)));
     float spandrel=smoothstep(.93,.96,f.y)*step(1.5,UV2.x);
     vec3 lamp=mix(vec3(1.,.59,.26),vec3(.87,.88,1.),smoothstep(.77,.96,seed));

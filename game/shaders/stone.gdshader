@@ -5,6 +5,7 @@ uniform sampler2DArray albedo_maps : source_color, filter_linear_mipmap_anisotro
 uniform sampler2DArray surface_maps : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ground_ao : filter_linear, repeat_disable;
 uniform float wetness = 0.;
+uniform float rainfall = 0.;
 uniform float darkness = 0.;
 uniform float snowfall = 0.;
 varying vec3 world;
@@ -24,6 +25,7 @@ void vertex(){
     n_world = MODEL_NORMAL_MATRIX * NORMAL;
 }
 void fragment(){
+    if(CAMERA_POSITION_WORLD.y<-.01 && world.y<.075)discard;
     int mat = int(round(UV2.x));
     vec3 color = pow(max(COLOR.rgb,vec3(.001)),vec3(2.2));
     float rough = .68;
@@ -61,6 +63,13 @@ void fragment(){
                 puddle = smoothstep(.40,.63,f)*wetness;
                 absorb = .85;
                 bump *= 1.-.91*puddle;
+                if(rainfall>.03 && length(VERTEX)<24.){
+                    vec2 tile=world.xz*2.32;
+                    vec2 off=fract(tile)-.5;
+                    float tm=fract(TIME*1.47+hash(floor(tile)));
+                    float p0=length(off)-tm*.36;
+                    bump+=rainfall*puddle*off*sin(159.*p0)*exp(-38.*abs(p0))*(1.-tm)*.69;
+                }
             }
         }else if(mat==5 || mat==6 || mat==0 || mat==16){
             rough = .72;
@@ -81,16 +90,30 @@ void fragment(){
         if(mat==-3){metallic=.36;rough=.23;}
         if(mat==-4 || mat==-5){
             EMISSION=color*((mat==-4?.47:.01)+darkness*(mat==-4?2.1:4.6));
+            if(world.y<6. && abs(world.x)>18. && abs(world.x)<28. && world.z< -63. && world.z> -74.) EMISSION*=.36;
             rough=.24;
         }
         if(mat==-6){metallic=.77;rough=.53;}
         if(mat==-7){
             vec2 q=world.xz;
             vec3 grain=texture(albedo_maps,vec3(q/3.,12.)).rgb;
-            color*=clamp(.57+grain*2.1,.6,1.22)*(.86+.20*noise(q*.27));
+            color*=.78*clamp(.57+grain*2.1,.6,1.22)*(.86+.20*noise(q*.27));
             rough=.84;
             absorb=.51;
             puddle=wetness*.63*smoothstep(.42,.65,noise(q*.67));
+        }
+        if(mat==-13){
+            vec2 tile=UV/vec2(1.38,.68);
+            vec2 d=abs(fract(tile)-.5);
+            vec2 edge=smoothstep(vec2(.483)-fwidth(tile)*.40,vec2(.499),d);
+            color*=.925+.126*hash(floor(tile));
+            color*=.66+texture(albedo_maps,vec3(UV/2.6,6.)).rgb*.46;
+            color*=1.-max(edge.x,edge.y)*.39;
+            rough=.62;
+        }
+        if(mat==-14){
+            if(abs(fract(UV.x)-.5)>.102 || length(VERTEX)>150.)discard;
+            metallic=.51;
         }
         if(mat==-8){
             vec2 q=abs(fract(UV)-.5);

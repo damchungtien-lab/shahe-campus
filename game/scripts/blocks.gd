@@ -32,7 +32,7 @@ static func read_into(root: Node3D, path: String, materials: Array) -> Array:
         chunk.mesh = read_mesh(file)
         chunk.material_override = materials[surface]
         chunk.layers = 1 if surface != 2 else 2
-        if surface == 2:
+        if surface == 2 or surface==3:
             chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         if distance:
             chunk.visibility_range_end = distance

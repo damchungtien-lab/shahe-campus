@@ -222,7 +222,7 @@ def western(m):
     bridge(m,-383.5,132,26,7,3,4.54,4.54)
     bridge(m,-361,243,21,8,3,4.54,4.54)
     # Clear ground by F block and wind-tunnel laboratory.
-    wing(m,-259,-123,48,17,2,'utility','风洞实验室',0)
+    wing(m,-251,-123,37,17,2,'utility','风洞实验室',0)
     wing(m,-194,-122,78,17,2,'utility',ac=2)
     for x in [-231,-164]:wing(m,x,-146,11,23,2,'utility',ac=0)
     wing(m,-197,-159,77,10,2,'utility',ac=0)

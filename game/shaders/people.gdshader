@@ -13,9 +13,10 @@ void fragment(){
     ROUGHNESS=.74;
     SPECULAR=.30;
     if (group==0) {
-        ALBEDO*=vec3(1.08,1.0,.94);
+        ALBEDO=pow(max(ALBEDO,vec3(.005)),vec3(1.08))*vec3(.65,.61,.56);
         ROUGHNESS=.62;
-        BACKLIGHT=ALBEDO*vec3(.17,.06,.03);
+        BACKLIGHT=ALBEDO*vec3(.11,.04,.02);
+        SPECULAR=.21;
     }else if(group==1){
         vec3 tint=mix(trousers.rgb,shirt.rgb,smoothstep(.40,.73,UV2.y));
         float value=dot(color.rgb,vec3(.25,.58,.17));

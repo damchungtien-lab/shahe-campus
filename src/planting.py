@@ -15,6 +15,9 @@ def planting(m,g):
         if w>620 or h<2.12 or y+h*.5<2.1 or a!=0:continue
         buildings.append(rect(x,z,w,d))
     for x,z,w,d in m.extras.get('plots',[]):buildings.append(rect(x,z,w,d))
+    for p,x,h,z,a,s in m.extras.get('props',[]):
+        if p in ['bench','notice','bins','bouquet','park_lamp','avenue']:buildings.append(rect(x,z,1.4,1.4))
+    buildings.extend([rect(x,z,2.1,2.1) for x,y,z,_,_,_ in m.extras.get('rides',[])])
     # Reserve the track and courts, the site of the clock and the main gate.
     avoid=join(buildings+[rect(362,259,257,257),rect(8,253,25,25),
         rect(6,433,101,33),rect(454,7,56,43),rect(326,84,19,19)])

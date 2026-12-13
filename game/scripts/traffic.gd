@@ -1,0 +1,200 @@
+extends Node3D
+## Cars follow the right-hand lane of sampled streets. Each vehicle brakes for
+## slower road users, pedestrians at the kerb and the player.
+const Vehicle=preload("res://scripts/vehicle.gd")
+const Blocks=preload("res://scripts/blocks.gd")
+var world
+var cars=[]
+var buses=[]
+var frame=0
+var clock:=0.
+var quality:=2
+var walkers=[]
+var rng=RandomNumberGenerator.new()
+var parked_count:=0
+var player_aboard=null
+
+class Driver:
+    var rig
+    var route
+    var route_index:int
+    var id:int
+    var at:=0.
+    var pace:=0.
+    var speed:=0.
+    var delay:=0.
+    var target_stop=-1
+    var current_stop=-1
+    var stopped_here:=-1
+    var origin:Vector3
+    var head:Vector3
+    var braking:=false
+    var crowded:=0.
+    var wait_timer:=0.
+    var offset:=0.
+    var interesting:=true
+    var stop_in:=0.
+
+func populate(root):
+    world=root
+    rng.seed=3321
+    for spot in world.metadata.rides:
+        var v=Vehicle.new()
+        v.registration=plate(parked_count+23)
+        add_child(v)
+        v.position=Blocks.position3(spot)
+        v.rotation.y=spot[3]
+        v.assemble(int(spot[4]),spot[5],false)
+        v.park()
+        parked_count+=1
+        world.rides.append(v)
+    for r in world.nav.drives.size():
+        var route=world.nav.drives[r]
+        var n=[4,3,3,3,3,2,3,2,2][r]
+        for i in n:
+            var d=Driver.new()
+            var bus=r in [6,8]
+            d.id=cars.size()
+            d.route_index=r
+            d.route=route
+            d.pace=route.rate*rng.randf_range(.89,1.08)
+            d.speed=d.pace*.8
+            d.at=route.total*fposmod((i+rng.randf_range(.0,.50))/n,1.)
+            if bus:
+                d.target_stop=i%route.stops.size()
+                d.at=route.stops[d.target_stop][0]-18.
+            var model=["ev","pearl","black","pearl","coffee"].pick_random() if not bus else "shuttle"
+            var v=Vehicle.new()
+            v.registration=plate(d.id+145)
+            d.rig=v
+            add_child(v)
+            v.assemble(2,model,false)
+            read_transform(d)
+            v.reset_physics_interpolation()
+            cars.append(d)
+            if bus:buses.append(d)
+    print("Commuting | ",world.rides.size()," parked, ",cars.size()," drivers incl. ",buses.size()," shuttles")
+
+func plate(index:int)->String:
+    return "沙 "+["A","C","E","F","J","K","N"][index%7]+"·%04d"%((index*371+1952)%10000)
+
+func read_transform(d):
+    var p=d.route.at(d.at)
+    p.y=.046
+    var fx:Vector3=d.route.direction(d.at,1.58)
+    d.origin=p
+    d.head=fx
+    d.rig.position=p
+    d.rig.rotation.y=atan2(fx.x,fx.z)
+
+func close_to_road(p:Vector3,min_distance:=2.25)->bool:
+    for car in cars:
+        if car.origin.distance_squared_to(p)<min_distance*min_distance:return true
+    return false
+
+func coming_to(p:Vector3,ahead:=9.)->bool:
+    for d in cars:
+        var dif=p-d.origin
+        if dif.length_squared()>ahead*ahead or d.speed<1.3:continue
+        if d.head.dot(dif)>0. and absf(d.head.cross(dif).y)<1.9:return true
+    return false
+
+func braking_limit(d)->float:
+    var safe:float=d.pace
+    var buffer:float=3.9 if d.rig.is_bus else 3.0
+    # Turning speed and right of way on the main road.
+    var upcoming:Vector3=d.route.direction(d.at+6.2,2.3)
+    safe*=lerpf(.37,1.,smoothstep(.35,.994,d.head.dot(upcoming)))
+    var me=d.origin
+    var heading=d.head
+    if world.player and world.player.mode!=3 and player_aboard!=d:
+        var gap=world.player.global_position-me
+        if gap.length_squared()<395. and absf(gap.y)<2.6:
+            var ahead=gap.dot(heading)
+            if ahead>0. and absf(heading.cross(gap).y)<(2.62 if world.player.mode==2 else 1.93):
+                safe=minf(safe,maxf(0.,ahead-buffer-1.38))
+                if ahead<4.87:safe=0.
+    for other in cars:
+        if d==other:continue
+        var delta=other.origin-me
+        if delta.length_squared()>272.:continue
+        var ahead=heading.dot(delta)
+        var lane=absf(heading.cross(delta).y)
+        if ahead<.02 or lane>2.3:continue
+        var relative=heading.dot(other.head)
+        if relative<-.56 and lane>1.5:continue
+        if relative<.45 and other.id>d.id and other.speed<.9:continue
+        var target=maxf(0.,ahead-buffer-(3.1 if other.rig.is_bus else 2.43))
+        safe=minf(safe,target)
+    if d.interesting:
+        for person in walkers:
+            var delta=person-me
+            if delta.length_squared()>204.:continue
+            var ahead=heading.dot(delta)
+            if ahead>0. and absf(heading.cross(delta).y)<1.63:
+                safe=minf(safe,maxf(0.,ahead-buffer-.79))
+    return safe
+
+func _physics_process(dt):
+    if not world or world.frozen:return
+    clock+=dt
+    frame+=1
+    var eye=world.camera.global_position
+    var dark=world.atmosphere.darkness
+    if frame%5==0:
+        walkers.clear()
+        if world.people:
+            for p in world.people.live:
+                if p.figure!=null:walkers.append(p.where)
+    for d in cars:
+        var dist=eye.distance_squared_to(d.origin)
+        d.interesting=dist<19600.
+        d.rig.visible=dist<([162.,245.,385.,620.][quality]**2)
+        if d.rig.is_bus:
+            if d.delay>0.:
+                d.delay-=dt
+                if d.delay<=0.:
+                    d.current_stop=-1
+                    d.target_stop=(d.target_stop+1)%d.route.stops.size()
+            d.stop_in=fposmod(d.route.stops[d.target_stop][0]-d.at,d.route.total)
+        if frame%4==d.id%4:
+            d.offset=braking_limit(d)
+        var limit=d.offset
+        if d.rig.is_bus:
+            if d.delay>0:limit=0.
+            elif d.stop_in<14.:
+                limit=minf(limit,maxf(0.45,d.stop_in*.86))
+                if d.stop_in<.17:
+                    d.current_stop=d.route.stops[d.target_stop][1]
+                    d.stopped_here=d.current_stop
+                    d.delay=8.45
+                    d.speed=0.
+                    limit=0.
+        d.braking=limit<d.speed-.15
+        d.speed=move_toward(d.speed,limit,(6.7 if d.braking else 2.46)*dt)
+        if limit<.05 and d.speed<.75:d.speed=0.
+        if d.speed<.05 and d.delay<=0.:
+            d.wait_timer+=dt
+            if d.wait_timer>16 and not d.interesting:
+                d.at+=10.4
+                d.wait_timer=0.
+        else:d.wait_timer=0.
+        d.at=fposmod(d.at+d.speed*dt,d.route.total)
+        if d.interesting or frame%3==d.id%3:
+            var previous=d.rig.rotation.y
+            read_transform(d)
+            if d.rig.visible:
+                var turn=clampf(angle_difference(previous,d.rig.rotation.y)*6.,-.53,.53)
+                d.rig.travel(dt if d.interesting else dt*3.,d.speed,turn,dark,true)
+
+func nearby_bus(p:Vector3,range_m:=9.):
+    var out=null
+    var d=range_m
+    for bus in buses:
+        if bus.delay<=0.25:continue
+        var actual=p.distance_to(bus.origin)
+        if actual<d:
+            d=actual
+            out=bus
+    return out
+

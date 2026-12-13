@@ -1,0 +1,179 @@
+[
+  {
+    "id": "walking_start",
+    "ticks": 52,
+    "expect": {
+      "mode": 0,
+      "ground": true
+    }
+  },
+  {
+    "keys": [
+      "W"
+    ],
+    "id": "walking_north",
+    "ticks": 62,
+    "expect": {
+      "move": [
+        1.9,
+        3.3
+      ]
+    }
+  },
+  {
+    "keys": [
+      "Shift",
+      "W"
+    ],
+    "ticks": 66,
+    "id": "running",
+    "expect": {
+      "speed": [
+        5.8,
+        6.9
+      ]
+    }
+  },
+  {
+    "key": "Space",
+    "ticks": 16,
+    "id": "hop",
+    "expect": {
+      "ground": false
+    }
+  },
+  {
+    "keys": [],
+    "ticks": 90
+  },
+  {
+    "pos": [
+      -10,
+      0.18,
+      269
+    ],
+    "key": "1",
+    "ticks": 60,
+    "id": "mounted",
+    "expect": {
+      "mode": 1
+    }
+  },
+  {
+    "keys": [
+      "W"
+    ],
+    "ticks": 144,
+    "id": "biking",
+    "expect": {
+      "speed": [
+        7,
+        8.1
+      ]
+    }
+  },
+  {
+    "yaw": 95,
+    "pitch": -6,
+    "zoom": 0.68,
+    "ticks": 27,
+    "id": "bike_side"
+  },
+  {
+    "keys": [],
+    "key": "F",
+    "ticks": 50,
+    "id": "stopped",
+    "expect": {
+      "mode": 0
+    }
+  },
+  {
+    "key": "F",
+    "expect": {
+      "mode": 1
+    }
+  },
+  {
+    "pos": [
+      25,
+      0.18,
+      265
+    ],
+    "key": "2",
+    "id": "clearance",
+    "ticks": 18,
+    "expect": {
+      "mode": 0
+    }
+  },
+  {
+    "pos": [
+      12,
+      0.18,
+      309
+    ],
+    "key": "2",
+    "zoom": 0.94,
+    "ticks": 52,
+    "id": "driving",
+    "expect": {
+      "mode": 2
+    }
+  },
+  {
+    "keys": [
+      "W"
+    ],
+    "ticks": 119,
+    "id": "cruising",
+    "expect": {
+      "move": [
+        9,
+        20
+      ]
+    }
+  },
+  {
+    "keys": [
+      "D",
+      "W"
+    ],
+    "ticks": 44,
+    "yaw": 53,
+    "pitch": -11,
+    "id": "car_side"
+  },
+  {
+    "key": "3",
+    "keys": [],
+    "ticks": 76,
+    "id": "flying",
+    "expect": {
+      "mode": 3,
+      "move": [
+        17,
+        30
+      ]
+    }
+  },
+  {
+    "keys": [
+      "A",
+      "Shift",
+      "E"
+    ],
+    "ticks": 72,
+    "id": "banking"
+  },
+  {
+    "key": "F",
+    "keys": [],
+    "ticks": 80,
+    "id": "dismounted",
+    "expect": {
+      "mode": 0,
+      "ground": true
+    }
+  }
+]

@@ -16,3 +16,7 @@
 | [西区公寓与食堂](https://zwb.buaa.edu.cn/info/1348/3593.htm) · [十公寓和八号楼](https://zwb.buaa.edu.cn/info/1358/3964.htm) · [会议中心](https://zwb.buaa.edu.cn/info/1250/3496.htm) · [三公寓](https://zwb.buaa.edu.cn/info/1498/4992.htm) | 新旧住区色彩和体量区分，修正早期地图空地。 |
 | [沙河馆报道](https://youth.buaa.edu.cn/info/1372/1932.htm) · [校区综合馆](https://bhhq.buaa.edu.cn/info/1019/3751.htm) | 辨识东侧航空展陈和东南场馆，展品为选择性、艺术化复原。 |
 | [沙河实拍资料](https://commons.wikimedia.org/wiki/Category:Beihang_University_Shahe_Campus) · [世纪之钟](https://commons.wikimedia.org/wiki/File:Centurys_Sound_BUAA_Shahe.jpg) | 校钟轮廓、文字、路灯、银杏与法桐色调、树列间的主楼视廊。 |
+| [北航报道的两代校机](https://www.sohu.com/a/492775865_434501) · [2024 年校园更新](https://www.thepaper.cn/newsDetail_forward_28524360) | 对照老校机、展坪实景和历年变迁。展品采用原创外形示意，学生滑翔机作品为剧情设计。2021 年花海位置不能直接视为现在的展坪。 |
+| [综合体育馆启用时间](https://www.sohu.com/a/591039518_434501) · [后勤服务中心](https://bhhq.buaa.edu.cn/info/1019/3751.htm) | 参考综合馆、咏曼剧场、比赛馆、跑廊与附属设施的功能，室内选择性重建。 |
+| [南门实景](https://commons.wikimedia.org/wiki/File:South_Gate_of_BUAA_Shahe_Campus.jpg) · [校门规范名称](https://news.buaa.edu.cn/info/1010/50245.htm) | 观察南门左右双塔的留空、顶部镂空横梁、校名墙和灯杆。其他校门根据平面位置和常见入口构成近似。 |
+| [光影北航](https://news.buaa.edu.cn/info/1007/48131.htm) | 参考沙河东门入口的标识颜色与字牌。未套用该文的学院路校区建筑。 |
