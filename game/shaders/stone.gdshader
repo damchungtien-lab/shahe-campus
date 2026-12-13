@@ -84,8 +84,24 @@ void fragment(){
             rough=.24;
         }
         if(mat==-6){metallic=.77;rough=.53;}
+        if(mat==-7){
+            vec2 q=world.xz;
+            vec3 grain=texture(albedo_maps,vec3(q/3.,12.)).rgb;
+            color*=clamp(.57+grain*2.1,.6,1.22)*(.86+.20*noise(q*.27));
+            rough=.84;
+            absorb=.51;
+            puddle=wetness*.63*smoothstep(.42,.65,noise(q*.67));
+        }
+        if(mat==-8){
+            vec2 q=abs(fract(UV)-.5);
+            vec2 fw=min(vec2(.5),max(fwidth(UV),vec2(.012)));
+            float a=max(smoothstep(.463-fw.x*.36,.5,q.x),smoothstep(.463-fw.y*.36,.5,q.y));
+            if(a<.53 || length(VERTEX)>88.)discard;
+            metallic=.35;
+        }
     }
     bool inside = world.x>84.0 && world.x<153. && world.z>-66. && world.z<30. && world.y<5.8;
+    inside=inside||(world.x>244.5&&world.x<299.5&&world.z>274.0&&world.z<356.0&&world.y<15.35);
     float wet = inside?0.:wetness*absorb;
     color *= 1.-.34*wet;
     rough = mix(rough,.21,wet*.68);

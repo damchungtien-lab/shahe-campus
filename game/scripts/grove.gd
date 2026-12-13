@@ -66,16 +66,17 @@ func refresh():
     for i in models.size():lists.append([])
     var close:float=[24.,44.,59.,79.][density]
     var medium:float=[62.,100.,139.,183.][density]
-    radius=[250.,369.,505.,663.][density]
+    radius=[250.,369.,505.,663.][density]+minf(385.,maxf(last.y-18.,0.)*2.2)
+    var anchor=Vector3(last.x,minf(last.y,18.),last.z)
     for k in bins:
-        var dist:=last.distance_to(Vector3(k.x*25.+12.5,4.,k.z*25.+12.5))
+        var dist:=anchor.distance_to(Vector3(k.x*25.+12.5,4.,k.z*25.+12.5))
         if dist>radius+22. or (k.y==1 and dist>medium+24.):continue
         for item in bins[k]:
             var transform:Transform3D=item[1]
             var d:=last.distance_to(transform.origin)
             var key:int=item[0]
             if key<36:
-                if d>radius:continue
+                if anchor.distance_to(transform.origin)>radius:continue
                 key+=(0 if d<close else (1 if d<medium else 2))
             else:
                 if d>(medium*.74 if key==36 else close*.64):continue

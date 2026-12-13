@@ -1,0 +1,447 @@
+extends CharacterBody3D
+const Person=preload("res://scripts/person.gd")
+const Vehicle=preload("res://scripts/vehicle.gd")
+const Shapes=preload("res://scripts/objects.gd")
+const WALK:=0
+const BIKE:=1
+const CAR:=2
+const PLANE:=3
+const HOME=Vector3(2.65,.145,268.8)
+var world
+var cam:Camera3D
+var figure=Person.new()
+var cast_shadow:MeshInstance3D
+var mount:Node3D
+var vehicle
+var parked=[]
+var collider:=CollisionShape3D.new()
+var mode:=0
+var ground_speed:=0.
+var heading:=PI
+var view_yaw:=PI
+var view_pitch:=-.137
+var flight_pitch:=0.
+var bank:=0.
+var steering:=0.
+var zoom:=1.
+var impulse:=0.
+var jump_pending:=false
+var recovery:=0.
+var since_look:=0.
+var previous_location:=HOME
+var return_location:=HOME
+var saved_heading:=PI
+var distance_moved:=0.
+var active:=true
+var photo:=false
+var in_seat:=false
+var gesture:=""
+var gesture_time:=0.
+var action_focus:=Vector3.ZERO
+var free_mouse:=false
+var fps_cam:=false
+var photo_offset:=Vector3.ZERO
+var photo_fov:=49.
+var step_dist:=0.
+var last_speed:=0.
+var seat_return:=HOME
+var initialised:=false
+var collision_timer:=0.
+var follow_length:=4.
+var watch_time:=0.
+var wheel_drag:=0.
+var ground_mat_id:=0
+var pose_height:=0.
+var no_auto:=false
+signal notice(message)
+signal moved(mode,metres)
+signal footfall(is_running)
+signal landed
+signal collided
+
+func initialise(root,camera:Camera3D):
+    world=root
+    cam=camera
+    name="Traveller"
+    add_child(collider)
+    _shape()
+    floor_snap_length=.34
+    floor_max_angle=deg_to_rad(49.)
+    max_slides=6
+    safe_margin=.012
+    mount=Node3D.new()
+    add_child(mount)
+    mount.add_child(figure)
+    figure.wear("lin",0)
+    figure.backpack=Shapes.add(figure,"pack")
+    cast_shadow=Shapes.drop_shadow(mount,1.21,1.13,.59)
+    cam.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+    cam.near=.093
+    cam.current=true
+    global_position=HOME
+    initialised=true
+    teleport(HOME,PI)
+
+func _shape():
+    if mode==CAR:
+        var box=BoxShape3D.new()
+        box.size=Vector3(1.88,1.4,4.28)
+        collider.shape=box
+        collider.position=Vector3(0,.702,0)
+    elif mode==PLANE:
+        var sphere=SphereShape3D.new()
+        sphere.radius=.65
+        collider.shape=sphere
+        collider.position=Vector3.ZERO
+    else:
+        var cap=CapsuleShape3D.new()
+        cap.radius=.32 if mode==WALK else .49
+        cap.height=1.78 if mode==WALK else 1.84
+        collider.shape=cap
+        collider.position=Vector3(0,cap.height*.5,0)
+
+func _can_fit(pos:Vector3,car:bool,angle:float)->bool:
+    var probe=PhysicsShapeQueryParameters3D.new()
+    var box=BoxShape3D.new()
+    box.size=Vector3(1.92,1.47,4.39) if car else Vector3(.72,1.73,.72)
+    probe.shape=box
+    probe.transform=Transform3D(Basis(Vector3.UP,angle),pos+Vector3.UP*(.99 if car else .93))
+    probe.exclude=[get_rid()]
+    return get_world_3d().direct_space_state.intersect_shape(probe,1).is_empty()
+
+func forward(a:float)->Vector3:return Vector3(sin(a),0,cos(a))
+func right(a:float)->Vector3:return Vector3(-cos(a),0,sin(a))
+
+func teleport(pos:Vector3,angle:float):
+    if mode!=WALK:_remove_vehicle()
+    if in_seat:stand()
+    gesture=""
+    gesture_time=0.
+    ground_speed=0.
+    velocity=Vector3.ZERO
+    heading=angle
+    view_yaw=angle
+    bank=0.
+    view_pitch=-.145
+    global_position=pos
+    previous_location=pos
+    rotation=Vector3(0,angle,0)
+    mount.rotation=Vector3.ZERO
+    reset_physics_interpolation()
+    update_camera(0.01,true)
+    cam.reset_physics_interpolation()
+
+func _remove_vehicle():
+    if vehicle:
+        vehicle.queue_free()
+        vehicle=null
+    mode=WALK
+    _shape()
+    mount.rotation=Vector3.ZERO
+    cast_shadow.visible=true
+    figure.visible=true
+    ground_speed=0.
+    velocity=Vector3.ZERO
+
+func ride(kind:int,model:String="",quiet:=false)->bool:
+    if not initialised or in_seat:return false
+    if mode==kind and mode!=WALK:
+        return dismount()
+    if mode!=WALK:
+        if not dismount():return false
+    if kind==WALK:return true
+    if kind==PLANE:
+        if under_roof():
+            notice.emit("先走到室外，再放飞滑翔机")
+            return false
+        return_location=global_position
+        saved_heading=heading
+        var height=maxf(global_position.y+37.,78.0)
+        global_position=Vector3(global_position.x,height,global_position.z)
+        velocity=Vector3.ZERO
+        heading=view_yaw
+        flight_pitch=.06
+        view_pitch=-.165
+        ground_speed=18.
+        bank=0.
+        since_look=6.
+        reset_physics_interpolation()
+    elif under_roof():
+        notice.emit("请在室外使用车辆")
+        return false
+    elif not _can_fit(global_position,kind==CAR,heading):
+        notice.emit("这里太窄了，往开阔处走几步")
+        return false
+    mode=kind
+    _shape()
+    if not model:model=["","bike","ev","glider"][mode]
+    vehicle=Vehicle.new()
+    mount.add_child(vehicle)
+    vehicle.assemble(mode,model)
+    cast_shadow.visible=false
+    figure.visible=mode==BIKE
+    if not quiet:notice.emit(["","自行车  ·  顺着林荫道骑一圈吧","电动车  ·  按空格制动","滑翔机  ·  俯仰和转弯由你掌握"][mode])
+    update_camera(.01,true)
+    return true
+
+func dismount()->bool:
+    if mode==WALK:return true
+    var prior=mode
+    var out=global_position
+    if prior==PLANE:
+        out=return_location
+        heading=saved_heading
+        view_yaw=heading
+        view_pitch=-.15
+    else:
+        var dir=right(heading)
+        var d=1.48 if prior==CAR else .84
+        if absf(ground_speed)>1.:
+            ground_speed=0.
+            velocity=Vector3.ZERO
+        for dest in [out+dir*d,out-dir*d,out-forward(heading)*2.6,out]:
+            if _can_fit(dest,false,heading):
+                out=dest
+                break
+        if not out.is_equal_approx(global_position):
+            var parked_vehicle=vehicle
+            parked_vehicle.reparent(world,true)
+            parked_vehicle.rotation=Vector3(0.,heading,0.)
+            parked_vehicle.travel(.1,0.,0.,0.,false)
+            parked.append(parked_vehicle)
+            if parked.size()>5:parked.pop_front().queue_free()
+            vehicle=null
+    _remove_vehicle()
+    global_position=out
+    previous_location=out
+    rotation=Vector3(0,heading,0)
+    reset_physics_interpolation()
+    update_camera(.01,true)
+    if prior==PLANE:notice.emit("滑翔机已回收  ·  回到放飞处")
+    return true
+
+func mount_nearby(node):
+    if mode!=WALK:return
+    var old=global_position
+    var old_heading=heading
+    var target=node.global_position
+    heading=node.rotation.y
+    global_position=target+Vector3.UP*.06
+    if ride(node.type,node.source):
+        parked.erase(node)
+        if "rides" in world:world.rides.erase(node)
+        node.queue_free()
+        view_yaw=heading
+        reset_physics_interpolation()
+    else:
+        global_position=old
+        heading=old_heading
+
+func under_roof()->bool:
+    var p=global_position+Vector3.UP*1.2
+    var q=PhysicsRayQueryParameters3D.create(p,p+Vector3.UP*68.,1,[get_rid()])
+    return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+func sit(where:Vector3,angle:float):
+    seat_return=global_position
+    in_seat=true
+    velocity=Vector3.ZERO
+    global_position=where
+    heading=angle
+    rotation.y=angle
+    cast_shadow.visible=false
+    reset_physics_interpolation()
+    view_yaw=angle-1.96
+    view_pitch=-.24
+    update_camera(.01,true)
+
+func stand():
+    if not in_seat:return
+    in_seat=false
+    global_position=seat_return
+    cast_shadow.visible=true
+    reset_physics_interpolation()
+    view_yaw=heading
+
+func perform(key:String,duration:float,target:Vector3):
+    gesture=key
+    gesture_time=duration
+    action_focus=target
+
+func mouse_motion(rel:Vector2):
+    since_look=0.
+    var k=.00245*world.sensitivity
+    if photo:k*=.53
+    view_yaw-=rel.x*k
+    view_pitch=clampf(view_pitch-rel.y*k,-1.40,1.32)
+
+func scroll(amount:float):
+    if photo:photo_fov=clampf(photo_fov+amount*3.,16.,84.)
+    else:zoom=clampf(zoom+amount*.11,.54,1.82)
+
+func _physics_process(dt):
+    if not active or not initialised or photo:return
+    var start=global_position
+    var turn=Input.get_axis("left","right")
+    var throttle=Input.get_axis("back","forward")
+    var boost=Input.is_action_pressed("sprint")
+    var handbrake=Input.is_action_pressed("jump")
+    var direction=Vector2(turn,throttle).limit_length()
+    collision_timer=maxf(0.,collision_timer-dt)
+    since_look+=dt
+    if in_seat:
+        figure.animate(dt,0.,"sit")
+        if direction.length()>.12 or jump_pending:stand()
+        jump_pending=false
+        return
+    if gesture_time>0:
+        gesture_time-=dt
+        if direction.length()>.12:gesture_time=0.
+    if mode==PLANE:
+        _fly(dt,turn,throttle,boost,handbrake)
+    else:
+        if mode==WALK:
+            var intent=right(view_yaw)*direction.x+forward(view_yaw)*direction.y
+            var desired=intent*(6.7 if boost else 2.43)
+            if Input.is_action_pressed("stroll"):desired=intent*1.46
+            var hvel=Vector3(velocity.x,0,velocity.z)
+            hvel=hvel.move_toward(desired,dt*(24. if is_on_floor() else 7.5))
+            velocity.x=hvel.x
+            velocity.z=hvel.z
+            ground_speed=hvel.length()
+            if intent.length_squared()>.015:
+                heading=lerp_angle(heading,atan2(intent.x,intent.z),1.-exp(-dt*15.))
+            elif gesture_time>0:
+                var d=action_focus-global_position
+                heading=lerp_angle(heading,atan2(d.x,d.z),1.-exp(-dt*13.))
+        else:
+            var bicycle=mode==BIKE
+            var top=(12.35 if boost else 8.05) if bicycle else (24. if boost else 14.8)
+            var accel=4.45 if bicycle else 7.0
+            if handbrake:ground_speed=move_toward(ground_speed,0.,dt*17.)
+            elif absf(throttle)>.02:
+                var target=throttle*(top if throttle>0. else (2.5 if bicycle else 4.2))
+                ground_speed=move_toward(ground_speed,target,dt*(accel if throttle*ground_speed>=0 else 10.8))
+            else:ground_speed=move_toward(ground_speed,0.,dt*(1.22 if bicycle else 1.83))
+            var max_angle=(.62 if bicycle else .5)/(1.+.053*absf(ground_speed))
+            steering=lerpf(steering,-turn*max_angle,1.-exp(-dt*(9. if bicycle else 6.)))
+            var delta_angle=ground_speed*tan(steering)/(1.18 if bicycle else 2.77)*dt
+            var new_heading=heading+clampf(delta_angle,-dt*2.46,dt*2.46)
+            if bicycle or _can_fit(global_position,true,new_heading):heading=new_heading
+            if since_look>.88 and not no_auto:
+                view_yaw=lerp_angle(view_yaw,heading,1.-exp(-dt*3.9))
+                view_pitch=lerpf(view_pitch,-.157,1.-exp(-dt*.89))
+            var f=forward(heading)
+            velocity.x=f.x*ground_speed
+            velocity.z=f.z*ground_speed
+            if bicycle:
+                bank=lerpf(bank,clampf(steering*ground_speed*.139,-.39,.39),1.-exp(-dt*6.))
+                mount.rotation.z=-bank
+            vehicle.travel(dt,ground_speed,steering,world.atmosphere.darkness,throttle>0.)
+        rotation.y=heading
+        var jump=jump_pending and is_on_floor() and mode==WALK
+        if jump:velocity.y=5.5
+        elif not is_on_floor():velocity.y-=dt*18.7
+        else:velocity.y=-.19
+        jump_pending=false
+        var was_floor=is_on_floor()
+        move_and_slide()
+        if not was_floor and is_on_floor():landed.emit()
+        if is_on_wall() and mode!=WALK:
+            if absf(ground_speed)>4. and collision_timer<=0.:
+                collided.emit()
+                collision_timer=.52
+            ground_speed=signf(ground_speed)*minf(absf(ground_speed),Vector2(velocity.x,velocity.z).length())
+        if mode==WALK:
+            var speed=Vector2(velocity.x,velocity.z).length()
+            var anim="walk" if is_on_floor() else "jump"
+            if gesture_time>0:anim=gesture
+            figure.animate(dt,speed,anim)
+            step_dist+=speed*dt
+            if is_on_floor() and step_dist>lerpf(.73,1.78,smoothstep(2.43,5.9,speed)):
+                step_dist=0.
+                footfall.emit(speed>3.2)
+        elif mode==BIKE:figure.animate(dt,absf(ground_speed),"cycle",vehicle.pedal)
+    var travel:=global_position.distance_to(start)
+    if travel<5. and travel>.0001:
+        distance_moved+=travel
+        moved.emit(mode,travel)
+    if global_position.y< -4:teleport(HOME,PI)
+
+func _fly(dt:float,turn:float,thrust:float,boost:bool,brake:bool):
+    # W pitches down, S raises the nose. E/Q are direct lift assists.
+    var pitch_input:float=clampf(-thrust+Input.get_axis("descend","ascend"),-1.,1.)
+    bank=lerpf(bank,turn*1.03,1.-exp(-dt*3.7))
+    flight_pitch=lerpf(flight_pitch,pitch_input*.74,1.-exp(-dt*2.98))
+    var aim=32. if boost else (8.6 if brake else 19.2)
+    ground_speed=move_toward(ground_speed,aim-3.8*flight_pitch,dt*8.)
+    heading-=sin(bank)*dt*1.49
+    var f=forward(heading)*cos(flight_pitch)+Vector3.UP*sin(flight_pitch)
+    velocity=f*ground_speed
+    if global_position.y>178.:velocity.y=minf(velocity.y,0.)
+    if global_position.y<3.2:velocity.y=maxf(velocity.y,1.4)
+    rotation.y=heading
+    mount.rotation=Vector3(-flight_pitch,0.,bank)
+    var hit=move_and_collide(velocity*dt)
+    if hit:
+        ground_speed=10.
+        global_position+=hit.get_normal()*.92
+        flight_pitch=.57
+        if hit.get_normal().y<.48:
+            heading+=PI
+            view_yaw=heading
+            notice.emit("气流改向  ·  已避开建筑")
+    if absf(global_position.x)>520 or absf(global_position.z)>485:
+        heading=atan2(-global_position.x,-global_position.z)
+        view_yaw=heading
+        notice.emit("飞行范围边缘  ·  自动转向校园")
+    if since_look>.67:
+        view_yaw=lerp_angle(view_yaw,heading,1.-exp(-dt*5.5))
+        view_pitch=lerpf(view_pitch,flight_pitch*.47-.175,1.-exp(-dt*3.8))
+
+func _process(dt):
+    if not initialised or not active:return
+    if photo:
+        var delta=forward(view_yaw)*Input.get_axis("back","forward")+right(view_yaw)*Input.get_axis("left","right")
+        delta.y=Input.get_axis("descend","ascend")
+        photo_offset=(photo_offset+delta*dt*(8. if Input.is_action_pressed("sprint") else 2.45)).limit_length(24.)
+    update_camera(dt)
+
+func update_camera(dt:float,snap:=false):
+    if not is_inside_tree():return
+    var tilt:=view_pitch
+    var dir=forward(view_yaw)*cos(tilt)+Vector3.UP*sin(tilt)
+    var pivot_y:float=[1.39,1.56,1.59,.63][mode]
+    if in_seat:pivot_y=1.02
+    var basepos=global_position if snap else get_global_transform_interpolated().origin
+    var pivot=basepos+Vector3.UP*pivot_y
+    var boom:float=[3.94,4.85,6.58,7.76][mode]*zoom
+    var side:float=[.37,.22,.0,.0][mode]
+    if fps_cam and mode==WALK:
+        pivot.y+=.24
+        boom=.05
+        side=0.
+    if photo:
+        boom=.015
+        side=0.
+        pivot+=photo_offset
+    var ray=-dir*boom+right(view_yaw)*side
+    var length=ray.length()
+    var hit:Dictionary={}
+    if not photo:
+        var q=PhysicsRayQueryParameters3D.create(pivot,pivot+ray,1,[get_rid()])
+        hit=get_world_3d().direct_space_state.intersect_ray(q)
+    var safe=length if hit.is_empty() else maxf(.052,pivot.distance_to(hit.position)-.25)
+    if snap or safe<follow_length:follow_length=safe
+    else:follow_length=lerpf(follow_length,safe,1.-exp(-dt*6.2))
+    var eye=pivot+ray.normalized()*minf(length,follow_length)
+    eye.y=maxf(eye.y,.29)
+    cam.global_position=eye
+    cam.look_at(eye+dir,Vector3.UP)
+    if mode==PLANE:cam.rotate_object_local(Vector3.BACK,-bank*.115)
+    var goal_fov=photo_fov if photo else (59.+3.8*smoothstep(2.,7.,absf(ground_speed))+6.*smoothstep(8.,29.,absf(ground_speed)))
+    cam.fov=goal_fov if snap else lerpf(cam.fov,goal_fov,1.-exp(-dt*5.))
+    var close=follow_length<.69
+    figure.visible=mode in [BIKE,WALK] and not close
+    if vehicle:vehicle.visible=not close
+

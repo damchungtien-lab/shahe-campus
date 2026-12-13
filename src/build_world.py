@@ -4,6 +4,7 @@ from ground import ground
 from planting import planting
 from sculpture import bell
 from districts import districts
+from sports import sports
 def build():
     m=Mesh()
     m.extras['_approach']=[]
@@ -11,6 +12,7 @@ def build():
     library(m)
     districts(m)
     bell(m)
+    sports(m)
     g=ground(m)
     planting(m,g)
     m.dump('game/world/campus.bin')

@@ -13,6 +13,24 @@ var grove=preload("res://scripts/grove.gd").new()
 var preview=false
 var batches=[]
 var frame_no=0
+const Traveller=preload("res://scripts/traveller.gd")
+const Shapes=preload("res://scripts/objects.gd")
+const Vehicle=preload("res://scripts/vehicle.gd")
+var player
+var sensitivity:=1.
+var rides=[]
+var testing:=false
+var frozen:=false
+
+func bind_inputs():
+    for pair in [["forward",KEY_W],["back",KEY_S],["left",KEY_A],["right",KEY_D],["sprint",KEY_SHIFT],["jump",KEY_SPACE],["ascend",KEY_E],["descend",KEY_Q],["stroll",KEY_CTRL]]:
+        if not InputMap.has_action(pair[0]):InputMap.add_action(pair[0])
+        var key=InputEventKey.new()
+        key.physical_keycode=pair[1]
+        InputMap.action_add_event(pair[0],key)
+
+func announce(message:String):
+    print("INFO ",message)
 
 func _ready():
     print("Wind Letters | ",RenderingServer.get_video_adapter_name())
@@ -21,6 +39,8 @@ func _ready():
     metadata=JSON.parse_string(FileAccess.get_file_as_string("res://world/campus.json"))
     add_child(atmosphere)
     atmosphere.setup(metadata)
+    Shapes.finishes=atmosphere.materials
+    bind_inputs()
     add_child(campus)
     batches=Blocks.read_into(campus,"res://world/campus.bin",atmosphere.materials)
     Blocks.colliders(campus,metadata)
@@ -50,7 +70,17 @@ func _ready():
     elif "--quit-on-start" in args:
         get_tree().quit()
     else:
-        Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+        testing="--playtest" in args
+        player=Traveller.new()
+        add_child(player)
+        player.notice.connect(announce)
+        player.initialise(self,camera)
+        if testing:
+            var sim=preload("res://scripts/pilot.gd").new()
+            add_child(sim)
+            sim.call_deferred("run",self,args[args.find("--playtest")+1])
+        else:
+            Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
     print("World ready at ",Time.get_ticks_msec()," ms. Draw groups: ",batches.size())
 
 func inspect(path:String):
@@ -71,16 +101,37 @@ func inspect(path:String):
     get_tree().quit()
 
 func _input(e):
-    if preview:return
+    if preview or not player or not player.initialised:return
     if e is InputEventMouseMotion:
-        camera.rotation.y-=e.relative.x*.002
-        camera.rotation.x=clampf(camera.rotation.x-e.relative.y*.002,-1.51,1.51)
-    if e.is_action_pressed("ui_cancel"):
-        get_tree().quit()
+        player.mouse_motion(e.relative)
+    if e is InputEventMouseButton and e.pressed:
+        if e.button_index==MOUSE_BUTTON_WHEEL_UP:player.scroll(-1.)
+        if e.button_index==MOUSE_BUTTON_WHEEL_DOWN:player.scroll(1.)
+    if e is InputEventKey and e.pressed and not e.echo:
+        var k=e.physical_keycode if e.physical_keycode else e.keycode
+        match k:
+            KEY_ESCAPE:get_tree().quit()
+            KEY_SPACE:player.jump_pending=true
+            KEY_HOME:player.teleport(Traveller.HOME,PI)
+            KEY_1:player.ride(Traveller.BIKE)
+            KEY_2:player.ride(Traveller.CAR)
+            KEY_3:player.ride(Traveller.PLANE)
+            KEY_F:
+                if player.mode:player.dismount()
+                else:
+                    for v in player.parked+rides:
+                        if v.global_position.distance_to(player.global_position)<3.6:
+                            player.mount_nearby(v)
+                            break
+            KEY_V:player.fps_cam=not player.fps_cam
+            KEY_P:
+                player.photo=not player.photo
+                player.photo_offset=Vector3.ZERO
+            KEY_T:
+                atmosphere.clock=fposmod(atmosphere.clock+2.,24.)
+                atmosphere.update_lighting()
 
 func _process(dt):
     for i in examples.size():
         examples[i].animate(dt,1.72 if i%2 else 0.)
     if preview:return
-    var move=Vector3(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),0,float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
-    camera.position+=camera.basis*move*dt*(23 if Input.is_key_pressed(KEY_SHIFT) else 5)

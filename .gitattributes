@@ -1,0 +1,33 @@
+# 统一文本换行，避免 Windows 提交产生全文件 diff
+* text=auto eol=lf
+
+# Godot 脚本与配置
+*.gd       text eol=lf
+*.gdshader text eol=lf
+*.tscn     text eol=lf
+*.tres     text eol=lf
+*.godot    text eol=lf
+*.import   text eol=lf
+*.cfg      text eol=lf
+*.uid      text eol=lf
+*.json     text eol=lf
+*.md       text eol=lf
+*.py       text eol=lf
+*.osm      text eol=lf
+*.txt      text eol=lf
+
+# 二进制素材：不参与换行转换、不做文本 diff
+*.bin      binary
+*.res      binary
+*.hdr      binary
+*.png      binary
+*.jpg      binary
+*.pdf      binary
+*.ttf      binary
+*.otf      binary
+*.exe      binary
+*.pck      binary
+
+# GitHub 语言统计
+game/**/*.gd linguist-language=GDScript
+src/**/*.py  linguist-language=Python
