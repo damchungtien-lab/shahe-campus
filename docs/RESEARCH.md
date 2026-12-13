@@ -1,0 +1,16 @@
+# 沙河校区考据笔记
+
+资料查阅时间为 2026 年 12 月。地面重建选定 2026 秋季。以下网页用于核对现实事实或外观，游戏中为重新建模。网页照片未作为材质。
+
+| 依据 | 用途与取舍 |
+| --- | --- |
+| [校方留学生手册](https://global.buaa.edu.cn/__local/3/AC/4B/92F9D99881224EB99D3029CC236_9947A252_2EFC54.pdf#page=2) · [校方附图](https://iiif.buaa.edu.cn/__local/9/51/45/02938A3C2670CA4B0158AA7BFF3_7052FB1F_992DF.pdf#page=15) | 对照大南门、东西门、东侧生活与体育片区、教学与实验楼群。附图仅用下半张，早期蓝色待建区已变化。 |
+| [OSM 沙河校区](https://www.openstreetmap.org/way/353022942) · [许可与署名](https://www.openstreetmap.org/copyright) | © OpenStreetMap contributors，ODbL 1.0。开放数据输入 data/shahe.osm、投影脚本 src/survey.py 与转换结果 data/survey.json 随工程交付，派生地理数据库同许可。 |
+| [Esri World Imagery](https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) | 观察路网、广场、运动场、天井、南北地块相对关系，未作为游戏贴图和矢量采集底图。Source Esri, Vantor, Earthstar Geographics, and the GIS User Community。影像拍摄日期未确认，西侧施工以校方资料更新。 |
+| [北航招生网](https://zs.buaa.edu.cn/) · [沙河全景入口](https://www.720yun.com/vr/b9ejzgwnvv6?s=15110358) · [北航发布的 720° 全景截帧](https://m.thepaper.cn/newsDetail_forward_8251896) | 核对沙河画面中的主楼、水景、教学楼中庭、蓝色步道和树下道路。2020 年全景不足以代表新馆及新建区域，嵌入式浏览器未能直接操控播放器。 |
+| [主楼一期二期](https://zwb.buaa.edu.cn/info/1252/3987.htm) · [天空之镜](https://zwb.buaa.edu.cn/info/1292/3497.htm) · [北侧绿地](https://zwb.buaa.edu.cn/info/1291/3499.htm) | 重点观察十层体量、60 米主楼与 54 米侧楼、底层石材、玻璃连廊、约 3500 平方米水体、树阵及步道。 |
+| [建筑师图书馆设计说明](https://www.archiposition.com/items/4cf8a85099) · [总务部](https://zwb.buaa.edu.cn/info/1190/5175.htm) · [一周年](https://news.buaa.edu.cn/info/1004/70089.htm) | 2025-10-24 开馆。复核 32 米高度、六层、25.2 米直径穹顶，西侧柱廊、南北横窗、中心圆庭与大阶梯。 |
+| [一至四号楼](https://zwb.buaa.edu.cn/info/1398/4253.htm) · [五至七号楼](https://news.buaa.edu.cn/info/1002/68625.htm) · [选址](https://zwb.buaa.edu.cn/info/1508/5133.htm) | 西门南侧为已建成风车布局，西门北侧按 2026 年封顶施工状态表达。 |
+| [西区公寓与食堂](https://zwb.buaa.edu.cn/info/1348/3593.htm) · [十公寓和八号楼](https://zwb.buaa.edu.cn/info/1358/3964.htm) · [会议中心](https://zwb.buaa.edu.cn/info/1250/3496.htm) · [三公寓](https://zwb.buaa.edu.cn/info/1498/4992.htm) | 新旧住区色彩和体量区分，修正早期地图空地。 |
+| [沙河馆报道](https://youth.buaa.edu.cn/info/1372/1932.htm) · [校区综合馆](https://bhhq.buaa.edu.cn/info/1019/3751.htm) | 辨识东侧航空展陈和东南场馆，展品为选择性、艺术化复原。 |
+| [沙河实拍资料](https://commons.wikimedia.org/wiki/Category:Beihang_University_Shahe_Campus) · [世纪之钟](https://commons.wikimedia.org/wiki/File:Centurys_Sound_BUAA_Shahe.jpg) | 校钟轮廓、文字、路灯、银杏与法桐色调、树列间的主楼视廊。 |

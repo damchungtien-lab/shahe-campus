@@ -1,0 +1,17 @@
+.cache/
+.tools/
+reference/
+build/
+game/.godot/
+game/.import/
+game/*.tmp
+game/*.log
+game/*.translation
+qa/raw/
+__pycache__/
+*.pyc
+*.log
+*.part
+*.zip
+*.tpz
+.DS_Store
