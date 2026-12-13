@@ -1,0 +1,226 @@
+extends Node3D
+## Fitted 17-bone adult figure. Local +Z is forward. Feet and hands use
+## analytic two-link chains so they can meet pedals, ground and handlebars.
+const STYLES=["lin","lu","cheng","an","shu","you"]
+const ID=Quaternion.IDENTITY
+static var wardrobe: Dictionary={}
+var rig:=Skeleton3D.new()
+var figure:=MeshInstance3D.new()
+var joints: Array=[]
+var parents: Array=[]
+var geometry: Array=[]
+var model_name: String
+var clothing:ShaderMaterial
+var stature:=1.8
+var phase:=0.
+var elapsed:=0.
+var speed:=0.
+var gait:=0.
+var run:=0.
+var look:=0.
+var expression:="walk"
+var ride_phase:=0.
+var variant=0
+var lod:=0
+var backpack:Node3D
+var shadow:MeshInstance3D
+var head_yaw:float=0.
+var torso_pose:=Transform3D.IDENTITY
+var extra:=0.0
+
+static func bake(id:String):
+    var path="res://cast/"+id
+    var raw=JSON.parse_string(FileAccess.get_file_as_string(path+".json"))
+    var skeleton=Skin.new()
+    var points=[]
+    for i in raw.names.size():
+        var row=raw.joints[i]
+        var p=Vector3(row[0],row[1],row[2])
+        points.append(p)
+        skeleton.add_bind(i,Transform3D(Basis.IDENTITY,-p))
+    var mat:=ShaderMaterial.new()
+    mat.shader=load("res://shaders/people.gdshader")
+    mat.set_shader_parameter("wardrobe",load(path+".png"))
+    var levels=[]
+    var f=FileAccess.open(path+".bin",FileAccess.READ)
+    for k in f.get_32():
+        var n:=f.get_32()
+        var it:=f.get_32()
+        var arrays=[]
+        arrays.resize(Mesh.ARRAY_MAX)
+        arrays[Mesh.ARRAY_VERTEX]=f.get_buffer(n*12).to_vector3_array()
+        arrays[Mesh.ARRAY_NORMAL]=f.get_buffer(n*12).to_vector3_array()
+        arrays[Mesh.ARRAY_TEX_UV]=f.get_buffer(n*8).to_vector2_array()
+        arrays[Mesh.ARRAY_TEX_UV2]=f.get_buffer(n*8).to_vector2_array()
+        arrays[Mesh.ARRAY_BONES]=f.get_buffer(n*16).to_int32_array()
+        arrays[Mesh.ARRAY_WEIGHTS]=f.get_buffer(n*16).to_float32_array()
+        arrays[Mesh.ARRAY_INDEX]=f.get_buffer(it*4).to_int32_array()
+        var mesh=ArrayMesh.new()
+        mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+        mesh.surface_set_material(0,mat)
+        mesh.custom_aabb=AABB(Vector3(-.83,-.19,-1.),Vector3(1.66,2.4,2.15))
+        levels.append(mesh)
+    wardrobe[id]=[points,raw.parents,levels,raw.names,raw.height,skeleton,mat]
+
+func wear(id:String, outfit:=0):
+    if not wardrobe.has(id):bake(id)
+    var data=wardrobe[id]
+    joints=data[0]
+    parents=data[1]
+    geometry=data[2]
+    stature=data[4]
+    model_name=id
+    clothing=data[6]
+    variant=outfit
+    rig.name="Skeleton"
+    add_child(rig)
+    for i in joints.size():
+        rig.add_bone(data[3][i])
+        var pos:Vector3=joints[i]
+        if i>0:
+            rig.set_bone_parent(i,int(parents[i]))
+            pos-=joints[int(parents[i])]
+        rig.set_bone_rest(i,Transform3D(Basis.IDENTITY,pos))
+        rig.set_bone_pose_position(i,pos)
+    rig.add_child(figure)
+    figure.skeleton=NodePath("..")
+    figure.skin=data[5]
+    figure.mesh=geometry[0]
+    if outfit:
+        var coats=["cb714a","a6b4b5","5e889d","a9493c","3e625a","7672a7","c6a563","607497","968a7c","f0efeb","5d474b","8caa7d"]
+        var legs=["354556","645a4d","4d5966","274265","485463","48434a","777678","6e736c"]
+        var c=Color(coats[outfit%coats.size()])
+        c.a=.81
+        figure.set_instance_shader_parameter("shirt",c)
+        figure.set_instance_shader_parameter("trousers",Color(legs[(outfit+4)%legs.size()]))
+        figure.set_instance_shader_parameter("hair",Color(["e7d8cd","6c696e","9d939c","dad7d1"][outfit%4]))
+    animate(0.,0.,"walk")
+
+func set_detail(level:int):
+    level=mini(level,geometry.size()-1)
+    if lod!=level:
+        lod=level
+        figure.mesh=geometry[lod]
+        figure.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod<2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func joint_rot(bone:int,axis:Vector3,value:float):
+    rig.set_bone_pose_rotation(bone,Quaternion(axis,value))
+
+func solve(bone:int,root:Vector3,goal:Vector3,hint:Vector3,parent_rotation:Quaternion,end:Quaternion,hand:=false):
+    var a:Vector3=joints[bone+1]-joints[bone]
+    var b:Vector3=joints[bone+2]-joints[bone+1]
+    var len1:=a.length()
+    var len2:=b.length()
+    var aim:=goal-root
+    var dist:=clampf(aim.length(),absf(len1-len2)+.001,len1+len2-.00008)
+    var f:=aim.normalized()
+    var bend:=hint.slide(f).normalized()
+    var along:float=(dist*dist+len1*len1-len2*len2)/(2.*dist)
+    var joint:=f*along+bend*sqrt(maxf(.0,len1*len1-along*along))
+    var qa=Quaternion(a/len1,joint.normalized())
+    var qb=Quaternion(b/len2,(f*dist-joint).normalized())
+    rig.set_bone_pose_rotation(bone,(parent_rotation.inverse()*qa).normalized())
+    rig.set_bone_pose_rotation(bone+1,(qa.inverse()*qb).normalized())
+    rig.set_bone_pose_rotation(bone+2,(qb.inverse()*end).normalized() if not hand else end)
+
+func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
+    elapsed+=dt
+    expression=action
+    speed=lerpf(speed,velocity,1.-exp(-dt*14.))
+    gait=smoothstep(.02,1.22,speed)
+    run=smoothstep(2.42,5.65,speed)
+    var stride:=lerpf(1.47,3.62,run)
+    phase=fposmod(phase+dt*speed/stride*TAU,TAU)
+    if action=="cycle":phase=pedal
+    var u=phase
+    var walking:=action=="walk" or action=="wave"
+    var cycling:=action=="cycle"
+    var seated:=action=="sit"
+    var leap:=action=="jump"
+    var bend:=action=="pet" or action=="pickup"
+    var wt:float=gait if walking else 0.
+    var hip:Vector3=joints[0]
+    var breath:=sin(elapsed*2.48+variant*.7)
+    var twist:=wt*.115*cos(u)
+    var pitch:=.036+run*.21*wt
+    var lean:float=(.006+.029*wt)*sin(u)+.008*breath
+    var head_tilt:=.018*sin(elapsed*1.7)
+    hip.y+=-.014+breath*.002-wt*(.021+.037*run+(.032+.026*run)*cos(2.*u))
+    hip.x+=lean
+    if cycling:
+        hip=Vector3(.012*sin(pedal),.961+.012*sin(pedal*2.),-.24)
+        twist=.036*sin(pedal)
+        pitch=.45
+    elif seated:
+        hip=Vector3(0,.628,-.14)
+        pitch=.103
+    elif bend:
+        hip+=Vector3(0,-.36,-.13)
+        pitch=.81
+    elif leap:
+        hip.y-=.061
+        pitch=.23
+    var pelvis=Quaternion(Vector3.UP,-twist*.54)*Quaternion(Vector3.BACK,-lean*.75)
+    var chest1=Quaternion(Vector3.RIGHT,pitch*.46)*Quaternion(Vector3.UP,twist*.78)
+    var chest2=Quaternion(Vector3.RIGHT,pitch*.54)*Quaternion(Vector3.UP,twist*.67)
+    var spin=pelvis*chest1*chest2
+    var spine_pos:Vector3=hip+pelvis*(joints[1]-joints[0])
+    var chest_pos:Vector3=spine_pos+(pelvis*chest1)*(joints[2]-joints[1])
+    torso_pose=Transform3D(Basis(spin),chest_pos)
+    rig.set_bone_pose_position(0,hip)
+    rig.set_bone_pose_rotation(0,pelvis)
+    rig.set_bone_pose_rotation(1,chest1)
+    rig.set_bone_pose_rotation(2,chest2)
+    rig.set_bone_pose_rotation(3,Quaternion(Vector3.RIGHT,-pitch*(.40 if not bend else .22)+head_tilt))
+    rig.set_bone_pose_rotation(4,Quaternion(Vector3.UP,head_yaw+.046*sin(elapsed*.76)-twist*.55)*Quaternion(Vector3.RIGHT,-pitch*(.41 if not bend else .17)))
+    for j in 2:
+        var side:=1. if j==0 else -1.
+        var b:=5+j*6
+        var leg:=b+3
+        var shoulder:Vector3=chest_pos+spin*(joints[b]-joints[2])
+        var step:float=u+j*PI
+        var along:=cos(step)
+        var lift:=maxf(0.,-sin(step))
+        var up:=pow(lift,1.24)*(.113+.215*run)
+        var stance:Vector3=hip+pelvis*(joints[leg]-joints[0])
+        var standing:Vector3=joints[leg+2]
+        standing.x=side*lerpf(.112,.067,wt)
+        standing.y+=.003
+        standing.z=side*.032*(1.-wt)+along*wt*(.288+.14*run)
+        standing.y+=up*wt
+        var sole:=Quaternion(Vector3.UP,side*.074)*Quaternion(Vector3.RIGHT,(lift*.43-.17*along)*wt)
+        if cycling:
+            standing=Vector3(.157*side,.393+.172*sin(step),.046+.172*cos(step))
+            sole=Quaternion(Vector3.RIGHT,.088*sin(step))
+        elif seated:
+            standing=Vector3(.172*side,.091,.304)
+            sole=ID
+        elif bend:
+            standing=Vector3(.155*side,.09,.12*side)
+        elif leap:
+            standing.y+=.14+.081*side
+            standing.z=side*.23
+            sole=Quaternion(Vector3.RIGHT,.32)
+        solve(leg,stance,standing,Vector3(.093*side,0,1.),pelvis,sole)
+        var goal:=shoulder+Vector3(side*(.062+.017*wt),-.482+run*.2*wt,.058)
+        var reach:=-.278*along*wt
+        goal.z+=reach+(.162*run*wt)
+        goal.y+=absf(reach)*.44
+        var hint:=Vector3(side*.36,-.35,-1.)
+        if cycling:
+            goal=Vector3(.269*side,1.13,.425)
+        elif seated:
+            goal=Vector3(.178*side,.764,.245)
+        elif bend:
+            goal+=Vector3(.028*side,.031,.21+.026*breath)
+        elif leap:
+            goal+=Vector3(.14*side,.14,.14+side*.25)
+        elif action=="wave" and side<0:
+            goal=shoulder+Vector3(-.35+.092*sin(elapsed*8.),.268,.207)
+            hint=Vector3(-1.,-.8,-.24)
+        elif action=="camera":
+            goal=Vector3(.087*side,stature-.18,.263)
+        solve(b,shoulder,goal,hint,spin,Quaternion(Vector3.RIGHT,.14 if cycling else .40),true)
+    if backpack:
+        backpack.transform=torso_pose
+

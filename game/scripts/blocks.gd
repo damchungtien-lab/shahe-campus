@@ -1,0 +1,84 @@
+extends RefCounted
+## Read chunk batches from a little-endian mesh archive prepared by src/mesh.py.
+## Keeping the source arrays separate means Godot can read each in one step.
+static func read_mesh(file: FileAccess) -> ArrayMesh:
+    var vertex_count := file.get_32()
+    var index_count := file.get_32()
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = file.get_buffer(vertex_count * 12).to_vector3_array()
+    arrays[Mesh.ARRAY_NORMAL] = file.get_buffer(vertex_count * 12).to_vector3_array()
+    arrays[Mesh.ARRAY_TEX_UV] = file.get_buffer(vertex_count * 8).to_vector2_array()
+    arrays[Mesh.ARRAY_TEX_UV2] = file.get_buffer(vertex_count * 8).to_vector2_array()
+    arrays[Mesh.ARRAY_COLOR] = file.get_buffer(vertex_count * 16).to_color_array()
+    arrays[Mesh.ARRAY_INDEX] = file.get_buffer(index_count * 4).to_int32_array()
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    return mesh
+
+static func read_into(root: Node3D, path: String, materials: Array) -> Array:
+    var file := FileAccess.open(path, FileAccess.READ)
+    if file == null or file.get_buffer(4).get_string_from_ascii() != "SH02":
+        push_error("Bad campus archive: "+path)
+        return []
+    var count := file.get_32()
+    var batches = []
+    for i in count:
+        var surface := file.get_32()
+        var distance := file.get_32()
+        var cx := file.get_32()
+        var cz := file.get_32()
+        var chunk := MeshInstance3D.new()
+        chunk.mesh = read_mesh(file)
+        chunk.material_override = materials[surface]
+        chunk.layers = 1 if surface != 2 else 2
+        if surface == 2:
+            chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        if distance:
+            chunk.visibility_range_end = distance
+            chunk.visibility_range_end_margin = 7.0
+        root.add_child(chunk)
+        batches.append(chunk)
+    return batches
+
+static func position3(row: Array) -> Vector3:
+    return Vector3(row[0],row[1],row[2])
+
+static func colliders(root:Node3D, metadata:Dictionary):
+    var solid := StaticBody3D.new()
+    solid.name = "Solids"
+    root.add_child(solid)
+    for row in metadata.hit:
+        var shape := BoxShape3D.new()
+        shape.size = Vector3(row[3],row[4],row[5])
+        var key := solid.create_shape_owner(solid)
+        solid.shape_owner_set_transform(key,Transform3D(Basis(Vector3.UP,row[6]), position3(row)))
+        solid.shape_owner_add_shape(key,shape)
+    for ramp in metadata.ramps:
+        var shape := BoxShape3D.new()
+        shape.size = Vector3(ramp[3], .24, Vector2(ramp[4],ramp[5]).length())
+        var key := solid.create_shape_owner(solid)
+        var xf := Basis(Vector3.UP,ramp[6]) * Basis(Vector3.RIGHT,atan2(ramp[5],ramp[4]))
+        solid.shape_owner_set_transform(key,Transform3D(xf,position3(ramp)+Vector3.UP*(ramp[5]*.5-.12)))
+        solid.shape_owner_add_shape(key,shape)
+    return solid
+
+static func signs(root:Node3D, metadata:Dictionary, font:Font):
+    for row in metadata.signs:
+        var l := Label3D.new()
+        l.font=font
+        l.text=row[3]
+        l.position=position3(row)
+        l.rotation.y=row[5]
+        l.font_size=96
+        l.pixel_size=row[4]/96.
+        l.outline_size=0
+        l.modulate=Color(row[6])
+        l.shaded=not row[7]
+        l.double_sided=false
+        l.alpha_cut=Label3D.ALPHA_CUT_DISCARD
+        l.alpha_scissor_threshold=.32
+        l.visibility_range_end=clampf(190.*row[4],75.,300.)
+        l.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+        root.add_child(l)
+

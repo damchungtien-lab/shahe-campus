@@ -4,6 +4,8 @@
 
 | 依据 | 用途与取舍 |
 | --- | --- |
+| [校方现行沙河平面图](https://www.buaa.edu.cn/xygk/xydt1/shxq.htm) · [原图](https://www.buaa.edu.cn/images/sh20261013.jpg) | 文件名标注 20261013，读取 11118 × 6299 图。以此核准西区各号楼、学院建筑、规划地、沙航中路、桃花园、谈心园、风洞实验室、东区食堂、体育馆和东部航空展坪。 |
+| [北航官网视频](https://www.buaa.edu.cn/__local/F/12/C2/27573DE2C9DE8C2CE4544A84061_1E59563B_92FBF1.mp4) | 查看学校主页冬景片的 26 个采样帧，镜头混合多个校区，只参考末段沙河主楼和树冠远景。 |
 | [校方留学生手册](https://global.buaa.edu.cn/__local/3/AC/4B/92F9D99881224EB99D3029CC236_9947A252_2EFC54.pdf#page=2) · [校方附图](https://iiif.buaa.edu.cn/__local/9/51/45/02938A3C2670CA4B0158AA7BFF3_7052FB1F_992DF.pdf#page=15) | 对照大南门、东西门、东侧生活与体育片区、教学与实验楼群。附图仅用下半张，早期蓝色待建区已变化。 |
 | [OSM 沙河校区](https://www.openstreetmap.org/way/353022942) · [许可与署名](https://www.openstreetmap.org/copyright) | © OpenStreetMap contributors，ODbL 1.0。开放数据输入 data/shahe.osm、投影脚本 src/survey.py 与转换结果 data/survey.json 随工程交付，派生地理数据库同许可。 |
 | [Esri World Imagery](https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) | 观察路网、广场、运动场、天井、南北地块相对关系，未作为游戏贴图和矢量采集底图。Source Esri, Vantor, Earthstar Geographics, and the GIS User Community。影像拍摄日期未确认，西侧施工以校方资料更新。 |
