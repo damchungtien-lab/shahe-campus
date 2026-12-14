@@ -186,8 +186,10 @@ func _process(dt:float):
     var pos:Vector3=cam.global_position
     hero=world.player
     var swimming=hero!=null and hero.water.active
-    var under=pos.y<(.066 if pos.z>72. else .085)
+    var beneath=pos.y<.096 and world.interiors.in_stacks(pos)
+    var under=pos.y<(.066 if pos.z>72. else .085) and not beneath
     submerge(under)
+    sky.materials[0].set_shader_parameter("diving",wet or beneath)
     if not world.frozen:
         time+=dt
         hit_age+=dt

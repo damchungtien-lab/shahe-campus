@@ -164,6 +164,7 @@ func page_count()->int:
         "title":return MENU.size()
         "pause":return PAUSED.size()
         "slots","trials":return 3
+        "lift":return world.interiors.lift_now[2].size()
         "settings":return world.prefs.ROWS[tab].size()
         "map":return map_list.size()
         "talk":return world.moments.choices.size()
@@ -262,6 +263,7 @@ func activate():
             world.enter(true)
         "settings":adjust(1)
         "talk":world.moments.pick(selection)
+        "lift":world.interiors.choose(selection)
         "map":map_go()
         "trials":world.start_trial(selection)
         "journal":

@@ -54,14 +54,26 @@ static func colliders(root:Node3D, metadata:Dictionary):
     water.collision_layer=8
     root.add_child(water)
     var bounds=metadata.get("shore_range",[0,0])
-    for i in metadata.hit.size():
-        var row=metadata.hit[i]
+    var columns=metadata.hit+metadata.get("indoor_hits",[])
+    for i in columns.size():
+        var row=columns[i]
         var body=water if i>=bounds[0] and i<bounds[1] else solid
         var shape := BoxShape3D.new()
         shape.size = Vector3(row[3],row[4],row[5])
         var key := body.create_shape_owner(body)
         body.shape_owner_set_transform(key,Transform3D(Basis(Vector3.UP,row[6]), position3(row)))
         body.shape_owner_add_shape(key,shape)
+    if metadata.has("slabs"):
+        var surface=ConcavePolygonShape3D.new()
+        var points=PackedVector3Array()
+        for tri in metadata.slabs:
+            points.append(Vector3(tri[1],tri[0],tri[2]))
+            points.append(Vector3(tri[3],tri[0],tri[4]))
+            points.append(Vector3(tri[5],tri[0],tri[6]))
+        surface.backface_collision=true
+        surface.set_faces(points)
+        var group=solid.create_shape_owner(solid)
+        solid.shape_owner_add_shape(group,surface)
     for ramp in metadata.ramps:
         var shape := BoxShape3D.new()
         shape.size = Vector3(ramp[3], .24, Vector2(ramp[4],ramp[5]).length())

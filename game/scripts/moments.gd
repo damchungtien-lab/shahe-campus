@@ -106,6 +106,7 @@ func detect():
         return
     var p=hero.global_position
     if absf(hero.ground_speed)>3.9:return
+    world.interiors.offer(self,p)
     var closest=world.people.near_person(p,2.76)
     if closest:
         var host=closest.type=="host"
@@ -143,6 +144,7 @@ func interact():
     detect()
     match command:
         "stand":hero.stand()
+        "lift","exhibit":world.interiors.invoke(command,candidate)
         "sit":
             hero.sit(Blocks.position3(candidate),candidate[3])
             world.sound.emit("step0",.09)
@@ -452,7 +454,7 @@ func update(dt:float):
         var goal=Transform3D(Basis.IDENTITY,camera_goal).looking_at(camera_look)
         cam.global_transform=cam.global_transform.interpolate_with(goal,alpha)
         cam.fov=lerpf(cam.fov,43.,alpha)
-        if talker.figure:talker.figure.animate(dt,0.,"sit" if talker.type=="sit" else "walk")
+        if talker.figure:talker.figure.animate(dt,0.,"sit" if talker.type=="sit" else "talk")
         hero.figure.animate(dt,0.,"walk")
     if world.screen=="piano":
         hero.figure.animate(dt,0.,"piano")

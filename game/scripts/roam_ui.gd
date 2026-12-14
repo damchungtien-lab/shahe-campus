@@ -168,6 +168,12 @@ func ambient_ui():
     var flying=player.mode==3
     var aboard=world.screen=="bus"
     var target=target_point()
+    if not world.interiors.room_name.is_empty() and not route.running:
+        var l=world.interiors
+        var extent=width_of(l.room_name,19)+112.
+        wash(mx-extent/2,110,extent,46,Color(NAVY,.76))
+        pen(mx-extent/2+27.,133.,l.area,24,GOLD,NUM)
+        pen(mx-extent/2+78.,133.,l.room_name,19,TEXT,zh)
     fade(0,h-173,w,173,Color(NAVY,.0),Color(NAVY,.39),true)
     fade(0,0,w,101,Color(NAVY,.29),Color(NAVY,.0),true)
     minimap()

@@ -163,7 +163,7 @@ def library(m):
         f.box(0,31.76,.12,L+.6,1.26,1.55,6,1.)
         f.box(0,5.74,-2.45,L,.55,6.2,6,1.)
         # Backing at slab edges and narrow corner returns.
-        f.box(0,18.6,-1.38,L,25.78,.15,6,.94)
+        # Inward-facing faces are modelled separately to keep the glazing clear.
         if k==1:f.box(0,2.75,-.22,L,5.5,.2,11,.88)
         if k in (1,3):
             for s in [-1,1]: f.box(s*(L/2-2.4),2.8,ground_offset,5.,5.6,1.,6,1.,hit=True)
@@ -180,30 +180,8 @@ def library(m):
             f.box(0,4.29,ground_offset+.36,aperture,.08,.16,LIGHT,'fce6b8')
             f.label('北 航 图 书 馆     /     L I B R A R Y',0,4.85,ground_offset+.22,.37,'48423b')
         else:f.hit(0,2.75,0,L,5.5,.36)
-    # Colonnade soffit and upper ring with an open, naturally lit rotunda.
-    m.sheet(x,z,w,d,.13,9,'efeeeb')
-    inner=rect(x,z,w-1.1,d-1.1)
-    m.flat(inner.difference(circle(x,z,12.55)),31.53,8,1)
-    m.flat(inner.difference(circle(x,z,12.55)),31.41,0,1,reverse=True)
-    # A single floor collider for each wing, so flying above the hall is safe.
-    for xx,zz,ww,dd in [(x-24,z,21,103),(x+24,z,21,103),(x,z-32.5,27,38),(x,z+32.5,27,38)]:
-        m.hit(xx,18.7,zz,ww,26,dd)
-    m.hit(x,31.37,z,27,.38,27)
-    # Double-height, warm wooden balconies, black handrails, luminous slots.
-    for level in range(1,6):
-        y=5.6+(level-1)*5.12;r=15.9 if level==1 else 14.45
-        plate=inner.difference(circle(x,z,r))
-        m.flat(plate,y,6,.98);m.sides(plate,y-.7,y,11,.97)
-        m.flat(plate,y-.69,0,1.,reverse=True)
-        for i in range(64):
-            a,b=i*tau/64,(i+1)*tau/64
-            def pt(u,r,h):return (x+sin(u)*r,h,z+cos(u)*r)
-            m.bar(pt(a,r,y+.87),pt(b,r,y+.87),.082,.085,METAL,'473b32')
-            m.bar(pt(a,r+.22,y-.73),pt(b,r+.22,y-.73),.105,.09,LIGHT,'ffe4ae')
-            if i%2==0:m.pipe(pt(a,r,y),pt(a,r,y+.88),.043,METAL,'805d3c',5)
-            if i%4==0:
-                m.pipe(pt(a,r+3.42,y),pt(a,r+3.42,y+5.14),.31,6,.87,10)
-            m.bar(pt(a,r+4.6,y+2.2),pt(b,r+4.6,y+2.2),.19,4.5,11,.72)
+    import reading
+    reading.fitout(m)
     dome(m,x,z)
     for sign in [-1,1]:
         for j in range(4):
@@ -222,27 +200,23 @@ def library(m):
                         m.box(xx,.49+l*.46,z+u*36-5.13+q*.485,.798,.36-.025*(q%3),.44,SOLID,['a18169','787054','705349','ded0b8','414c58','8e4c40'][(l*3+j+q*q)%6])
                 m.limit=prev
             for j in range(3):
-                desk(m,x+s*(9+j*6),z+u*22)
+                desk(m,x+s*(8+j*5.7),z+u*22)
     for s in [-1,1]:
         for xx in [-13,13]:
             m.pipe((x+xx,.1,z+s*13),(x+xx,5.64,z+s*13),.52,6,1.,16)
             m.hit(x+xx,2.7,z+s*13,.97,5.4,.97)
         m.lights.append([x,4.3,z+s*26,11,1.22,'ffdcad','inside'])
     m.lights.append([x,7.8,z,23,2.7,'ffe7c7','inside'])
-    m.label((x,2.3,z-14.4),'仰 望 星 空',.89,0,'6f5132')
-    for i in range(13):
-        m.box(x,.19+i*.145,z-9.8-i*.370,10.4,.152,.384,11,1.0)
-    m.box(x,1.1,z-15,10.38,1.9,1.5,11,.88,hit=True)
-    m.ramps.append([x,0.12,z-12.1,10.5,4.93,2.,0.])
     # Roof terraces, photovoltaic strips, service screens.
     for s in [-1,1]:
         for j in [0,1]:
             m.box(x+s*26.7,31.9,z+(j*2-1)*26,6,.32,32,METAL,'35455c')
             for a in range(12):
                 m.box(x+s*26.7,32.07,z+(j*2-1)*26-15+a*2.7,6,.038,.07,METAL,'a8aeb2')
-        for i in range(8):m.box(x+s*17,32.7,z-12+i*3,3.2,2.3,2.4,6,.83)
+        for i in range(8):m.box(x+s*30.72,32.7,z-12+i*3,3.2,2.3,2.4,6,.83)
 
 def dome(m,x,z):
+    m.transform((0,-5.45,0))
     m.pipe((x,30.6,z),(x,31.61,z),13.48,METAL,'958269',64,cap=False)
     for j in range(7):
         r=12.62*sqrt(1-(j/7)**2);y=31.52+j*3.9/7
@@ -252,6 +226,8 @@ def dome(m,x,z):
         def q(j):return (x+sin(a)*12.62*cos(j*pi/16),31.52+3.9*sin(j*pi/16),z+cos(a)*12.62*cos(j*pi/16))
         for j in range(8):m.bar(q(j),q(j+1),.10,.14,METAL,'867a65')
     m.ring((x,31.45,z),Y,12.8,.22,LIGHT,'f3e2c6',64,6)
+
+    m.clear_xf()
 
 def desk(m,x,z):
     m.box(x,.92,z,3.85,.10,1.4,11,1.,hit=True)

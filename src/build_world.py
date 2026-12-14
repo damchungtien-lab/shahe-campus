@@ -15,6 +15,8 @@ def build():
     m.extras['_approach']=[]
     main_complex(m)
     library(m)
+    import interior_ao
+    interior_ao.bake(m)
     districts(m)
     bell(m)
     sports(m)

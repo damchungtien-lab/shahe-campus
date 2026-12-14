@@ -49,6 +49,11 @@ def grade_map(data):
         if w>565 or min(w,d)<1.16 or y+h*.5<2.14:continue
         corners=cv2.boxPoints((((x+HALF)*2.,(z+HALF)*2.),(2*w,2*d),-degrees(a)))
         cv2.fillConvexPoly(mask,np.int32(np.rint(corners)),min(254,round((y+h/2)*2.5)))
+    # Roof silhouette around the actual open sixth-floor terrace.
+    fill(mask,rect(118.,-18.,70.,104.),79)
+    fill(mask,rect(118.,-18.,46.,53.7),65)
+    for q in range(8):
+        fill(mask,circle(118.,-18.,12.98*sqrt(1.-(q/8.)**2)),65+round(q*1.264))
     cv2.imwrite(str(ART/'roof.png'),mask)
 def map_art(data):
     n=HALF*8

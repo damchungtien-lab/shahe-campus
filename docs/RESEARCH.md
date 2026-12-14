@@ -24,3 +24,11 @@
 ## 渲染实现依据
 
 使用 Godot 4.8 正式版的 [RenderingDevice](https://docs.godotengine.org/en/4.8/classes/class_renderingdevice.html)、[RDAccelerationStructureInstance](https://docs.godotengine.org/en/4.8/classes/class_rdaccelerationstructureinstance.html)、[RDAccelerationStructureGeometry](https://docs.godotengine.org/en/4.8/classes/class_rdaccelerationstructuregeometry.html)、[CompositorEffect](https://docs.godotengine.org/en/4.8/classes/class_compositoreffect.html)。代码在本机查询设备特性，支持时才允许启用光追选项。镜池和南湖的主反射通过独立镜像相机实现。
+
+## 沙河馆楼层复核与空间推演 · 2026-12-14
+
+- [北航总务部发布的沙河图书馆工程信息](https://zwb.buaa.edu.cn/info/1190/5175.htm)用于核对地上六层、地下两层和建筑尺度。
+- [北航新闻网的沙河馆开馆一周年报道](https://news.buaa.edu.cn/info/1004/70089.htm)及馆内现场照片用于核对空间用途和家具特征。地下二层密集书库、地下一层艺术展示、一层隔断阅览区、二层西侧学者文库和北侧特色馆藏、六层南北两侧航空航天学科阅览区已在游戏内表达。
+- [设计方的空间介绍与项目照片](https://www.archiposition.com/items/4cf8a85099)用于核对圆形中庭、上部露台、书库环廊、三向入口和大台阶的空间关系。
+
+游戏中的层高、疏散和电梯动线、楼梯构造、展览作品、标识、图书、桌椅排布及三至五层的细分功能为创作推演。地下书库在游戏中开放。禁止据此在真实场所寻找通道或判断可进入范围。

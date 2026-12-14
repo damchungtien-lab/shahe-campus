@@ -16,6 +16,7 @@ func _draw():
         "map":campus_map()
         "journal":logbook()
         "guide":how_to()
+        "lift":lift_options()
         "trials":trials()
         "title":main_menu(false)
         "pause":main_menu(true)
@@ -257,4 +258,31 @@ func trials():
         button(x,y-15.,453.,555.,"pick",j)
     pen(mx,my+308.,"按 Enter 前往起点，倒计时后出发。中途按 X 可以自由离开。",20,SOFT,zh,1)
     footer([["A / D","选择"],["ENTER","开始"],["ESC","返回"]])
+
+
+func lift_options():
+    var data=world.interiors.lift_now
+    var group=data[2]
+    wash(0,0,w,h,Color(NAVY,.49))
+    var tall=minf(674.,group.size()*59.+58.)
+    var line=minf(59.,(tall-40.)/group.size())
+    var x=mx-364.
+    var y=my-(tall+135.)*.5
+    wash(x,y,728.,tall+135.,Color(NAVY,.956))
+    box(x,y,728.,tall+135.,Color(GOLD,.34))
+    plane_brand(x+53.,y+57.,14.,GOLD)
+    pen(x+95.,y+57.,data[0]+"   ·   电梯",30,TEXT,WEN,0,603.)
+    for i in group.size():
+        var top=y+108.+line*i
+        var row=group[i]
+        var current=i==world.interiors.deck
+        var active=selection==i
+        if active:wash(x+24.,top,680.,line-6,Color(GOLD,.147))
+        var center=top+line*.5-3.
+        pen(x+50.,center,row[3],24,GOLD if active else TEXT,NUM)
+        pen(x+146.,center,row[4],20,GOLD if active else TEXT,zh,0,427.)
+        if current:pen(x+659.,center,"本层",17,CELADON,zh,2)
+        elif active:pen(x+659.,center,"前往",17,GOLD,zh,2)
+        button(x+24.,top,680.,line-3,"pick",i)
+    pen(mx,y+tall+81.,"↑  ↓   选层        ENTER   确定        ESC   返回",19,SOFT,zh,1)
 

@@ -83,6 +83,8 @@ func run(root,path):
             for last in keys: key(last,false)
             keys=item.keys
             for k in keys:key(k,true)
+        var reached=true
+        if item.has("walkto"):reached=await walk_path(item.walkto,item.get("hurry",false))
         if item.has("follow"):await follow_course(item.follow)
         if item.has("swimto"):await follow_swim(int(item.swimto))
         var start=p.position
@@ -96,6 +98,7 @@ func run(root,path):
         var album=diary.state
         row.merge({"screen":world.screen,"action":world.moments.command,"person":world.moments.person,"time":world.climate.time_label(),"weather":world.climate.mode,"cat":world.fauna.follower!=null,"called":world.fauna.call_time>0.,"saved":world.archive.current.size()>0,"recovered":world.archive.recovered,"slot":world.archive.slot,"letters":album.letters.size(),"subjects":diary.subject,"photos":album.album_count,"route":album.delivery,"badges":album.badges.size(),"choice":world.ui.selection,"tab":world.ui.tab,"sit":p.in_seat,"race":world.course.running,"event":world.course.event,"trial_time":world.course.elapsed,"record":world.course.old_record,"segment":world.course.segment,"music":world.moments.tuned,"pin":diary.pin.is_finite(),"badge":album.badges.has(item.get("badge","")),"rt":world.ray_on and world.ray.loaded,"rt_count":world.ray.trace_count,"clean":world.clean,"quality":world.prefs.prefs.quality,"sound":world.sound.measured})
         row.merge({"swim":p.water.active,"depth":p.water.depth,"zone":p.water.zone,"strokes":p.water.strokes,"sub":world.tide.wet,"stars":diary.state.stars.size(),"anim":p.figure.expression,"eye":[world.camera.position.x,world.camera.position.y,world.camera.position.z],"swam":diary.state.swim})
+        row.merge({"reached":reached,"story":world.interiors.level(p.position),"section":world.interiors.area,"floor":world.interiors.room_name})
         row.merge({"fish":world.tide.shoal.left>0.,"startled":world.tide.shoal.startled})
         if item.has("buses"):
             row.buses=world.traffic.buses.map(func(b):return [b.current_stop,b.target_stop,int(b.delay*10),snappedf(b.stop_in,.01),snappedf(b.origin.distance_to(p.position),.01)])
@@ -129,13 +132,54 @@ func run(root,path):
 var controls={}
 func send_control(id:String,value:float):
     var amount=clampf(value,0.,1.)
-    if controls.has(id) and absf(controls[id]-amount)<.001:return
+    if controls.has(id) and absf(Input.get_action_strength(id)-amount)<.001:return
     controls[id]=amount
     var e=InputEventAction.new()
     e.action=id
     e.pressed=amount>.001
     e.strength=amount
     Input.parse_input_event(e)
+# Targets in world XZ. As with keyboard navigation, movement remains relative to
+# the view. Only the test driver chooses input directions and release points.
+func walk_path(points:Array,run_fast:bool)->bool:
+    var clear=true
+    for goal in points:
+        var timer=.0
+        var stuck=.0
+        var nearest=INF
+        while timer<55.:
+            var line=Vector2(goal[0]-p.position.x,goal[1]-p.position.z)
+            var dist=line.length()
+            if dist<.147:break
+            if nearest-dist>.022:
+                stuck=.0
+                nearest=dist
+            var angle=angle_difference(p.view_yaw,atan2(line.x,line.y))
+            var step=clampf(angle,-.19,.19)
+            p.mouse_motion(Vector2(-step/.00245/world.sensitivity,0.))
+            var amount=smoothstep(.07,.83,dist)
+            var ahead=cos(angle-step)*amount
+            var right=-sin(angle-step)*amount
+            send_control("forward",ahead)
+            send_control("back",-ahead)
+            send_control("right",right)
+            send_control("left",-right)
+            send_control("sprint",1. if dist>1.49 and run_fast else 0.)
+            Input.flush_buffered_events()
+            await get_tree().physics_frame
+            timer+=1./Engine.physics_ticks_per_second
+            stuck+=1./Engine.physics_ticks_per_second
+            if stuck>1.31:
+                clear=false
+                break
+        if timer>=55.:clear=false
+        if not clear:
+            print("WALK BLOCKED ",goal," at ",p.position)
+            break
+    for id in controls:send_control(id,0.)
+    Input.flush_buffered_events()
+    return clear
+
 func follow_course(limit:float):
     var trial=world.course
     var elapsed=.0

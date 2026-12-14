@@ -8,6 +8,7 @@ const CAR:=2
 const PLANE:=3
 const HOME=Vector3(2.65,.145,268.8)
 var world
+var steps=preload("res://scripts/stair_motion.gd").new()
 var water=preload("res://scripts/swimmer.gd").new()
 var cam:Camera3D
 var figure=Person.new()
@@ -64,6 +65,7 @@ signal collided
 func initialise(root,camera:Camera3D):
     world=root
     water.initialize(self,root)
+    steps.prepare(world.metadata.get('step_ramps',[]))
     cam=camera
     name="Traveller"
     collision_mask=1|8
@@ -122,6 +124,7 @@ func right(a:float)->Vector3:return Vector3(-cos(a),0,sin(a))
 
 func teleport(pos:Vector3,angle:float):
     water.reset()
+    steps.reset()
     water.refuge=pos
     water.heading=angle
     jump_pending=false
@@ -357,6 +360,10 @@ func _physics_process(dt):
             if world.moments.had_coffee>0. and boost and not world.course.running:desired*=1.16
             if Input.is_action_pressed("stroll"):desired=intent*1.26
             if crouching:desired=intent*1.21
+            if is_on_floor():
+                steps.sample(global_position)
+                if not crouching:desired*=steps.limit_speed(intent,boost)
+            else:steps.reset()
             var hvel=Vector3(velocity.x,0,velocity.z)
             hvel=hvel.move_toward(desired,dt*(24. if is_on_floor() else 7.5))
             velocity.x=hvel.x
@@ -405,7 +412,7 @@ func _physics_process(dt):
         move_and_slide()
         if mode==WALK and water.maybe_enter(impact):return
         if mode==WALK and is_on_floor():water.dry_at(global_position)
-        if is_on_floor() and global_position.y<.17:
+        if is_on_floor() and global_position.y<.17 and global_position.y>.05:
             var lift=world.nav.floor_height(global_position)-global_position.y+.006
             mount.position.y=lerpf(mount.position.y,lift,1.-exp(-dt*28.))
         else:mount.position.y=lerpf(mount.position.y,.0,1.-exp(-dt*18.))
@@ -416,20 +423,25 @@ func _physics_process(dt):
                 collision_timer=.52
             ground_speed=signf(ground_speed)*minf(absf(ground_speed),Vector2(velocity.x,velocity.z).length())
         if mode==WALK:
-            var speed=Vector2(velocity.x,velocity.z).length()
+            var travel_xz=global_position-start
+            var speed=Vector2(travel_xz.x,travel_xz.z).length()/maxf(dt,.0001)
+            ground_speed=speed
             var anim="walk" if is_on_floor() else "jump"
             if dancing and is_on_floor():anim="dance"
             if crouching and is_on_floor():anim="crouch"
             if gesture_time>0 and is_on_floor() and not crouching:anim=gesture
             figure.carrying="latte" if world.moments.had_coffee>74. and speed<3. else ""
             figure.animate(dt,speed,anim)
-            if is_on_floor() and figure.movement.foot_hits>0:footfall.emit(speed>3.2)
+            if is_on_floor() and anim=="walk" and not steps.ramp.is_empty():
+                steps.sample(global_position)
+                steps.adjust(figure,dt,speed,boost)
+            if is_on_floor() and (steps.footfalls if steps.blend>.3 else figure.movement.foot_hits)>0:footfall.emit(speed>3.2)
         elif mode==BIKE:figure.animate(dt,absf(ground_speed),"cycle",vehicle.pedal)
     var travel:=global_position.distance_to(start)
     if travel<5. and travel>.0001:
         distance_moved+=travel
         moved.emit(mode,travel)
-    if global_position.y< -4:teleport(HOME,PI)
+    if global_position.y< -12.:teleport(HOME,PI)
 
 func _fly(dt:float,turn:float,thrust:float,boost:bool,brake:bool):
     # W pitches down, S raises the nose. E/Q are direct lift assists.
@@ -507,6 +519,7 @@ func update_camera(dt:float,snap:=false):
     else:follow_length=lerpf(follow_length,safe,1.-exp(-dt*6.2))
     var eye=pivot+ray.normalized()*minf(length,follow_length)
     if water.active:eye=water.camera_point(eye,pivot,fps_cam,photo)
+    elif world.interiors.in_stacks(basepos):eye.y=maxf(eye.y,-8.82)
     else:eye.y=maxf(eye.y,.29)
     cam.global_position=eye
     cam.look_at(eye+dir,Vector3.UP)

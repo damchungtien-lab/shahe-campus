@@ -23,6 +23,7 @@ func setup(metadata: Dictionary):
         materials.append(mat)
     materials[0].set_shader_parameter("albedo_maps",load("res://art/albedo.res"))
     materials[0].set_shader_parameter("surface_maps",load("res://art/surface.res"))
+    materials[0].set_shader_parameter("library_ao",load("res://art/library_ao.png"))
     materials[0].set_shader_parameter("ground_ao",load("res://art/occlusion.png"))
     scene.environment=env
     add_child(scene)

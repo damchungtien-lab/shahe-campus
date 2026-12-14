@@ -9,6 +9,7 @@ var metadata:Dictionary
 var camera:=Camera3D.new()
 var font:=SystemFont.new()
 var climate=preload("res://scripts/climate.gd").new()
+var interiors=preload("res://scripts/interiors.gd").new()
 var furniture=preload("res://scripts/furniture.gd").new()
 var mirror=preload("res://scripts/lake.gd").new()
 var grove=preload("res://scripts/grove.gd").new()
@@ -115,6 +116,8 @@ func _ready():
     camera.current=true
     add_child(furniture)
     furniture.populate(self)
+    add_child(interiors)
+    interiors.prepare(self)
     nav.prepare(metadata)
     add_child(traffic)
     traffic.populate(self)
