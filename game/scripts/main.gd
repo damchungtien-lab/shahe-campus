@@ -324,6 +324,7 @@ func photo_toggle():
         sound.emit("click",.141,.81)
 
 func _notification(what):
+    if what==NOTIFICATION_APPLICATION_FOCUS_OUT and not testing and screen=="piano":moments.instrument.release_all()
     if what==NOTIFICATION_WM_CLOSE_REQUEST and not preview and not testing and player:
         leave()
     if what==NOTIFICATION_APPLICATION_FOCUS_OUT and not testing and not preview and screen in ["play","bus"]:
@@ -342,6 +343,9 @@ func finish(code:int):
     if player:player.active=false
     quit_pending=true
     if projection:projection.stop()
+    if moments.instrument:
+        if screen=="piano":moments.instrument.leave()
+        moments.instrument.shutdown()
     sound.shutdown()
     # Let the mixer consume its final stop commands before tearing down the tree.
     await get_tree().create_timer(.49,true,false,true).timeout
@@ -371,8 +375,12 @@ func _input(e):
             elif screen=="photo" and e.button_index==MOUSE_BUTTON_LEFT:journey.photograph()
             elif e.button_index==MOUSE_BUTTON_RIGHT and screen!="bus":photo_toggle()
         else:ui.pointer(e)
-    if not e is InputEventKey or not e.pressed:return
+    if not e is InputEventKey:return
     var k=e.physical_keycode if e.physical_keycode else e.keycode
+    if screen=="piano" and k!=KEY_F11:
+        if not e.echo:moments.instrument.input(k,e.pressed)
+        return
+    if not e.pressed:return
     if e.echo and not (screen in ["map","journal","settings"] and k in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]):return
     if k==KEY_F11:
         prefs.flip("fullscreen")
@@ -388,10 +396,6 @@ func _input(e):
             KEY_BACKSPACE:
                 player.photo_offset=Vector3.ZERO
                 player.photo_fov=58.
-        return
-    if screen=="piano":
-        if k in moments.SCALE_KEYS:moments.play_note(moments.SCALE_KEYS.find(k))
-        elif k in [KEY_ESCAPE,KEY_SPACE,KEY_E]:moments.leave_piano()
         return
     if screen=="talk":
         if k==KEY_ESCAPE:moments.end_talk()

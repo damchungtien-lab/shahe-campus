@@ -295,26 +295,74 @@ func dialogue():
     pen(mx+632,h-28,"↑ ↓   选择      Enter   确定      Esc   道别",17,TEXT,null,2)
 func keys_screen():
     var action=world.moments
-    var base=h-215.
-    fade(0,h-346,w,346,Color(NAVY,.0),Color(NAVY,.92),true)
-    var x=mx-333.
-    pen(mx,base-57,"咏曼剧场     /     "+("风的来信" if action.tuned else "把这五个音送给风"),27,TEXT,WEN,1,-1,true)
-    pen(mx,base-16,"S     D     G     H     L",25,GOLD,NUM,1,-1,true)
+    var piano=action.instrument
+    var base=h-219.
+    var left=mx-351.
+    fade(0,h-372,w,372,Color(NAVY,.0),Color(NAVY,.96),true)
+    fade(0,0,590.,139.,Color(NAVY,.63),Color(NAVY,.0))
+    pen(54.,48.,"咏曼剧场   /   自由演奏",26,TEXT,WEN,0,-1,true)
+    var hint="风的来信" if action.tuned else "试着弹下     S   D   G   H   L"
+    pen(55.,86.,hint,20,GOLD,zh,0,-1,true)
+    var message=""
+    if piano.rec or piano.replay:
+        var seconds=int(piano.clock*.001)
+        message=("●   录音" if piano.rec else "回放")+"     %02d分%02d秒"%[seconds/60,seconds%60]
+    elif piano.flash>0.:message=piano.status
+    elif not piano.down.is_empty():
+        var names=PackedStringArray()
+        for n in piano.down:names.append(piano.note_name(n))
+        message="     ".join(names)
+    elif piano.last_pitch>=0:message=piano.note_name(piano.last_pitch)
+    else:message="按住 Shift 延音    ·    鼠标按住滑奏"
+    pen(mx,base-26,message,23,CORAL if piano.rec else TEXT,zh,1,690.,true)
+    wash(left-5,base-5,711,160,Color("0b171f"))
+    wash(left-1,base-4,702,4,RUST)
+    var hover=-1
+    if pointer_mode and Rect2(left,base,702.,149.).has_point(mouse_at):
+        hover=clampi(int((mouse_at.x-left)/78.),0,8)
+        if mouse_at.y<base+83.:
+            for j in 6:
+                if absf(mouse_at.x-left-78.*(1+piano.BLACK[j]))<21.:hover=j+9
     for i in 9:
-        var p=x+i*74
-        var q=action.piano_times[i]/.46
-        var c=CREAM.lerp(CORAL,q)
-        var offset=q*5.
-        wash(p+1,base+21.+offset,71,130.-offset,c)
-        pen(p+36.,base+111.,action.SCALE_NAMES[i],23,INK,NUM,1)
-        pen(p+36.,base+69.,note_labels[i],16,Color(INK,.56),NUM,1)
-        button(p,base+18.,73.,137.,"keyboard",i)
-    for i in [0,1,3,4,5,7]:
-        wash(x+(i+1)*74-13.,base+18.,27.,62.,Color("16252f"))
-    pen(w-56,h-49,"Esc    离开钢琴",20,TEXT,zh,2)
-    button(w-265.,h-85.,246,71.,"leave")
-    popups()
-
+        var x=left+78*i
+        var enabled=piano.enabled(i)
+        var amount=1. if piano.held(i) else action.piano_times[i]/.46
+        var shift=amount*4.
+        var c=CREAM.lerp(CORAL,amount) if enabled else INK
+        if hover==i and amount<.05 and enabled:c=GOLD
+        wash(x+1,base,75.,149.,Color("a49c8a") if enabled else NAVY)
+        fade(x+1,base+shift,75.,144.,c*.81,c,true)
+        if not enabled:continue
+        pen(x+38.,base+97.+shift,piano.note_name(piano.pitch(i)),16,Color(INK,.64),NUM,1)
+        pen(x+38.,base+125.+shift,action.SCALE_NAMES[i],25,INK,NUM,1)
+        button(x,base,78.,149.,"keyboard",i)
+    for j in 6:
+        var i=j+9
+        var x=left+(1+piano.BLACK[j])*78.-.5
+        var enabled=piano.enabled(i)
+        var q=1. if piano.held(i) else action.piano_times[i]/.46
+        wash(x-22.,base,45.,87.,Color(.02,.03,.04,.35))
+        wash(x-20.,base,40.,83.,Color("071119"))
+        var tone=Color("22323e").lerp(RUST,q)
+        if hover==i and enabled and q<.05:tone=Color("435d61")
+        fade(x-18.,base+1,36.,75.+4*q,Color("0b151e").lerp(RUST,q),tone,true)
+        stroke(x-17,base+76.+4*q,x+17,base+76.+4*q,Color(TEXT,.25))
+        if enabled:
+            pen(x,base+20,piano.note_name(piano.pitch(i)),14,Color(TEXT,.65),NUM,1)
+            pen(x,base+55.+q*4.,action.SCALE_NAMES[i],23,TEXT,NUM,1)
+        button(x-21.,base,42.,84.,"keyboard",i)
+    for s in [-1,1]:
+        var x=mx+s*409.
+        pen(x,base+62,"Z" if s<0 else "X",27,GOLD,NUM,1,-1,true)
+        pen(x,base+95,"低八度" if s<0 else "高八度",16,TEXT,zh,1,-1,true)
+        button(x-47.,base+23.,94,109.,"transpose",s)
+    var controls=[["V   镜头","view_keys"],["R   停录" if piano.rec else "R   录奏","record_keys"],["P   停止" if piano.replay else "P   回放","play_keys"],["Shift   延音",""],["Esc   离开","leave"]]
+    for i in controls.size():
+        var x=mx+(i-2)*146.
+        var color=GOLD if (i==3 and piano.pedal) or (i==2 and piano.replay) or (i==1 and piano.rec) else TEXT
+        pen(x,h-35.,controls[i][0],18,color,zh,1,-1,true)
+        if controls[i][1]!="":button(x-66.,h-58.,132.,51.,controls[i][1])
+    if piano.pedal:stroke(mx+94.,h-15.,mx+198.,h-15.,GOLD,2.)
 
 func wanted_star(at:Vector2,r:float,ink:Color):
     var points=PackedVector2Array()

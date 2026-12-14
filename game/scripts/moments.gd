@@ -2,8 +2,8 @@ extends RefCounted
 ## Nearby actions and story conversations share the same input on the ground.
 ## Both the HUD and the keyboard use the same ordered list of candidates.
 const Blocks=preload("res://scripts/blocks.gd")
-const SCALE_KEYS=[KEY_A,KEY_S,KEY_D,KEY_F,KEY_G,KEY_H,KEY_J,KEY_K,KEY_L]
-const SCALE_NAMES=["A","S","D","F","G","H","J","K","L"]
+const SCALE_KEYS=[KEY_A,KEY_S,KEY_D,KEY_F,KEY_G,KEY_H,KEY_J,KEY_K,KEY_L,KEY_W,KEY_E,KEY_T,KEY_Y,KEY_U,KEY_O]
+const SCALE_NAMES=["A","S","D","F","G","H","J","K","L","W","E","T","Y","U","O"]
 const TUNE=[1,2,4,5,8]
 const BREAKS=[
     "我总是提前一站下车。今天的云好看，多走一点也值得。",
@@ -34,6 +34,7 @@ var camera_goal:=Vector3.ZERO
 var camera_look:=Vector3.ZERO
 var close_up:=0.
 var chosen:=0
+var instrument=preload("res://scripts/recital.gd").new()
 var note_keys:=[]
 var piano_times:=[]
 var tuned:=false
@@ -65,7 +66,8 @@ func initialize(root):
     hero=world.player
     diary=world.journey
     piano_pos=Blocks.position3(world.metadata.piano)
-    for i in 9:piano_times.append(.0)
+    for i in 15:piano_times.append(.0)
+    instrument.setup(world)
 func use_ride():
     if hero.water.active:
         hero.water.leave_here()
@@ -364,16 +366,11 @@ func piano():
     note_keys=[]
     tuned=false
     world.change("piano")
-    var cam=world.camera
-    cam.global_position=piano_pos+Vector3(2.28,1.79,.89)
-    cam.look_at(piano_pos+Vector3(-.02,.83,-.39))
-    cam.fov=49.
-    cam.reset_physics_interpolation()
-func play_note(k:int):
-    if k<0 or k>8:return
-    hero.figure.keydown(k)
-    world.sound.note(k)
-    piano_times[k]=.46
+    instrument.begin()
+    instrument.view(0)
+    for i in 15:piano_times[i]=.0
+
+func check_melody(k:int):
     note_keys.append(k)
     if note_keys.size()>TUNE.size():note_keys.pop_front()
     if note_keys==TUNE and not tuned:
@@ -381,6 +378,7 @@ func play_note(k:int):
         diary.badge("tune")
         music_cooldown=.67
 func leave_piano():
+    instrument.leave()
     hero.figure.backpack.visible=true
     hero.stand()
     world.change("play")
@@ -475,7 +473,8 @@ func start_finale():
     diary.pending_save=.42
 func update(dt:float):
     tick-=dt
-    for i in 9:piano_times[i]=maxf(0.,piano_times[i]-dt)
+    instrument.update(dt)
+    for i in 15:piano_times[i]=maxf(0.,piano_times[i]-dt)
     if world.screen=="talk" and talker:
         close_up+=dt
         var cam=world.camera

@@ -124,10 +124,6 @@ func foot(fast:bool,impact:=.0):
 func touchdown(impact:float):
     if impact>1.97:foot(false,impact)
 
-func note(order:int):
-    emit("note"+str(order),.441)
-    last_note=t
-
 func ring():
     if horn_lock>0.:return
     horn_lock=.8

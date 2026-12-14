@@ -1,0 +1,1065 @@
+[
+ {
+  "id": "grandP",
+  "pos": [
+   272,
+   0.26,
+   285.06
+  ],
+  "heading": 180,
+  "ticks": 26,
+  "time": 18.35,
+  "expect": {
+   "action": "piano"
+  }
+ },
+ {
+  "id": "grandSit",
+  "key": "E",
+  "ticks": 43,
+  "expect": {
+   "screen": "piano"
+  }
+ },
+ {
+  "key": "Z",
+  "ticks": 2
+ },
+ {
+  "key": "Z",
+  "ticks": 2
+ },
+ {
+  "key": "Z",
+  "ticks": 2
+ },
+ {
+  "key": "Z",
+  "ticks": 2
+ },
+ {
+  "id": "fullReg21",
+  "key": "H",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 21,
+   "range": 1,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg22",
+  "key": "U",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 22,
+   "range": 2,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg23",
+  "key": "J",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 23,
+   "range": 3,
+   "screen": "piano"
+  }
+ },
+ {
+  "key": "X",
+  "ticks": 2,
+  "expect": {
+   "octave": -3
+  }
+ },
+ {
+  "id": "fullReg24",
+  "key": "A",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 24,
+   "range": 4,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg25",
+  "key": "W",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 25,
+   "range": 5,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg26",
+  "key": "S",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 26,
+   "range": 6,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg27",
+  "key": "E",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 27,
+   "range": 7,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg28",
+  "key": "D",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 28,
+   "range": 8,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg29",
+  "key": "F",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 29,
+   "range": 9,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg30",
+  "key": "T",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 30,
+   "range": 10,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg31",
+  "key": "G",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 31,
+   "range": 11,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg32",
+  "key": "Y",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 32,
+   "range": 12,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg33",
+  "key": "H",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 33,
+   "range": 13,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg34",
+  "key": "U",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 34,
+   "range": 14,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg35",
+  "key": "J",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 35,
+   "range": 15,
+   "screen": "piano"
+  }
+ },
+ {
+  "key": "X",
+  "ticks": 2,
+  "expect": {
+   "octave": -2
+  }
+ },
+ {
+  "id": "fullReg36",
+  "key": "A",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 36,
+   "range": 16,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg37",
+  "key": "W",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 37,
+   "range": 17,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg38",
+  "key": "S",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 38,
+   "range": 18,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg39",
+  "key": "E",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 39,
+   "range": 19,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg40",
+  "key": "D",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 40,
+   "range": 20,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg41",
+  "key": "F",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 41,
+   "range": 21,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg42",
+  "key": "T",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 42,
+   "range": 22,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg43",
+  "key": "G",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 43,
+   "range": 23,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg44",
+  "key": "Y",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 44,
+   "range": 24,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg45",
+  "key": "H",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 45,
+   "range": 25,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg46",
+  "key": "U",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 46,
+   "range": 26,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg47",
+  "key": "J",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 47,
+   "range": 27,
+   "screen": "piano"
+  }
+ },
+ {
+  "key": "X",
+  "ticks": 2,
+  "expect": {
+   "octave": -1
+  }
+ },
+ {
+  "id": "fullReg48",
+  "key": "A",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 48,
+   "range": 28,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg49",
+  "key": "W",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 49,
+   "range": 29,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg50",
+  "key": "S",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 50,
+   "range": 30,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg51",
+  "key": "E",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 51,
+   "range": 31,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg52",
+  "key": "D",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 52,
+   "range": 32,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg53",
+  "key": "F",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 53,
+   "range": 33,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg54",
+  "key": "T",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 54,
+   "range": 34,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg55",
+  "key": "G",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 55,
+   "range": 35,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg56",
+  "key": "Y",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 56,
+   "range": 36,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg57",
+  "key": "H",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 57,
+   "range": 37,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg58",
+  "key": "U",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 58,
+   "range": 38,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg59",
+  "key": "J",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 59,
+   "range": 39,
+   "screen": "piano"
+  }
+ },
+ {
+  "key": "X",
+  "ticks": 2,
+  "expect": {
+   "octave": 0
+  }
+ },
+ {
+  "id": "fullReg60",
+  "key": "A",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 60,
+   "range": 40,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg61",
+  "key": "W",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 61,
+   "range": 41,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg62",
+  "key": "S",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 62,
+   "range": 42,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg63",
+  "key": "E",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 63,
+   "range": 43,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg64",
+  "key": "D",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 64,
+   "range": 44,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg65",
+  "key": "F",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 65,
+   "range": 45,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg66",
+  "key": "T",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 66,
+   "range": 46,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg67",
+  "key": "G",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 67,
+   "range": 47,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg68",
+  "key": "Y",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 68,
+   "range": 48,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg69",
+  "key": "H",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 69,
+   "range": 49,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg70",
+  "key": "U",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 70,
+   "range": 50,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg71",
+  "key": "J",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 71,
+   "range": 51,
+   "screen": "piano"
+  }
+ },
+ {
+  "key": "X",
+  "ticks": 2,
+  "expect": {
+   "octave": 1
+  }
+ },
+ {
+  "id": "fullReg72",
+  "key": "A",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 72,
+   "range": 52,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg73",
+  "key": "W",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 73,
+   "range": 53,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg74",
+  "key": "S",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 74,
+   "range": 54,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg75",
+  "key": "E",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 75,
+   "range": 55,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg76",
+  "key": "D",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 76,
+   "range": 56,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg77",
+  "key": "F",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 77,
+   "range": 57,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg78",
+  "key": "T",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 78,
+   "range": 58,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg79",
+  "key": "G",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 79,
+   "range": 59,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg80",
+  "key": "Y",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 80,
+   "range": 60,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg81",
+  "key": "H",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 81,
+   "range": 61,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg82",
+  "key": "U",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 82,
+   "range": 62,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg83",
+  "key": "J",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 83,
+   "range": 63,
+   "screen": "piano"
+  }
+ },
+ {
+  "key": "X",
+  "ticks": 2,
+  "expect": {
+   "octave": 2
+  }
+ },
+ {
+  "id": "fullReg84",
+  "key": "A",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 84,
+   "range": 64,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg85",
+  "key": "W",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 85,
+   "range": 65,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg86",
+  "key": "S",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 86,
+   "range": 66,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg87",
+  "key": "E",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 87,
+   "range": 67,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg88",
+  "key": "D",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 88,
+   "range": 68,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg89",
+  "key": "F",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 89,
+   "range": 69,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg90",
+  "key": "T",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 90,
+   "range": 70,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg91",
+  "key": "G",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 91,
+   "range": 71,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg92",
+  "key": "Y",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 92,
+   "range": 72,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg93",
+  "key": "H",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 93,
+   "range": 73,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg94",
+  "key": "U",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 94,
+   "range": 74,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg95",
+  "key": "J",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 95,
+   "range": 75,
+   "screen": "piano"
+  }
+ },
+ {
+  "key": "X",
+  "ticks": 2,
+  "expect": {
+   "octave": 3
+  }
+ },
+ {
+  "id": "fullReg96",
+  "key": "A",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 96,
+   "range": 76,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg97",
+  "key": "W",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 97,
+   "range": 77,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg98",
+  "key": "S",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 98,
+   "range": 78,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg99",
+  "key": "E",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 99,
+   "range": 79,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg100",
+  "key": "D",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 100,
+   "range": 80,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg101",
+  "key": "F",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 101,
+   "range": 81,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg102",
+  "key": "T",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 102,
+   "range": 82,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg103",
+  "key": "G",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 103,
+   "range": 83,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg104",
+  "key": "Y",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 104,
+   "range": 84,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg105",
+  "key": "H",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 105,
+   "range": 85,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg106",
+  "key": "U",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 106,
+   "range": 86,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg107",
+  "key": "J",
+  "ticks": 3,
+  "skip": true,
+  "expect": {
+   "midi": 107,
+   "range": 87,
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "fullReg108",
+  "key": "K",
+  "ticks": 6,
+  "expect": {
+   "midi": 108,
+   "range": 88
+  }
+ },
+ {
+  "id": "allkeys",
+  "key": "Escape",
+  "ticks": 20,
+  "expect": {
+   "range": 88,
+   "screen": "play",
+   "accidentals": 36
+  }
+ }
+]

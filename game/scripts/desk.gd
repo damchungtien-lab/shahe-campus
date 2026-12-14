@@ -20,7 +20,6 @@ const DISTRICT=["east","west","north","teaching1","teaching3","lab1","resort","c
 var previous_tab:=0
 var map_index:=0
 var press_at:=Vector2.ZERO
-var note_labels=["C","D","E","F","G","A","B","C","D"]
 var hold_detail:=false
 var hover_button:=[]
 var start_prefs={}
@@ -300,13 +299,19 @@ func pointer(e):
             return
         pointer_mode=true
         var under=hit(mouse_at)
+        if world.screen=="piano" and world.moments.instrument.pointer:
+            world.moments.instrument.drag(int(under[2]) if under.size() and under[1]=="keyboard" else -1)
         if under.size() and under[1] in ["pick","option","focus","keyboard","person","view"]:
             if under[1]!="keyboard" and under[2]>=0:selection=under[2]
             hovered_label=under[1]
         return
     if not e is InputEventMouseButton:return
     if not e.pressed:
-        if e.button_index==MOUSE_BUTTON_LEFT:map_grab=false
+        if e.button_index==MOUSE_BUTTON_LEFT:
+            map_grab=false
+            if world.screen=="piano":
+                world.moments.instrument.pointer=false
+                world.moments.instrument.drag(-1)
         return
     var action=hit(e.position)
     if e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
@@ -350,7 +355,13 @@ func pointer(e):
             selection=i
             if e.double_click:map_go()
         "tab":cycle_tab(0,i)
-        "keyboard":world.moments.play_note(i)
+        "keyboard":
+            world.moments.instrument.pointer=true
+            world.moments.instrument.drag(i)
+        "transpose":world.moments.instrument.transpose(i)
+        "view_keys":world.moments.instrument.view(world.moments.instrument.angle+1)
+        "record_keys":world.moments.instrument.record_toggle()
+        "play_keys":world.moments.instrument.replay_toggle()
         "leave":world.moments.leave_piano()
         "travel":map_go()
         "mark":map_pin()

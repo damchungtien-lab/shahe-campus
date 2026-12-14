@@ -1,0 +1,252 @@
+[
+ {
+  "id": "grandP",
+  "pos": [
+   272,
+   0.26,
+   285.06
+  ],
+  "heading": 180,
+  "ticks": 26,
+  "time": 18.35,
+  "expect": {
+   "action": "piano"
+  }
+ },
+ {
+  "id": "grandSit",
+  "key": "E",
+  "ticks": 43,
+  "expect": {
+   "screen": "piano"
+  }
+ },
+ {
+  "key": "V",
+  "ticks": 30,
+  "id": "topChords"
+ },
+ {
+  "click": [
+   527,
+   722
+  ],
+  "id": "touchBlack0",
+  "ticks": 4,
+  "expect": {
+   "midi": 61,
+   "accidentals": 1,
+   "screen": "piano"
+  }
+ },
+ {
+  "click": [
+   605,
+   722
+  ],
+  "id": "touchBlack1",
+  "ticks": 4,
+  "expect": {
+   "midi": 63,
+   "accidentals": 2,
+   "screen": "piano"
+  }
+ },
+ {
+  "click": [
+   761,
+   722
+  ],
+  "id": "touchBlack2",
+  "ticks": 4,
+  "expect": {
+   "midi": 66,
+   "accidentals": 3,
+   "screen": "piano"
+  }
+ },
+ {
+  "click": [
+   839,
+   722
+  ],
+  "id": "touchBlack3",
+  "ticks": 4,
+  "expect": {
+   "midi": 68,
+   "accidentals": 4,
+   "screen": "piano"
+  }
+ },
+ {
+  "click": [
+   917,
+   722
+  ],
+  "id": "touchBlack4",
+  "ticks": 4,
+  "expect": {
+   "midi": 70,
+   "accidentals": 5,
+   "screen": "piano"
+  }
+ },
+ {
+  "click": [
+   1073,
+   722
+  ],
+  "id": "touchBlack5",
+  "ticks": 4,
+  "expect": {
+   "midi": 73,
+   "accidentals": 6,
+   "screen": "piano"
+  }
+ },
+ {
+  "click": [
+   488,
+   789
+  ],
+  "pressed": true,
+  "id": "slideStart",
+  "ticks": 6,
+  "expect": {
+   "held": 1,
+   "midi": 60
+  }
+ },
+ {
+  "mouse": [
+   78,
+   0
+  ],
+  "x": 566,
+  "y": 789,
+  "ticks": 4,
+  "id": "sliding1",
+  "expect": {
+   "held": 1,
+   "midi": 62
+  }
+ },
+ {
+  "mouse": [
+   78,
+   0
+  ],
+  "x": 644,
+  "y": 789,
+  "ticks": 4,
+  "id": "sliding2",
+  "expect": {
+   "held": 1,
+   "midi": 64
+  }
+ },
+ {
+  "mouse": [
+   78,
+   0
+  ],
+  "x": 722,
+  "y": 789,
+  "ticks": 4,
+  "id": "sliding3",
+  "expect": {
+   "held": 1,
+   "midi": 65
+  }
+ },
+ {
+  "mouse": [
+   78,
+   0
+  ],
+  "x": 800,
+  "y": 789,
+  "ticks": 4,
+  "id": "sliding4",
+  "expect": {
+   "held": 1,
+   "midi": 67
+  }
+ },
+ {
+  "mouse": [
+   78,
+   0
+  ],
+  "x": 878,
+  "y": 789,
+  "ticks": 4,
+  "id": "sliding5",
+  "expect": {
+   "held": 1,
+   "midi": 69
+  }
+ },
+ {
+  "mouse": [
+   78,
+   0
+  ],
+  "x": 956,
+  "y": 789,
+  "ticks": 4,
+  "id": "sliding6",
+  "expect": {
+   "held": 1,
+   "midi": 71
+  }
+ },
+ {
+  "mouse": [
+   78,
+   0
+  ],
+  "x": 1034,
+  "y": 789,
+  "ticks": 4,
+  "id": "sliding7",
+  "expect": {
+   "held": 1,
+   "midi": 72
+  }
+ },
+ {
+  "mouse": [
+   78,
+   0
+  ],
+  "x": 1112,
+  "y": 789,
+  "ticks": 4,
+  "id": "sliding8",
+  "expect": {
+   "held": 1,
+   "midi": 74
+  }
+ },
+ {
+  "click": [
+   1112,
+   789
+  ],
+  "pressed": false,
+  "id": "slideStop",
+  "ticks": 8,
+  "expect": {
+   "held": 0,
+   "range": 15
+  }
+ },
+ {
+  "key": "Escape",
+  "ticks": 19,
+  "expect": {
+   "screen": "play"
+  }
+ }
+]

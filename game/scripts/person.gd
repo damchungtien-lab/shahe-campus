@@ -28,6 +28,7 @@ var fold:=0.
 var wheel_turn:=0.
 var bent:=false
 var recoiling:=.0
+var key_accidental=[false,false]
 var key_hands=[.165,-.165]
 var key_goal=[.165,-.165]
 var key_drop=[.0,.0]
@@ -289,7 +290,8 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
             goal=Vector3(.269*side,1.13,.425)
         elif action=="piano":
             var hit_key=smoothstep(.0,.115,key_drop[j])*(1.-smoothstep(.19,.26,key_drop[j]))
-            goal=Vector3(key_hands[j],.915-.037*hit_key+.004*breath,.476+.012*hit_key)
+            var raised=1. if key_accidental[j] else .0
+            goal=Vector3(key_hands[j],.91+.027*raised-.045*hit_key+.004*breath,.469+.05*raised+.012*hit_key)
             hint=Vector3(side*.34,-1.,-.39)
         elif seated:
             goal=Vector3(.178*side,.764,.245)
@@ -385,9 +387,12 @@ func recoil(u:float,deep:bool,left:bool):
         var goal=rig.to_global(chest.origin+Vector3((.26 if i==0 else -.26),.154,.451))
         reach_world(goal,amount,i==0)
 
-func keydown(k:int):
-    var hand=0 if k<=3 else 1
-    key_goal[hand]=(.5+float(4-k)*1.43)*.0282+(.027 if hand==0 else -.027)
+func strike(x:float,black:bool):
+    var hand=0 if x<-.004 else 1
+    key_goal[hand]=clampf(-x+(.041 if hand==0 else -.041),-.631,.631)
+    if hand==0:key_goal[1]=minf(key_goal[1],key_goal[0]-.146)
+    else:key_goal[0]=maxf(key_goal[0],key_goal[1]+.146)
+    key_accidental[hand]=black
     key_drop[hand]=.26
 
 func end_recoil():

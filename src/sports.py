@@ -229,21 +229,71 @@ def stadium(m):
 def keyboard(m,x,z):
     m.transform((x,.135,z))
     dark='181821'
-    m.box(0,.68,0,1.63,.14,1.1,PAINT,dark,hit=True)
-    m.pipe((.345,.613,-.49),(.345,.77,-.49),.47,PAINT,dark,24)
-    m.box(.1,.808,-.27,1.31,.08,1.,METAL,'c49a63')
-    m.box(0,.94,.28,1.59,.39,.11,PAINT,dark)
-    for a,b in [(-.63,.32),(.63,.32),(.28,-.66)]:
-        m.pipe((a,0,b),(a,.68,b),.047,PAINT,dark,8,.078)
-        m.ball((a,.046,b),(.05,.047,.05),METAL,'d19737')
-    for i in range(52):
-        dx=(i-25.5)*.0282
-        m.box(dx,.766,.452,.0267,.023,.238,PAINT,'e2e1d9')
-        if i%7 not in [2,6] and i<51:m.box(dx+.014,.789,.416,.016,.027,.158,PAINT,dark)
-    m.bar((-.794,1.15,-.097),(.79,1.76,-.097),1.23,.04,PAINT,dark)
-    m.bar((.32,.77,.3),(.68,1.7,.3),.026,.026,METAL,'b09b69')
-    m.box(0,.46,1.08,.84,.14,.41,PAINT,'2a2526')
-    for s in [-1,1]:m.box(s*.33,.24,1.08,.076,.43,.27,PAINT,dark)
+    # Concert grand with the tapered treble side, an offset tail, and a
+    # matching lid. Its brass plate and damper rails are inside the rim.
+    rim=[(-.792,.329),(-.792,-1.102)]
+    rim+=[(-.402+.39*cos(a),-1.102+.39*sin(a)) for a in seq(pi,1.56*pi,.181)[1:]]
+    rim+=[(-.159,-1.423),(.061,-1.261),(.162,-1.014),(.192,-.834),(.268,-.676),(.378,-.587),(.567,-.487),(.704,-.382),(.777,-.261),(.792,-.148),(.792,.329)]
+    case=Polygon(rim)
+    m.flat(case,.69,PAINT,dark)
+    m.flat(case,.643,PAINT,dark,reverse=True)
+    m.sides(case,.643,1.023,PAINT,dark)
+    m.sides(case.buffer(-.045),1.023,.746,SOLID,'272126')
+    m.flat(case.difference(case.buffer(-.046)),1.024,PAINT,'26222a')
+    m.flat(case.buffer(-.036),.785,METAL,'c39649')
+    m.sides(case.buffer(.001),.682,.694,METAL,'b6985e')
+    def lid(x,z):return (-.79+(x+.79)*.89,1.031+(x+.79)*.456,z)
+    for tri in shp.constrained_delaunay_triangles(case).geoms:
+        points=list(tri.exterior.coords)[:3]
+        if tri.exterior.is_ccw:points.reverse()
+        face=[lid(*p) for p in points]
+        m.face([add(p,(0,.041,0)) for p in face],PAINT,'16141d')
+        m.face(face[::-1],PAINT,'201c24')
+    for a,b in pair(rim+rim[:1]):
+        p,q=lid(*a),lid(*b)
+        m.quad(p,sub(q,p),(0,.041,0),PAINT,dark)
+        m.quad(p,(0,.041,0),sub(q,p),PAINT,dark)
+    for xx in seq(-.68,.68,.017):
+        stop=case.buffer(-.095).intersection(LineString([(xx,.17),(xx,-1.6)])).bounds[1]
+        m.pipe((xx,.873,.158),(xx*.993,.868,stop),.00182,METAL,'be9660' if xx<-.19 else 'ccc29e',4)
+        m.pipe((xx,.784,stop),(xx,.875,stop),.004,METAL,'9f7334',5)
+    for xx in [-.61,-.263,.041,.522]:
+        zz=case.buffer(-.05).intersection(LineString([(xx,.17),(xx,-1.6)])).bounds[1]
+        m.bar((xx,.91,.27),(xx,.91,zz),.031,.035,METAL,'c7a157')
+    m.box(0,.669,.441,1.585,.137,.289,PAINT,dark)
+    m.box(0,.891,.285,1.585,.274,.091,PAINT,dark)
+    m.box(0,.714,.589,1.58,.009,.007,METAL,'b89459')
+    for a,b in [(-.676,.31),(.676,.31),(-.41,-1.234)]:
+        m.box(a,.602,b,.161,.131,.181,PAINT,dark)
+        m.pipe((a,.094,b),(a,.594,b),.041,PAINT,dark,12,.076)
+        m.pipe((a,.04,b),(a,.109,b),.046,METAL,'dca957',12)
+        m.ball((a,.042,b),(.052,.039,.058),METAL,'b38942')
+    m.hit(0,.728,.095,1.552,.588,.958)
+    m.hit(-.288,.72,-.794,.984,.624,.928)
+    m.hit(-.37,.72,-1.29,.572,.626,.283)
+    for s in [-1,1]:
+        m.bar((.079*s,.61,.504),(.082*s,.106,.397),.038,.059,PAINT,dark)
+    m.box(0,.114,.427,.245,.073,.129,PAINT,dark)
+    for j in [-1,0,1]:
+        m.bar((j*.071,.099,.44),(j*.078,.077,.636),.033,.019,METAL,'d9b878')
+        m.ball((j*.078,.077,.64),(.023,.012,.04),METAL,'d9b878')
+    # The 52 ivory and 36 ebony keys are hinged real-time meshes. Keep a
+    # felt bed underneath and brass cheek plates on the outer registers.
+    m.box(0,.749,.452,1.493,.009,.248,SOLID,'281f22')
+    m.box(0,.785,.33,1.47,.018,.015,SOLID,'8d1e2f')
+    for s in [-1,1]:
+        m.box(s*.757,.781,.44,.049,.074,.284,PAINT,dark)
+        m.box(s*.757,.821,.438,.041,.005,.271,METAL,'bc9565')
+    m.label((0.,.958,.337),'风   的   来   信',.043,0,'e1b878',True)
+    m.bar((.684,1.021,-.219),(.573,1.734,-.32),.027,.028,PAINT,'201d22')
+    for xx in [-.62,.62]:
+        m.pipe((xx,1.034,.24),(xx,1.032,.341),.012,METAL,'d7b777',7)
+    m.box(0,.42,1.1,.84,.082,.41,PAINT,'241f25')
+    m.box(0,.47,1.1,.833,.081,.406,SOLID,'302a30')
+    for s in [-1,1]:
+        for end in [-1,1]:m.box(s*.344,.213,1.1+end*.149,.054,.402,.052,PAINT,dark)
+        m.pipe((s*.42,.39,1.1),(s*.444,.39,1.1),.035,METAL,'d9ba7e',11)
+    m.hit(0,.267,1.1,.844,.49,.432)
     m.clear_xf()
     m.extras['piano']=[x,.13,z+1.12]
 def complex_hall(m):

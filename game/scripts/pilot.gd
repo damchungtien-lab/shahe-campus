@@ -58,7 +58,7 @@ func run(root,path):
             Input.parse_input_event(m)
             Input.flush_buffered_events()
         if item.has("click"):
-            for down in [true,false]:
+            for down in ([bool(item.pressed)] if item.has("pressed") else [true,false]):
                 var m=InputEventMouseButton.new()
                 m.pressed=down
                 m.button_index=int(item.get("button",1))
@@ -105,6 +105,11 @@ func run(root,path):
         var album=diary.state
         row.merge({"screen":world.screen,"action":world.moments.command,"person":world.moments.person,"time":world.climate.time_label(),"weather":world.climate.mode,"cat":world.fauna.follower!=null,"called":world.fauna.call_time>0.,"saved":world.archive.current.size()>0,"recovered":world.archive.recovered,"slot":world.archive.slot,"letters":album.letters.size(),"subjects":diary.subject,"photos":album.album_count,"route":album.delivery,"badges":album.badges.size(),"choice":world.ui.selection,"tab":world.ui.tab,"sit":p.in_seat,"race":world.course.running,"event":world.course.event,"trial_time":world.course.elapsed,"record":world.course.old_record,"segment":world.course.segment,"music":world.moments.tuned,"pin":diary.pin.is_finite(),"badge":album.badges.has(item.get("badge","")),"rt":world.ray_on and world.ray.loaded,"rt_count":world.ray.trace_count,"clean":world.clean,"quality":world.prefs.prefs.quality,"sound":world.sound.measured})
         row.merge({"swim":p.water.active,"depth":p.water.depth,"zone":p.water.zone,"strokes":p.water.strokes,"sub":world.tide.wet,"stars":diary.state.stars.size(),"anim":p.figure.expression,"eye":[world.camera.position.x,world.camera.position.y,world.camera.position.z],"swam":diary.state.swim,"lap":p.water.lap,"pb":diary.state.pool_best})
+        var instrument=world.moments.instrument
+        row.merge({"midi":instrument.last_pitch,"key_count":instrument.hits,"accidentals":instrument.black_hits,
+            "range":instrument.played.size(),"held":instrument.down.size(),"pedal":instrument.pedal,
+            "keys_view":instrument.angle,"take":instrument.rec,"playback":instrument.replay,
+            "events":instrument.score.size(),"octave":instrument.shift,"exported":not instrument.saved_file.is_empty()})
         var shoe=world.sound.shoes
         row.merge({"step":shoe.last_type,"steps":shoe.total,"walk_mode":shoe.last_pose,"landings":shoe.landings,"step_gap":shoe.min_gap})
         var hello=p.figure.hello
