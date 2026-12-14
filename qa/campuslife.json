@@ -1,0 +1,19 @@
+[
+  {"pos": [-0.64, 0.2, 266.2], "ticks": 45, "expect": {"action": "cat"}},
+  {"key": "E", "ticks": 66, "expect": {"cat": true}},
+  {"ticks": 116},
+  {"pos": [-7, 0.2, 146], "ticks": 44, "expect": {"action": "talk"}},
+  {"key": "E", "ticks": 55, "expect": {"screen": "talk"}},
+  {"key": "Escape", "ticks": 12},
+  {"pos": [272, 0.2, 285.3], "ticks": 45, "expect": {"action": "piano"}},
+  {"key": "E", "ticks": 26, "expect": {"screen": "piano"}},
+  {"keylist": ["S", "D", "G", "H", "L"], "ticks": 55, "expect": {"music": true}},
+  {"key": "Escape", "ticks": 12},
+  {"pos": [2, 0.16, 129], "ticks": 88, "expect": {"swim": true, "zone": 2}},
+  {"key": "H", "ticks": 18, "expect": {"fish": true}},
+  {"keys": ["Q"], "ticks": 92, "expect": {"sub": true}},
+  {"keys": [], "key": "F", "ticks": 6},
+  {"key": "Home", "ticks": 44, "expect": {"swim": false}},
+  {"keylist": ["G", "Enter"], "ticks": 65, "expect": {"race": true}},
+  {"key": "X", "ticks": 18, "expect": {"race": false}}
+]

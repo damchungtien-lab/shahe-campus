@@ -8,6 +8,7 @@ var atmosphere=Atmosphere.new()
 var metadata:Dictionary
 var camera:=Camera3D.new()
 var font:=SystemFont.new()
+var services=preload("res://scripts/campus_services.gd").new()
 var climate=preload("res://scripts/climate.gd").new()
 var furniture=preload("res://scripts/furniture.gd").new()
 var mirror=preload("res://scripts/lake.gd").new()
@@ -124,6 +125,7 @@ func _ready():
     mirror.initialise(camera,atmosphere)
     add_child(grove)
     grove.initialise(camera,atmosphere,metadata)
+    add_child(services)
     add_child(climate)
     climate.initialise(self)
     add_child(fauna)
@@ -162,6 +164,8 @@ func _ready():
         add_child(course)
         course.initialize(self)
         journey.initialize(self)
+        projection=preload("res://scripts/screening.gd").new()
+        add_child(projection)
         moments.initialize(self)
         var layer=CanvasLayer.new()
         layer.layer=10
@@ -228,6 +232,8 @@ func to_title():
     if journey.active:
         journey.save_now()
         journey.active=false
+    climate.live.stop()
+    if services.enabled:services.toggle()
     if course.running:course.cancel(false)
     if traffic.player_aboard:
         traffic.player_aboard=null
@@ -351,6 +357,9 @@ func _input(e):
     if not e is InputEventKey or not e.pressed:return
     var k=e.physical_keycode if e.physical_keycode else e.keycode
     if e.echo and not (screen in ["map","journal","settings"] and k in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]):return
+    if screen in ["play","bus","photo","now","services","pause"] and k in climate.SHORTCUTS:
+        select_scene(k)
+        return
     if k==KEY_F11:
         prefs.flip("fullscreen")
         return
@@ -382,6 +391,8 @@ func _input(e):
         KEY_F1:open_page("guide")
         KEY_F5:journey.save_now(true)
         KEY_TAB:prefs.flip("hud")
+        KEY_I:open_page("services")
+        KEY_L:open_page("now")
         KEY_M:open_page("map")
         KEY_G:open_page("trials")
         KEY_J:open_page("journal")
@@ -422,6 +433,11 @@ func _input(e):
         KEY_E:
             if player.mode==0 and not player.water.active:moments.interact()
         KEY_P:photo_toggle()
+
+func select_scene(key:int):
+    if screen in ["now","services","pause"]:resume_play()
+    climate.preset(key)
+    announce("自由漫游   ·   "+climate.time_label()+"   "+climate.weather_label())
 
 func _process(dt):
     if ray_on:

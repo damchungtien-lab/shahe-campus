@@ -181,7 +181,11 @@ func album():
             if picture:fit_texture(picture,area,false)
             else:pen(mx,my,"原图已移走",26,SOFT,WEN,1)
             button(area.position.x,area.position.y,area.size.x,area.size.y,"photo",selection)
-            pen(mx-698,my+393.,item.place+"     "+item.time+"    /    "+item.weather,23,TEXT,WEN)
+            var caption=item.place+"     "+item.time+"    /    "+item.weather
+            if item.has("beijing"):
+                caption=item.beijing+"    "+caption
+                caption+=("    %.1f °C   ·   Open-Meteo 估算" % item.temperature) if item.has("temperature") else "    ·   模拟天气"
+            pen(mx-698,my+393.,caption,23,TEXT,WEN,0,920.)
             pen(mx+697,my+393.,"A / D    上一张与下一张       Esc    返回",19,SOFT,zh,2)
             return
         var page=int(selection/6)
@@ -197,7 +201,7 @@ func album():
             if im:fit_texture(im,Rect2(x+8,y+8,428.,206.))
             else:pen(x+222.,y+105,"原图已移走",19,INK,WEN,1)
             pen(x+18,y+235.,item.place,20,INK,WEN)
-            pen(x+423.,y+235.,item.time+"     /     "+item.weather,17,INK,zh,2)
+            pen(x+423.,y+235.,("今日邮戳   " if item.get("daily",false) else "")+item.time+"     /     "+item.weather,17,INK,zh,2)
             button(x,y,444.,259.,"photo",index)
         pen(base,my+303.,"第 %d 页    /    共 %d 页     ·     已拍摄 %d 张"%[page+1,ceili(photos.size()/6.),int(diary.state.album_count)],19,SOFT)
         label_button(mx+405,my+298,268.,"O    打开照片目录",false,"album")

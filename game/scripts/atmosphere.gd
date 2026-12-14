@@ -11,6 +11,8 @@ var snowfall := 0.0
 var rain := 0.0
 var mist := 0.0
 var darkness := 0.0
+var winter := 0.
+var live_sun := Vector3.ZERO
 var sun_dir := Vector3.UP
 var materials := []
 var lamps := []
@@ -92,14 +94,19 @@ func setup(metadata: Dictionary):
 
 func update_lighting():
     var a := sin((clock-6.)/12.*PI)
-    var day:=smoothstep(.03,.48,a)
-    var dusk:=smoothstep(-.24,.16,a)
-    darkness=1.-smoothstep(-.23,.18,a)
     var az:=deg_to_rad((12.-clock)*14.55-16.)
     var alt:=deg_to_rad(a*52.)
     sun_dir=Vector3(sin(az)*cos(alt),sin(alt),cos(az)*cos(alt)).normalized()
+    var sky_hour := clock
+    if live_sun != Vector3.ZERO:
+        sun_dir = live_sun
+        a = clampf(asin(sun_dir.y)/deg_to_rad(52.),-1.,1.)
+        sky_hour = 6.+asin(a)*12./PI
+    var day:=smoothstep(.03,.48,a)
+    var dusk:=smoothstep(-.24,.16,a)
+    darkness=1.-smoothstep(-.23,.18,a)
     sky_material.set_shader_parameter("sun_dir",sun_dir)
-    sky_material.set_shader_parameter("hour",clock)
+    sky_material.set_shader_parameter("hour",sky_hour)
     sky_material.set_shader_parameter("cloud",cloud)
     var direct:Vector3 = sun_dir if a>0. else -sun_dir
     direct.y=maxf(.04,direct.y)
@@ -117,6 +124,7 @@ func update_lighting():
         mat.set_shader_parameter("wetness",wet)
         mat.set_shader_parameter("darkness",darkness)
     materials[0].set_shader_parameter("snowfall",snowfall)
+    materials[0].set_shader_parameter("winter",winter)
     for pair in lamps:
         var f=darkness if pair[2]!="inside" else .83+.17*darkness
         pair[0].visible=f>.01

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled, depth_draw_always;
 uniform vec4 swimmer=vec4(-1500.,-1500.,0.,0.);
 uniform vec4 splash=vec4(-1500.,-1500.,0.,0.);
+uniform float breeze=.76;
 uniform float agitation=0.;
 uniform bool starlight=false;
 uniform int debug_water=0;
@@ -30,7 +31,13 @@ float wave(vec2 q,float t){
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
     vec2 q=p.xz;float t=TIME;
-    vec2 s=vec2(wave(q,t),wave(q.yx*1.64,t*.82));
+    // Gust patches and fine, wind-aligned ripples leave quiet gaps in reflections.
+    float patchiness=.5+.5*sin(q.x*.32+q.y*.23-.61*t+sin(q.y*.57+.5*t));
+    float amp=clamp(.15+.49*breeze,.18,1.35);
+    vec2 s=vec2(wave(q,t),wave(q.yx*1.64,t*.82))*(.55+.65*patchiness);
+    float detail=1.-smoothstep(17.,55.,distance(p,CAMERA_POSITION_WORLD));
+    s+=vec2(.34,.11)*sin(q.x*21.+q.y*7.2-t*5.7+2.*s.y)*detail*patchiness;
+    s*=amp;
     if(rainfall>.08){
         vec2 coord=q*2.3;
         vec2 off=fract(coord)-.5;

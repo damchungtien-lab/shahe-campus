@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx, depth_draw_opaque;
 uniform sampler2D leaves: source_color,filter_linear_mipmap_anisotropic,repeat_disable;
+uniform float winter=0.;
 uniform float fall=.73;
 uniform float wetness=0.;
 uniform float snow=0.;
@@ -26,7 +27,10 @@ void vertex(){
 }
 void fragment(){
     vec4 raw=texture(leaves,UV);
-    ALPHA=raw.a;
+    // Cedar atlas tiles 8/9 retain needles. Thin broadleaf sprays through winter.
+    bool broad=UV2.x<8. || (UV2.x>=10. && UV2.x<12.);
+    float loss=broad?winter:0.;
+    ALPHA=raw.a*(1.-loss*smoothstep(.015,.195,raw.g));
     ALPHA_SCISSOR_THRESHOLD=mix(.40,.22,smoothstep(45.,280.,dist));
     vec3 col=pow(hue,vec3(2.2));
     float gray=clamp(dot(raw.rgb,vec3(.28,.62,.1)),.01,.96);
@@ -39,6 +43,8 @@ void fragment(){
         a=mix(raw.rgb*vec3(.69,1.25,.44),raw.rgb,step(raw.g*1.2,raw.r));
     }
     if(UV2.x>=12.)a*=.83;
+    float dry=UV2.x>=12.?winter:loss;
+    a=mix(a,vec3(1.04,.71,.41)*gray*vec3(.60,.60,.60),dry*.85);
     a*=.77+smoothstep(1.,8.,pos.y)*.28;
     vec3 normal=FRONT_FACING?NORMAL:-NORMAL;
     NORMAL=normal;

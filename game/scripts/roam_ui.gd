@@ -129,7 +129,10 @@ func graticule():
         pen(w-54,45,"%d mm"%roundi(12./tan(deg_to_rad(world.camera.fov*.5))),30,TEXT,NUM,2,-1,true)
         if k>=0:
             var line="「"+diary.LETTERS[k].title+"」    "+diary.LETTERS[k].place
-            if diary.state.letters.has(str(k)):line+="   ·   已收录"
+            var live=world.climate.live
+            if live.active and k==live.target():
+                line+="   ·   "+("今日已盖章" if diary.state.daily.has(live.today) else "今日邮戳")
+            elif diary.state.letters.has(str(k)):line+="   ·   已收录"
             var ww=width_of(line,20)+47
             wash(mx-ww*.5,my+96,ww,44,Color(NAVY,.77))
             pen(mx,my+118,line,20,col,zh,1)
@@ -159,6 +162,9 @@ func race_time():
 func ambient_ui():
     if not world.archive.preference.hud:return
     var a=world.moments
+    if world.projection.visible and player.position.distance_to(Vector3(0.,.1,42.))<14. and not player.mode and not world.course.running:
+        if world.projection.elapsed<4.:pen(mx,h-58.,"E    结束放映",18,TEXT,zh,1,-1,true)
+        return
     var route=world.course
     if world.fauna.camera_time>.0:
         return
@@ -173,7 +179,15 @@ func ambient_ui():
     minimap()
     if target.is_finite():aim_world(target,source.distance_to(target))
     pen(w-51.,47.,sky.time_label(),34,TEXT,NUM,2,-1,true)
-    pen(w-134.,48.,"第 %d 天     %s"%( [int(sky.day),sky.weather_label()] ),20,TEXT,null,2,-1,true)
+    if sky.live.active:
+        pen(w-134.,48.,"北京    "+sky.live.summary(),20,TEXT,null,2,-1,true)
+        if a.had_coffee<=.1:
+            var status="模拟天气" if sky.live.weather.is_empty() else "Open-Meteo   ·   模型估算"
+            pen(w-52.,79.,"L   此刻沙河     /     "+status,16,TEXT,zh,2,-1,true)
+    else:
+        pen(w-134.,48.,"第 %d 天     %s"%( [int(sky.day),sky.weather_label()] ),20,TEXT,null,2,-1,true)
+    if world.services.enabled and not flying and not route.running:
+        local_service(source)
     if a.had_coffee>.1:
         var right_x=w-54.
         pen(right_x,90.,"手冲咖啡    %d s"%ceili(a.had_coffee),17,GOLD,null,2,-1,true)
@@ -222,8 +236,8 @@ func ambient_ui():
             diamond(dot_pos,6.7,Color(OIL,code.a*.75))
             diamond(dot_pos,4.8,code)
             if d<10.73:pen(dot_pos.x,dot_pos.y-23,agent.full_name,18,TEXT,zh,1,-1,true)
-    var tips="M   地图      J   手记      P   相机      G   挑战      F1   操作"
-    if diary.elapsed<22.:tips="WASD   移动      SHIFT   跑      M   地图      P   相机      F1   操作"
+    var tips="M   地图      J   手记      P   相机      G   挑战      L   此刻沙河      I   校园服务      F1   操作"
+    if diary.elapsed<22.:tips="WASD   移动      SHIFT   跑      M   地图      P   相机      L   此刻沙河      I   校园服务      F1   操作"
     if player.mode==1:tips="SHIFT   冲刺      SPACE   制动      H   车铃      F   停车"
     if player.mode==2:tips="W / S   前进与倒车      SPACE   制动      H   鸣笛      F   下车"
     if flying:tips="A / D   转向      E / Q   升降      SHIFT   加速      F   返航"
@@ -236,6 +250,27 @@ func ambient_ui():
     pen(w-55.,h-50.,tips,18,TEXT,null,2,855.,true)
     race_time()
     popups()
+func local_service(source:Vector3):
+    var feeds=world.services
+    var note=""
+    var p=Vector2(source.x,source.z)
+    if p.distance_to(Vector2(118,-18))<58.:
+        var seat=feeds.library.get("座位")
+        if seat:
+            note="预约空闲  %d / %d     ·     %s"%[seat.available,seat.total,Time.get_time_string_from_unix_time(seat.time).left(5)]
+    else:
+        for id in ["eastfood","westhall"]:
+            if source.distance_to(world.nav.pos(id))>46.:continue
+            var area="东区" if id=="eastfood" else "西区"
+            var count=0
+            for name_ in feeds.meals:
+                if name_.begins_with(area) and feeds.meal_state(feeds.meals[name_],feeds.minute)[0]:count+=1
+            if not feeds.meals.is_empty():note=area+"食堂   ·   按表供餐 %d 处"%count
+    if note:
+        var length_=width_of(note,18)+99.
+        wash(w-length_-49.,120.,length_,45.,Color(NAVY,.86))
+        cap(w-length_-32.,142.,"I",note,CELADON,true)
+
 func dialogue():
     var msg=world.moments
     var count=msg.choices.size()

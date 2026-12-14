@@ -13,6 +13,8 @@ func _draw():
         "talk":dialogue()
         "photo":graticule()
         "piano":keys_screen()
+        "now":now_page()
+        "services":services_page()
         "map":campus_map()
         "journal":logbook()
         "guide":how_to()
@@ -70,7 +72,11 @@ func main_menu(paused:bool):
     stroke(x,my+346,x+287,my+346,FAINT)
     var bl=x
     bl=cap(bl,my+386,"W / S","选择",TEXT,true)
-    cap(bl,my+386,"ENTER","确定",TEXT,true)
+    bl=cap(bl,my+386,"ENTER","确定",TEXT,true)
+    button(bl-7,my+362,137,46,"now_page")
+    bl=cap(bl,my+386,"L","此刻沙河",GOLD,true)
+    cap(bl,my+386,"I","校园服务",CELADON,true)
+    button(bl-7,my+362,145,46,"services_page")
     if not paused:
         pen(w-66,h-73,"北京航空航天大学    沙河校区",20,TEXT,WEN,2,-1,true)
         pen(w-66,h-42,"AUTUMN     /     2026                       SHAHE, BEIJING",17,Color(TEXT,.86),NUM,2,-1,true)
@@ -180,11 +186,11 @@ const GUIDE=[
         ["WASD / E Q","移动相机，Shift 加速，滚轮变焦"],
         ["SPACE / LMB","拍照，原图自动保存到本地"],
         ["G / TAB","取景网格和界面开关"],
-        ["T / R","快进至下一时段或切换天气"],
+        ["T / R","快进或换天气，同时退出同步"],
         ["N","切换原创曲目或关闭电台"],
-        ["TAB","漫游时隐藏界面"],
+        ["F6 - F10","白天、夜晚、雪景、雨季、放晴"],
         ["F11","切换全屏与窗口"],
-        ["F1","查看操作指南"]],
+        ["L / I","此刻沙河 / 校园服务与天气预设"]],
     [
         ["W / SPACE","走入水中，也可以助跑后跳入"],
         ["SHIFT / CTRL","加速游泳或慢慢划水"],
@@ -258,3 +264,151 @@ func trials():
     pen(mx,my+308.,"按 Enter 前往起点，倒计时后出发。中途按 X 可以自由离开。",20,SOFT,zh,1)
     footer([["A / D","选择"],["ENTER","开始"],["ESC","返回"]])
 
+
+func now_page():
+    var live=world.climate.live
+    start_book("此刻沙河","SHAHE   /   LOCAL TIME")
+    var x=mx-694.
+    var y=my-283.
+    var right=mx+95.
+    var linked=live.active
+    var sample=live.weather
+    pen(x,y,live.today.replace("-","  /  ")+"      北京时间",22,SOFT)
+    pen(x-3,y+86,world.climate.time_label() if linked else live.hm(floorf(live.hour*60.)/60.),98,TEXT,NUM)
+    disc(Vector2(x+253,y+76),5.,CELADON if linked else SOFT)
+    pen(x+274,y+76,"同步中" if linked else "自由漫游",23,CELADON if linked else SOFT)
+    var temp=live.summary() if linked else "未同步"
+    pen(x+688,y+73,temp,37,GOLD,WEN,2,270.)
+    var wind="风速 %.1f m/s    ·    %s" % [sample.speed,Time.get_time_string_from_unix_time(sample.time+live.OFFSET).left(5)] if linked and not sample.is_empty() else ""
+    pen(x+688,y+121,wind+"    "+(live.meteo_status if linked else "天气未连接"),18,SOFT,zh,2)
+    # Local solar elevation throughout the day, in Beijing civil time.
+    var baseline=y+291.
+    var curve=PackedVector2Array()
+    for i in 145:
+        var altitude=live.direction(i/6.).y
+        var pt=Vector2(x+688.*i/144.,baseline-118.*altitude)
+        curve.append(pt)
+        if altitude>0.:stroke(pt.x,baseline,pt.x,pt.y,Color(GOLD,.084),4.9)
+    draw_polyline(curve,Color(GOLD,.76),2.,true)
+    stroke(x,baseline,x+688,baseline,FAINT)
+    for h0 in [live.sunrise,live.sunset]:
+        var px=x+688.*h0/24.
+        disc(Vector2(px,baseline),4.,GOLD)
+        pen(px+(51. if h0<12. else -51.),baseline+29.,("日出   " if h0<12. else "日落   ")+live.hm(h0),19,TEXT,zh,1)
+    var marker=Vector2(x+688.*live.hour/24.,baseline-118.*live.direction(live.hour).y)
+    disc(marker,18,Color(GOLD,.13))
+    disc(marker,8,GOLD)
+    pen(x,y+447,"光照依据校区经纬度估算，天气来自 Open-Meteo 网格模型。",19,SOFT)
+    pen(x,y+481,"人流、动物与接驳车由游戏模拟。按 T 或 R 可退出同步。",19,SOFT)
+    label_button(x,y+564,308.,"Enter    "+("恢复自由漫游" if linked else "开启联网同步"),true,"sync")
+    label_button(x+343,y+564,343.,"I    校园服务与天气预设",false,"services_page")
+    stroke(mx+49,y-3,mx+49,y+592,FAINT)
+    var letter=diary.LETTERS[live.target()]
+    pen(right,y,"今日邮戳",32,GOLD,WEN)
+    pen(mx+691,y,"已收集   %d   天" % diary.state.daily.size(),20,CELADON,zh,2)
+    var collected=diary.state.daily.has(live.today)
+    pen(right,y+65,letter.place+"     /     "+("今日已盖章" if collected else "等待快门"),26,TEXT)
+    pen(right,y+109,letter.hint,20,TEXT,zh,0,590.)
+    pen(right,y+148,"开启同步后，按 P 取景，空格拍照。每天零点换一处地标。",19,SOFT,zh,0,598.)
+    label_button(right,y+220,265,"F    标记机位",false,"daily_mark")
+    label_button(right+295,y+220,294,"G    前往拍摄",false,"daily_go")
+    stroke(right,y+290,mx+690,y+290,FAINT)
+    pen(right,y+342,"北航总务部   /   沙河公告",26,TEXT,WEN)
+    pen(mx+690,y+342,"O    查看官网",19,GOLD,zh,2)
+    button(mx+545,y+313,160,58,"bulletin")
+    if linked:
+        for i in live.bulletins.size():
+            var row=live.bulletins[i]
+            pen(right,y+400+48*i,row[0],21,CELADON,NUM)
+            var title=row[1].trim_prefix("关于").trim_suffix("的通知")
+            title=title.trim_prefix("沙河校区")
+            if title.length()>30:title=title.left(29)+"…"
+            pen(right+107,y+400+48*i,title,19,TEXT,zh,0,490.)
+        pen(right,y+566,live.news_status+"    ·    所列为发布日期，执行时间请查原文。",18,SOFT,zh,0,590.)
+    else:
+        paragraph(right,y+422,"开启同步后将访问 Open-Meteo 和北航总务部，读取沙河附近的天气与校区公告。游戏使用固定坐标，无需定位。",575,21,SOFT,zh,37.)
+    footer([["L","返回漫游"],["ENTER","切换同步"],["O","在浏览器打开公告页"]])
+
+func service_header(x:float,y:float,title:String,source:String,index:int):
+    pen(x,y,title,30,TEXT,WEN)
+    pen(x+647.,y,source,18,CELADON,zh,2)
+    button(x+459.,y-22.,194.,44.,"source",index)
+
+func services_page():
+    var feed=world.services
+    start_book("校园服务","SHAHE   /   CAMPUS SERVICES")
+    var x=mx-698.
+    var y=my-286.
+    var r=mx+51.
+    var online=feed.enabled
+    pen(mx+407,my-369,"北京时间    "+feed.stamp,22,TEXT,zh,2)
+    stroke(mx,my-287,mx,my+241,FAINT)
+    service_header(x,y,"沙河图书馆","O    查看图书馆统计",0)
+    service_header(r,y,"沙河食堂","D    查看营业时间表",1)
+    service_header(x,y+298,"班车与摆渡车","B    查看校方时刻表",2)
+    if online:
+        var seat=feed.library.get("座位")
+        if seat:
+            pen(x,y+78,str(seat.available),68,GOLD,NUM)
+            pen(x+width_of(str(seat.available),68,NUM)+18.,y+90,"/   %d   预约座位空闲"%seat.total,21,TEXT)
+            var stamp=Time.get_time_string_from_unix_time(seat.time)
+            pen(x+647,y+90,stamp+"    校方数据",17,SOFT,zh,2)
+            stroke(x,y+129,x+647,y+129,FAINT,5.)
+            if seat.available>0:
+                stroke(x,y+129,x+647.*seat.available/seat.total,y+129,GOLD,5.)
+        else:
+            pen(x,y+81,"预约空座暂不可用    ·    "+feed.status[0],21,SOFT)
+        for i in 3:
+            var kind=["在馆","研讨间","寄存柜"][i]
+            var value=feed.library.get(kind)
+            var left=x+i*223.
+            pen(left,y+169,["当前在馆","空闲研讨间","空闲寄存柜"][i],17,SOFT)
+            var number="—"
+            if value:
+                number="%d 人"%value.value if i==0 else "%d / %d"%[value.available,value.total]
+                pen(left+106,y+169,Time.get_time_string_from_unix_time(value.time).left(5),15,SOFT)
+            pen(left,y+204,number,24,TEXT)
+        pen(x,y+243,"统计仅覆盖预约系统，实际空座以现场为准。  "+feed.status[0],17,SOFT,zh,0,647.)
+        for i in 4:
+            var t=feed.next_bus(feed.buses,i,feed.weekday,feed.minute)
+            var cy=y+355+i*41.
+            pen(x,cy,feed.ROUTES[i].replace("校区","").replace("→","   →   "),20,TEXT)
+            if not t.is_empty():
+                pen(x+443,cy,("明日   " if t[2] else "")+feed.hm(t[0]),22,GOLD,zh,2)
+                pen(x+646,cy,("计划发车时刻" if t[1]==0 else "距发车 %d 分钟"%t[1]),17,SOFT,zh,2)
+            else:pen(x+647,cy,feed.status[2] if feed.buses.is_empty() else "无匹配班次",18,SOFT,zh,2)
+        pen(x,y+524,"日常计划，不含临时调班、余票及 GPS 定位。",17,SOFT)
+        pen(r,y+47,"按校方营业表计算，未接入排队人数。    "+feed.status[1],17,SOFT,zh,0,648.)
+        for i in 2:
+            var zone="东区" if i==0 else "西区"
+            var top=y+102+i*224.
+            pen(r,top,zone,23,GOLD,WEN)
+            stroke(r+71,top,r+647,top,FAINT)
+            var row=0
+            for id in feed.meals:
+                if not id.begins_with(zone) or row>=4:continue
+                var state=feed.meal_state(feed.meals[id],feed.minute)
+                var sy=top+45.+42.*row
+                pen(r,sy,id.trim_prefix(zone),19,TEXT,zh,0,331.)
+                var col=CELADON if state[0] else SOFT
+                disc(Vector2(r+358,sy),4.,col)
+                pen(r+377,sy,"供餐时段" if state[0] else "非供餐时段",17,col)
+                pen(r+647,sy,state[1],18,col,zh,2)
+                row+=1
+            if row==0:pen(r,top+65,"暂无时段数据",19,SOFT)
+    else:
+        paragraph(x,y+66,"查看沙河校区的预约空座、在馆人数、空闲研讨间与寄存柜。各项标明校方更新时间，超过 10 分钟的数字自动隐藏。",624,23,SOFT,zh,43.)
+        paragraph(x,y+359,"按北京时间查往返学院路和地铁沙河站的下一班车。依据学校日常时刻表推算，暂不提供车辆定位。",620,23,SOFT,zh,43.)
+        paragraph(r,y+66,"分别查看东西区食堂各楼层的供餐时段和下一次开餐时间。暂时没有可核实的现场拥挤度。",625,23,SOFT,zh,43.)
+        pen(r,y+298,"数据来自哪里",30,TEXT,WEN)
+        paragraph(r,y+359,"开启后读取北航官网与图书馆的公开页面，无需登录。服务查询独立于游戏天气，切到雪夜也能查到现实中的班次。回到标题后停止联网。",624,22,SOFT,zh,39.)
+    stroke(x,y+553,mx+698,y+553,FAINT)
+    label_button(x,y+598,313,"Enter    "+("停止校园查询" if online else "读取校方数据"),true,"connect")
+    pen(x+354,y+598,"游戏场景",18,SOFT)
+    for i in 5:
+        var left=x+470+i*189.
+        var hot=Rect2(left,y+574,167,48).has_point(mouse_at)
+        wash(left,y+574,167,48,Color(CELADON,.22 if hot else .085))
+        pen(left+83,y+598,"F%d    %s"%[6+i,world.climate.SCENE_NAMES[i]],19,TEXT,zh,1)
+        button(left,y+574,167,48,"preset",i)
+    footer([["I","返回"],["1","标记图书馆"],["2","标记东区食堂"],["3","标记西区食堂"],["F6 - F10","手动切景，退出天气同步"]])

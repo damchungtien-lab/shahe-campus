@@ -116,7 +116,8 @@ func detect():
     var bell=Vector3(6.92,.13,253.4)
     if p.distance_to(bell)<6.04:offer("ring","聆听世纪之钟",bell,.84)
     if diary.state.badges.has("post") and p.distance_to(Vector3(0.,.1,42.))<14.:
-        offer("finale","赴一场夜间放映",null,.0)
+        if world.projection.visible:offer("stop_show","结束放映",null,.0)
+        else:offer("finale","赴一场夜间放映",null,.0)
     for row in world.metadata.kiosks:
         if p.distance_to(Blocks.position3(row))<3.67:offer("news","阅读公告栏",row,1.68)
     for i in world.metadata.stops.size():
@@ -156,9 +157,20 @@ func interact():
         "shuttle":board(candidate)
         "news":
             var t=candidate[4].get_slice("/",0).strip_edges()
-            display(t,"校园公告",bulletin(candidate),[["在地图上查看","map"],["打开手记","journal"],["收好","bye"]])
+            var live=world.climate.live
+            if live.active and not live.bulletins.is_empty():
+                var row=live.bulletins[0]
+                var title:String=row[1]
+                if title.length()>56:title=title.left(55)+"…"
+                display(t,"总务部公告   ·   发布于 "+row[0],title+"。执行日期请查官网。",
+                    [["此刻沙河   /   查看公告列表","now"],["阅读游戏留言","story_board"],["收好","bye"]])
+            else:story_board()
         "stop":stop_info(candidate)
         "finale":start_finale()
+        "stop_show":
+            world.projection.stop()
+            world.climate.extra_show=0.
+            finale=0.
         "cat","duck":world.fauna.interact(command,candidate)
         _:
             if hero.mode!=0 or world.course.running:return
@@ -169,6 +181,10 @@ func interact():
 func pick_target()->Vector3:return hero.global_position+hero.forward(hero.view_yaw)*1.8
 func caption(s:String):
     if world.archive.preference.captions:world.caption(s)
+func story_board():
+    var label=candidate[4].get_slice("/",0).strip_edges()
+    display(label,"游戏留言",bulletin(candidate),[["在地图上查看","map"],["打开手记","journal"],["此刻沙河   /   校区公告","now"]])
+
 func bulletin(row)->String:
     var name_:String=row[4]
     if "图书馆" in name_:return "读书会在中庭等你。带一本读到一半的书来，或是替书里那张迷路的明信片走一段。"
@@ -307,7 +323,8 @@ func pick(i:int):
             world.sound.emit("ding",.135,.75)
             world.announce("手冲咖啡   ·   这一百秒里，跑得稍微快些")
         "shower":world.climate.set_weather(2)
-        "journal","map":world.open_page(choice)
+        "journal","map","now","services":world.open_page(choice)
+        "story_board":story_board()
         "lead":
             var point=world.nav.anchors[npc.destination]
             diary.mark(point.pos,point.title)
@@ -360,8 +377,8 @@ func stop_info(index:int):
     var name_=world.metadata.stops[index][4]
     var bus=world.traffic.nearby_bus(hero.global_position,12.)
     seat_index=index
-    if bus:display(name_+"站","校园接驳车","车已到站，下一站是"+next_stop(bus)+"。",[["上车","board"],["稍后再坐","bye"]])
-    else:display(name_+"站","校园接驳车",arrivals(index)+"。车辆会等候行人，实际到站时间可能稍有变化。",[["等车","wait"],["先走走","bye"]])
+    if bus:display(name_+"站","游戏模拟接驳车","车已到站，下一站是"+next_stop(bus)+"。",[["上车","board"],["稍后再坐","bye"]])
+    else:display(name_+"站","游戏模拟接驳车",arrivals(index)+"。车辆会等候行人，实际到站时间可能稍有变化。",[["等车","wait"],["校方日常班次","services"],["先走走","bye"]])
 func arrivals(stop:int)->String:
     var eta=INF
     for bus in world.traffic.buses:
@@ -432,7 +449,7 @@ func start_finale():
     world.climate.set_weather(0,true)
     world.climate.extra_show=95.
     diary.go(Vector3(0.,.18,42.),PI)
-    hero.view_pitch=.078
+    hero.view_pitch=.191
     hero.update_camera(.1,true)
     diary.badge("lantern")
     world.sound.radio=0

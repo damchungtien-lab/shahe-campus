@@ -1,0 +1,4 @@
+[
+  {"ticks": 40, "expect": {"daily": 1, "photos": 2, "sync": false, "screen": "play"}},
+  {"keylist": ["J", "E"], "ticks": 24, "expect": {"tab": 1, "screen": "journal"}}
+]

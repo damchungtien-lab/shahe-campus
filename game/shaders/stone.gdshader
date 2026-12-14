@@ -6,6 +6,7 @@ uniform sampler2DArray surface_maps : filter_linear_mipmap_anisotropic, repeat_e
 uniform sampler2D ground_ao : filter_linear, repeat_disable;
 uniform bool diving=false;
 uniform float wetness = 0.;
+uniform float winter=0.;
 uniform float rainfall = 0.;
 uniform float darkness = 0.;
 uniform float snowfall = 0.;
@@ -56,6 +57,8 @@ void fragment(){
             float g = noise(q*.022);
             color *= mix(vec3(1.10,.82,.60),vec3(.65,.98,.82),smoothstep(.14,.88,f))*(.77+g*.45);
             color *= mix(.71,1.34,f);
+            float dry=dot(color,vec3(.28,.62,.10));
+            color=mix(color,vec3(1.29,.99,.57)*dry,winter*(.68+.29*g));
             rough=.92;
             absorb=.09;
         }else if(mat==2 || mat==3 || mat==4 || mat==9 || mat==12 || mat==15){

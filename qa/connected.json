@@ -1,0 +1,21 @@
+[
+  {"id": "title", "ticks": 70, "expect": {"screen": "title", "sync": false}},
+  {"key": "L", "ticks": 52, "expect": {"screen": "now", "sync": false}},
+  {"key": "Enter", "ticks": 425, "expect": {"meteo": true, "notices": [1, 3], "sync": true}},
+  {"key": "G", "ticks": 120, "expect": {"screen": "play"}},
+  {"key": "P", "ticks": 33},
+  {"key": "Space", "ticks": 48, "expect": {"daily": 1, "photos": 1}},
+  {"key": "Space", "ticks": 38, "expect": {"daily": 1, "photos": 2}},
+  {"keylist": ["P", "J", "E", "Enter"], "ticks": 26, "expect": {"screen": "journal", "tab": 1}},
+  {"keylist": ["Escape", "Escape", "F5"], "ticks": 30, "expect": {"saved": true, "screen": "play", "sync": true}},
+  {"pos": [17.5, 0.18, 252], "look": [19.7, 1.35, 252], "ticks": 64, "expect": {"action": "news"}},
+  {"key": "E", "ticks": 30, "expect": {"screen": "talk"}},
+  {"key": "2", "ticks": 30, "expect": {"screen": "talk"}},
+  {"key": "Escape", "ticks": 30, "expect": {"screen": "play"}},
+  {"keylist": ["L", "Enter", "L"], "ticks": 24, "expect": {"sync": false, "time": "15:21"}},
+  {"keylist": ["L", "Enter", "L", "T"], "ticks": 26, "expect": {"sync": false}},
+  {"keylist": ["L", "Enter", "L", "P", "R", "P"], "ticks": 28, "expect": {"sync": false, "screen": "play"}},
+  {"pos": [0, 0.15, 44.4], "look": [0, 15, -105], "weather": 3, "time": 17.25, "rt": true, "ticks": 100, "expect": {"rt": true, "rt_count": [1, 5000]}},
+  {"key": "Tab", "ticks": 55, "weather": 3, "time": 18.48},
+  {"rt": false, "quality": 0, "ticks": 44, "expect": {"rt": false, "quality": 0}}
+]

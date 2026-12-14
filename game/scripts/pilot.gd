@@ -97,6 +97,11 @@ func run(root,path):
         row.merge({"screen":world.screen,"action":world.moments.command,"person":world.moments.person,"time":world.climate.time_label(),"weather":world.climate.mode,"cat":world.fauna.follower!=null,"called":world.fauna.call_time>0.,"saved":world.archive.current.size()>0,"recovered":world.archive.recovered,"slot":world.archive.slot,"letters":album.letters.size(),"subjects":diary.subject,"photos":album.album_count,"route":album.delivery,"badges":album.badges.size(),"choice":world.ui.selection,"tab":world.ui.tab,"sit":p.in_seat,"race":world.course.running,"event":world.course.event,"trial_time":world.course.elapsed,"record":world.course.old_record,"segment":world.course.segment,"music":world.moments.tuned,"pin":diary.pin.is_finite(),"badge":album.badges.has(item.get("badge","")),"rt":world.ray_on and world.ray.loaded,"rt_count":world.ray.trace_count,"clean":world.clean,"quality":world.prefs.prefs.quality,"sound":world.sound.measured})
         row.merge({"swim":p.water.active,"depth":p.water.depth,"zone":p.water.zone,"strokes":p.water.strokes,"sub":world.tide.wet,"stars":diary.state.stars.size(),"anim":p.figure.expression,"eye":[world.camera.position.x,world.camera.position.y,world.camera.position.z],"swam":diary.state.swim})
         row.merge({"fish":world.tide.shoal.left>0.,"startled":world.tide.shoal.startled})
+        var live=world.climate.live
+        row.merge({"sync":live.active,"meteo":not live.weather.is_empty(),"notices":live.bulletins.size(),"daily":album.daily.size(),"target":live.target(),"sun_y":world.atmosphere.sun_dir.y})
+        row.merge({"screening":world.projection.visible,"slide":world.projection.slide})
+        var svc=world.services
+        row.merge({"seat_time":svc.library.get("座位",{}).get("time",0),"online":svc.enabled,"stats":svc.library.size(),"seats":svc.library.get("座位",{}).get("available",-1),"meals":svc.meals.size(),"services":svc.buses.size(),"snowing":world.climate.snow_obj.visible,"raining":world.climate.rain_obj.visible,"winter":world.atmosphere.winter})
         if item.has("buses"):
             row.buses=world.traffic.buses.map(func(b):return [b.current_stop,b.target_stop,int(b.delay*10),snappedf(b.stop_in,.01),snappedf(b.origin.distance_to(p.position),.01)])
         if item.has("expect"):

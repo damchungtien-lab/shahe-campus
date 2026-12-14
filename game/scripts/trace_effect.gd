@@ -23,6 +23,7 @@ var debug_mode:=0
 var lock=Mutex.new()
 var sun=Vector4(0.,1.,0.,0.)
 var rain=Vector2.ZERO
+var winter:=0.
 var near:=.093
 var far:=3750.
 var temporal:=true
@@ -53,6 +54,7 @@ func update(sky,c:Camera3D,diagnostic:int=0):
     lock.lock()
     sun=Vector4(sky.sun_dir.x,sky.sun_dir.y,sky.sun_dir.z,sky.darkness)
     rain=Vector2(sky.wet,sky.cloud)
+    winter=sky.winter
     near=c.near
     far=c.far
     debug_mode=diagnostic
@@ -203,7 +205,7 @@ func _render_callback(phase:int,data):
     if not pass0.is_valid() or not pass1.is_valid():return error("Descriptor set")
     lock.lock()
     var pc=PackedFloat32Array([
-        c.x,c.y,c.z,near,x.x,x.y,x.z,0.,y.x,y.y,y.z,0.,z.x,z.y,z.z,far,
+        c.x,c.y,c.z,near,x.x,x.y,x.z,winter,y.x,y.y,y.z,0.,z.x,z.y,z.z,far,
         sun.x,sun.y,sun.z,sun.w,rain.x,rain.y,float(trace_count%16) if temporal else 0.,float(debug_mode),
         0.,0.,1./size.x,1./size.y]).to_byte_array()
     lock.unlock()

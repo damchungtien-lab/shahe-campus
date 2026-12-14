@@ -51,6 +51,12 @@ func reset_messages():
     toast_age=0.
     caption_left=0.
 func message(s:String):
+    if s.begins_with("自由漫游   ·   "):
+        # A second preset supersedes the earlier one even during the fade.
+        for i in range(messages.size()-1,-1,-1):
+            if messages[i].begins_with("自由漫游   ·   "):
+                messages.remove_at(i)
+                if i==0:toast_age=0.
     if messages.size() and messages[-1]==s:return
     if messages.size()>=3:messages.pop_front()
     messages.append(s)
@@ -66,6 +72,8 @@ func enter(id:String,prior:String):
     map_grab=false
     show_detail=false
     match id:
+        "now":world.climate.live.refresh()
+        "services":world.services.update_time()
         "map":
             map_zoom=1.
             map_pos=Vector2.ZERO
@@ -187,6 +195,29 @@ func adjust(delta:int):
     world.prefs.change(world.prefs.ROWS[tab][selection],delta)
 func key_pressed(k):
     var page=world.screen
+    if page=="services":
+        match k:
+            KEY_I,KEY_ESCAPE:world.back()
+            KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:service_action("connect")
+            KEY_1,KEY_2,KEY_3:service_action("destination",k-KEY_1)
+            KEY_O:service_action("source",0)
+            KEY_B:service_action("source",2)
+            KEY_D:service_action("source",1)
+        return
+    if k==KEY_I and page in ["title","pause","now"]:
+        open_services()
+        return
+    if k==KEY_L and page in ["title","pause"]:
+        open_now()
+        return
+    if page=="now":
+        match k:
+            KEY_L,KEY_ESCAPE:world.back()
+            KEY_ENTER,KEY_KP_ENTER,KEY_SPACE:now_action("sync")
+            KEY_F:now_action("daily_mark")
+            KEY_G:now_action("daily_go")
+            KEY_O:now_action("bulletin")
+        return
     if k==KEY_ESCAPE or (page=="guide" and k==KEY_F1) or (page=="map" and k==KEY_M) or (page=="journal" and k==KEY_J) or (page=="trials" and k==KEY_G):
         if show_detail:
             show_detail=false
@@ -313,6 +344,10 @@ func pointer(e):
     if action.is_empty():return
     var i=action[2]
     match action[1]:
+        "now_page":open_now()
+        "services_page":open_services()
+        "connect","destination","source","preset":service_action(action[1],i)
+        "sync","daily_mark","daily_go","bulletin":now_action(action[1])
         "pick":
             selection=i
             activate()
@@ -347,3 +382,40 @@ func pointer(e):
         "page":advance(i)
         "zoom":zoom_by(i,map_view.get_center())
 
+
+func open_services():
+    if world.screen=="title":world.enter(true)
+    elif world.screen=="pause":world.resume_play()
+    world.open_page("services")
+
+func service_action(code:String,index:=-1):
+    var feeds=world.services
+    match code:
+        "connect":
+            feeds.toggle()
+            world.sound.emit("click",.14)
+        "destination":
+            var p=Vector3(116,.21,-8.) if index==0 else world.nav.pos("eastfood" if index==1 else "westhall")
+            diary.mark(p,["沙河图书馆","东区食堂","西区食堂"][index])
+            world.resume_play()
+        "source":
+            if not world.testing:OS.shell_open(feeds.URLS[index])
+        "preset":world.select_scene(world.climate.SHORTCUTS[index])
+
+func open_now():
+    if world.screen=="title":world.enter(true)
+    elif world.screen=="pause":world.resume_play()
+    world.open_page("now")
+
+func now_action(action:String):
+    var live = world.climate.live
+    match action:
+        "sync":
+            if live.active:live.stop()
+            else:live.start()
+            world.sound.emit("click",.14)
+        "daily_mark","daily_go":
+            selection=live.target()
+            pin_letter(action=="daily_go")
+        "bulletin":
+            if not world.testing:OS.shell_open(live.NOTICES)

@@ -7,7 +7,10 @@ const STAGES=[
     [.28,.96,0.,0.,.7,.12],
     [.92,.32,0.,.91,.8,.31],
     [.54,.21,0.,0.,.32,.98]]
+const SHORTCUTS=[KEY_F6,KEY_F7,KEY_F8,KEY_F9,KEY_F10]
+const SCENE_NAMES=["白天","夜晚","雪景","雨季","放晴"]
 const MOMENTS=[6.75,9.4,12.3,15.4,17.34,18.28,21.6,1.4,5.75]
+var live = preload("res://scripts/shahe_now.gd").new()
 var world
 var sky
 var mode:=0
@@ -41,6 +44,7 @@ var accum=0.
 func initialise(root):
     world=root
     sky=world.atmosphere
+    add_child(live)
     rng.seed=19521025
     rain_obj=build_particles("drizzle",13000,0)
     snow_obj=build_particles("drizzle",8300,1)
@@ -107,6 +111,7 @@ func inside(p:Vector3)->bool:
     return roof.get_pixel(x,z).r*102.>p.y+.36
 
 func set_weather(w:int,instant:=false):
+    live.stop(false)
     mode=posmod(w,NAMES.size())
     until_weather=rng.randf_range(385.,771.)
     if instant:
@@ -120,7 +125,19 @@ func set_weather(w:int,instant:=false):
         apply_light()
         visuals()
 
+func preset(key:int):
+    # Keep time and precipitation independent so a snowy night takes two keys.
+    if key not in SHORTCUTS:return
+    live.stop(false)
+    if key in [KEY_F6,KEY_F7]:
+        sky.clock=12.25 if key==KEY_F6 else 21.25
+        apply_light()
+        visuals()
+    else:
+        set_weather({KEY_F8:4,KEY_F9:2,KEY_F10:0}[key],true)
+
 func next_hour():
+    live.stop(false)
     var best=INF
     var to=0.
     for moment in MOMENTS:
@@ -138,9 +155,11 @@ func time_label()->String:
     return "%02d:%02d"%[tm/60,tm%60]
 
 func weather_label()->String:
+    if live.active and not live.weather.is_empty():return live.weather.label
     return NAMES[mode]
 
 func apply_light():
+    if not live.active:sky.winter=smoothstep(.12,.8,snow)
     sky.cloud=cloud
     sky.wet=wet
     sky.rain=drizzle
@@ -151,7 +170,9 @@ func apply_light():
     leaves.set_shader_parameter("wetness",wet)
     leaves.set_shader_parameter("snow",snow)
     leaves.set_shader_parameter("gust",wind)
-    leaves.set_shader_parameter("fall",.85+snow*.15)
+    leaves.set_shader_parameter("fall",live.fall if live.active else .85+snow*.15)
+    leaves.set_shader_parameter("winter",sky.winter)
+    sky.materials[2].set_shader_parameter("breeze",wind)
     sky.materials[0].set_shader_parameter("rainfall",drizzle)
     sky.materials[2].set_shader_parameter("rainfall",drizzle)
     for m in [rain_mat,snow_mat,leaf_mat]:
@@ -163,10 +184,10 @@ func apply_light():
 func visuals():
     rain_obj.visible=drizzle>.01
     snow_obj.visible=snow>.01
-    leaf_obj.visible=world.camera.position.y<21. and snow<.5 and drizzle<.62
+    leaf_obj.visible=(not live.active or (live.fall>.4 and sky.winter<.76)) and world.camera.position.y<21. and snow<.5 and drizzle<.62
     for obj in [rain_obj,snow_obj,leaf_obj]:
         if obj.visible:obj.material_override.set_shader_parameter("tick",tick)
-    var active=(sky.clock>7.6 and sky.clock<21.4) or extra_show>0.
+    var active=(sky.winter<.75 and sky.clock>7.6 and sky.clock<21.4) or extra_show>0.
     var k=1. if active and drizzle<.66 and snow<.51 else 0.
     if extra_show>0.:k=1.
     jet_obj.visible=k>.0
@@ -193,10 +214,20 @@ func inspect(shot):
     visuals()
 
 func _process(dt):
-    if not world or world.frozen:return
+    if not world:return
+    if world.screen=="now":
+        live.refresh()
+    if world.screen=="photo" and live.active:
+        live.refresh()
+        since_light+=dt
+        if since_light>=1.:
+            since_light=0.
+            apply_light()
+    if world.frozen:return
+    if live.active:live.refresh()
     tick+=dt
     if extra_show>0.:extra_show-=dt
-    if not world.preview and not world.testing:
+    if not world.preview and not world.testing and not live.active:
         sky.clock+=dt*time_scale/209.
         if sky.clock>=24.:
             sky.clock-=24.
@@ -208,6 +239,7 @@ func _process(dt):
                 set_weather(nexts[rng.randi_range(0,nexts.size()-1)])
     if not world.preview:
         var spec=STAGES[mode]
+        if live.active and not live.weather.is_empty():spec=live.weather.spec
         cloud=move_toward(cloud,spec[0],dt*.31)
         drizzle=move_toward(drizzle,spec[2],dt*.58)
         wet=move_toward(wet,spec[1],dt*.27)

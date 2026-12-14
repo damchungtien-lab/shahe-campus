@@ -8,7 +8,7 @@ layout(std430, set=0,binding=4) readonly buffer Materials { uvec2 value[]; } tri
 layout(set=0,binding=5) uniform sampler2D botany;
 layout(push_constant, std430) uniform Camera {
     vec4 eye;       // w = near plane
-    vec4 u;         // scaled right
+    vec4 u;         // scaled right, winter fraction
     vec4 v;         // scaled up
     vec4 w;         // forward; w = far plane
     vec4 sun;       // direction and darkness
@@ -157,8 +157,11 @@ hitAttributeEXT vec2 interpolated;
 void main(){
     uint idx=uint(gl_PrimitiveID)+uint(gl_InstanceCustomIndexEXT);
     uint code=tri.value[idx].x>>24;
-    if(code>=64u && textureLod(botany,leaf_uv(code,interpolated),1.).a<.34){
-        ignoreIntersectionEXT;
+    if(code>=64u){
+        uint tile=(code-64u)/2u;
+        vec4 raw=textureLod(botany,leaf_uv(code,interpolated),1.);
+        float loss=(tile<8u || tile==10u || tile==11u)?cam.u.w:0.;
+        if(raw.a*(1.-loss*smoothstep(.015,.195,raw.g))<.34)ignoreIntersectionEXT;
     }
 }
 

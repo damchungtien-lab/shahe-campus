@@ -51,3 +51,11 @@
 - 这些 GLB 在导入 Godot 时进行网格压缩、采样和细节分级，游戏中另行调整比例、动作混合与步速。原文件保留作者信息，逐项来源和 SHA-256 见 data/animals.json。角色名字和剧情为游戏创作。作者与本项目无从属关系。
 - Ma Shan Zheng Regular 来自 [Google Fonts](https://github.com/google/fonts/tree/main/ofl/mashanzheng)，采用 SIL Open Font License 1.1，许可全文随附于游戏工程的 game/art/fonts/MaShanZheng-OFL.txt。
 
+
+## 0.4.0 可选联网
+
+天气由 [Open-Meteo](https://open-meteo.com/) 提供，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。客户端换算风速、按天气码与降水量驱动渲染。免费接口仅用于非商业项目，[使用条件](https://open-meteo.com/en/terms)。[北航总务部公告](https://zwb.buaa.edu.cn/xxgg/tzgg.htm) 仅在启用时读取公开列表，游戏包未内置公告正文。校园为非官方建模。Godot 4.8 引擎与第三方组件的许可证见 [Godot License](https://godotengine.org/license/)。
+
+## 0.5.0 校园服务
+
+按玩家选择，客户端直接读取[北航图书馆公开统计](https://lib.buaa.edu.cn/app/custom/bjhkhtdxtsg_sjtj/index.html)、[食堂营业时间表](https://www.buaa.edu.cn/info/1065/1757.htm)及[交通班车](https://www.buaa.edu.cn/info/1065/1762.htm)。游戏提取沙河汇总数，按北京时间计算供餐时段及计划班次。时间表可能变动，查询以校方通知为准。项目与校方无隶属关系，未随安装包分发原网页。

@@ -1,0 +1,16 @@
+[
+  {"key":"I","ticks":55,"expect":{"screen":"services","online":false}},
+  {"key":"Enter","ticks":690,"expect":{"online":true,"stats":4,"seats":[0,50000],"meals":8,"services":8}},
+  {"key":"1","ticks":33,"expect":{"pin":true,"screen":"play"}},
+  {"keylist":["X","I","2"],"ticks":25,"expect":{"pin":true,"screen":"play"}},
+  {"keylist":["X","I","3"],"ticks":25,"expect":{"pin":true,"screen":"play"}},
+  {"keylist":["X","L","Enter","I"],"ticks":42,"expect":{"online":true,"sync":true,"screen":"services"}},
+  {"click":[845,760],"ticks":35,"expect":{"time":"21:15","sync":false,"online":true,"screen":"play"}},
+  {"pos":[0,0.18,44.4],"look":[0,15,-106],"key":"F6","ticks":70,"expect":{"time":"12:15","online":true}},
+  {"key":"F8","ticks":66,"expect":{"snowing":true,"raining":false,"winter":1}},
+  {"key":"F7","ticks":65,"expect":{"snowing":true,"time":"21:15"}},
+  {"key":"F9","ticks":74,"expect":{"snowing":false,"raining":true,"time":"21:15"}},
+  {"key":"F10","ticks":65,"expect":{"weather":0,"raining":false}},
+  {"pos":[116,0.21,-8],"key":"F6","ticks":62},
+  {"keylist":["I","Enter","I"],"ticks":14,"expect":{"online":false,"screen":"play"}}
+]

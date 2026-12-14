@@ -60,7 +60,7 @@ var last_position:=HOME
 var mark_seen:={}
 
 func empty()->Dictionary:
-    return {"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{}}
+    return {"daily":{},"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{}}
 func initialize(root):
     world=root
     hero=root.player
@@ -126,9 +126,10 @@ func go(pos:Vector3,yaw:float=PI,title:String=""):
     pending_save=1.7
 func save_now(notify:=false)->bool:
     if not active:return false
-    state.day=world.climate.day
-    state.time=world.atmosphere.clock
-    state.weather=world.climate.mode
+    var live=world.climate.live
+    state.day=live.original_day if live.active else world.climate.day
+    state.time=live.start_hour if live.active else world.atmosphere.clock
+    state.weather=live.start_mode if live.active else world.climate.mode
     state.area=current_place
     var p=last_position
     if hero.mode==3:p=hero.return_location
@@ -192,6 +193,9 @@ func suggestion()->int:
         if not state.letters.has(str(i)):return i
     return -1
 func guidance()->String:
+    var live=world.climate.live
+    if live.active and not state.daily.has(live.today):
+        return "今日邮戳   ·   拍摄"+LETTERS[live.target()].place
     if state.delivery==1:return "把书里的明信片交给南湖的周小满"
     if state.delivery==2:return "带着回信到图书馆找顾明"
     var i=suggestion()
@@ -268,6 +272,17 @@ func photograph():
     image.resize(436,roundi(436.*shape.y/shape.x),Image.INTERPOLATE_LANCZOS)
     image.save_jpg(path.get_basename()+".thumb.jpg",.88)
     var info={"file":path.get_file(),"day":world.climate.day,"time":world.climate.time_label(),"place":current_place,"letter":letter,"shape":[shape.x,shape.y],"weather":world.climate.weather_label()}
+    var live=world.climate.live
+    if live.active:
+        info.beijing=live.today
+        if not live.weather.is_empty():
+            info.model_time=live.weather.time
+            info.temperature=live.weather.temp
+        if letter==live.target() and not state.daily.has(live.today):
+            info.daily=true
+            state.daily[live.today]=letter
+            world.announce("今日邮戳   ·   "+LETTERS[letter].place+"   "+live.today)
+            world.sound.emit("achievement",.22)
     state.photos.push_front(info)
     state.album_count+=1
     # The entire archive stays on disk. Bound the contact sheet's cost.
