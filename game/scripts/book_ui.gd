@@ -26,8 +26,16 @@ func campus_map():
     for shuttle in world.traffic.buses:
         var marker=map_screen(shuttle.origin)
         if inside.has_point(marker):diamond(marker,5.,CELADON)
+    var base_index=floori(float(selection)/10.)*10
+    var paged=map_list.size()>10
     for i in map_list.size():
         var pos=map_screen(map_list[i][1])
+        if tab==4 and (i<base_index or i>=base_index+10):
+            if inside.has_point(pos):
+                disc(pos,4.,Color(NAVY,.56))
+                disc(pos,2.65,CELADON if diary.state.houses.has(str(i)) else Color(TEXT,.89))
+                if map_zoom>1.46:button(pos.x-7.,pos.y-7.,14.,14.,"point",i)
+            continue
         if not inside.has_point(pos):continue
         var hot=i==selection
         if hot:ring(pos,17.+sin(time*5.)*1.69,Color(GOLD,.65))
@@ -72,15 +80,25 @@ func campus_map():
         button(map_view.end.x-63,py-22,46.,42.,"zoom",1 if i else -1)
     pen(mx-722.,my+332.,"© OpenStreetMap contributors    ·    ODbL 1.0        校园轴线朝上，红色菱形表示自定标记",15,SOFT)
     var x=mx+254.
-    for i in map_list.size():
+    if paged:
+        var title=("已游览 %d / %d   ·   "%[diary.state.houses.size(),world.wings.houses.size()]) if tab==4 else ""
+        title+="%d / %d 页"%[floori(float(selection)/10.)+1,ceili(map_list.size()/10.)]
+        pen(x+8,my-285,title,18,CELADON)
+        for u in 2:
+            var lx=x+300+82*u
+            wash(lx,my-303,78.,35.,Color(CREAM,.09))
+            pen(lx+39.,my-286,["上一页","下一页"][u],17,TEXT,zh,1)
+            button(lx,my-303,78.,35.,["map_previous","map_next"][u])
+    for i in range(base_index,mini(map_list.size(),base_index+10)):
         var item=map_list[i]
-        var ry=my-278+i*46
+        var ry=(my-239+(i-base_index)*42) if paged else (my-278+i*46)
         var active=selection==i
         if active:
             wash(x,ry-22,465,44,Color(GOLD,.116))
             stroke(x,ry-22,x,ry+22,GOLD,2.5)
         pen(x+22,ry,"%02d"%(i+1),18,GOLD if active else SOFT,NUM)
-        pen(x+70,ry,item[0],21,GOLD if active else TEXT,zh,0,308)
+        var already=tab==4 and diary.state.houses.has(str(i))
+        pen(x+70,ry,item[0],21,GOLD if active else (CELADON if already else TEXT),zh,0,308)
         pen(x+445,ry,dlabel(p.distance_to(item[1])),19,GOLD if active else SOFT,NUM,2)
         button(x,ry-22.,465,44,"focus",i)
     stroke(x,my+184.,x+465.,my+184.,FAINT)

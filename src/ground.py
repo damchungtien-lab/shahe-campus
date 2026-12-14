@@ -135,12 +135,13 @@ def ground(m):
     garden=fix(garden.difference(drive))
     grass=fix(box(-650,-625,650,625).difference(join([drive,plaza,walks,garden,water])))
     for geom,y,tex,c in [(grass,0,1,1.),(drive,.032,2,1.),(walks,.105,3,.92),(plaza,.105,4,1.),(garden,.072,12,'428deb')]:
-        m.flat(geom,y,tex,c)
+        m.flat(geom.difference(rect(118,-18,67.4,101.1)).difference(rect(280.5,375.75,25.02,12.52)),y,tex,c)
     m.sides(drive,.035,-.015,8,.96)
     m.sides(walks,-.015,.106,8,.96);m.sides(plaza,-.015,.106,8,1.)
     m.sides(garden,-.015,.073,8,.95)
-    m.sheet(0,0,4800,4800,-8.72,14,'8c9375')
-    m.hit(0,-1.90,0,1280,4.,1260)
+    m.sheet(0,0,4800,4800,-17.72,14,'8c9375')
+    import reading
+    reading.ground_void(m)
     for x,z in [(0,60),(-73,64),(73,56),(164,51),(221,48),(330,44),(425,39),(-169,69),(-315,76)]:
         for i in range(-7,8):
             m.box(x,.037,z+i*.88,4.3,.007,.415,SOLID,shade('efefe6',rng.uniform(.79,.98)),yaw=.049)

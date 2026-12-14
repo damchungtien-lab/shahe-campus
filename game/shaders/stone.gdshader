@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2DArray albedo_maps : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray surface_maps : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D library_ao : filter_linear, repeat_disable;
 uniform sampler2D ground_ao : filter_linear, repeat_disable;
 uniform bool diving=false;
 uniform float wetness = 0.;
@@ -10,6 +11,8 @@ uniform float winter=0.;
 uniform float rainfall = 0.;
 uniform float darkness = 0.;
 uniform float snowfall = 0.;
+uniform vec4 room_xz=vec4(0.,0.,-1.,-1.);
+uniform float floor_top=-8.;
 varying vec3 world;
 varying vec3 n_world;
 float hash(vec2 p) {
@@ -25,7 +28,7 @@ float noise(vec2 p){
 void vertex(){
     world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
     n_world = MODEL_NORMAL_MATRIX * NORMAL;
-    if(UV2.x< -15.5){
+    if(abs(UV2.x+16.)<.2){
         VERTEX.x += .138*sin(world.z*.84+TIME*1.27+world.y*.59)*UV.y*UV.y;
         VERTEX.z += .087*cos(world.x+world.y-.74*TIME)*UV.y*UV.y;
     }
@@ -119,6 +122,79 @@ void fragment(){
             color*=1.-max(edge.x,edge.y)*.39;
             rough=.62;
         }
+        if(mat==-24){
+            vec2 q=UV*5.;
+            vec2 edge=smoothstep(vec2(.483)-fwidth(q)*.38,vec2(.5),abs(fract(q)-.5));
+            float ripple=.5+.5*sin(world.x*7.51+world.y*4.65+TIME*2.11+2.43*sin(world.z*2.8-world.y+TIME));
+            float glint=pow(1.-abs(ripple-.58),16.);
+            color*=(1.-max(edge.x,edge.y)*.27)*(.81+.19*hash(floor(q)));
+            EMISSION=color*vec3(.32,.56,.73)*(.73+.37*glint);
+            rough=.51;
+        }
+        if(mat==-18){
+            vec2 u=world.xz*.83333;
+            vec2 d=.5-abs(fract(u)-.5);
+            vec2 a=max(fwidth(u),vec2(.00005));
+            float seam=max((1.-smoothstep(.00075-.39*a.x,.0018+.45*a.x,d.x))*min(1.,.003/a.x),
+                           (1.-smoothstep(.00075-.39*a.y,.0018+.45*a.y,d.y))*min(1.,.003/a.y));
+            vec3 speck=texture(albedo_maps,vec3(u*.68,9.)).rgb;
+            color*=.846+(.84*speck)+hash(floor(u))*.047;
+            color*=1.-seam*.51;
+            rough=.316+speck.r*.32+seam*.33;
+        }
+        if(mat==-19){
+            vec2 q=world.xz*vec2(.83333,1.66667);
+            vec2 d=abs(fract(q)-.5);
+            vec2 a=fwidth(q);
+            vec2 edge=smoothstep(.496-a*.4,.5+a*.41,d)*min(vec2(1.),.012/max(a,vec2(.0001)));
+            float line=max(edge.x,edge.y);
+            float grain=texture(albedo_maps,vec3(q*.61,16.)).r;
+            color*=.798+grain*.17+.033*hash(floor(q));
+            color*=1.-.56*line;
+            rough=.81;
+        }
+        if(mat==-21){
+            vec2 q=world.xz/.61;
+            float id=hash(floor(q));
+            vec3 grain=texture(albedo_maps,vec3(q*.55,12.)).rgb;
+            float rib=sin((id>.47?q.y:q.x)*387.)*(1.-smoothstep(.4,4.,length(VERTEX)));
+            color*=.64+grain*1.27+.086*id+.081*rib;
+            rough=.91;
+        }
+        if(mat==-22){
+            vec2 q=vec2((mod(UV.x+.316,.94))/.632,fract(UV.y/.361));
+            float bands=step(.76,fract(UV.y*41.))*step(.53,hash(vec2(floor(UV.y*41.),0.)));
+            float edge=step(.22,q.x)*step(q.x,.81)*step(.21,q.y)*step(q.y,.78);
+            color=mix(color,vec3(.35,.53,.68),edge*.84)+bands*vec3(.24)*edge;
+            EMISSION=color*.9;
+            rough=.21;
+        }
+        if(mat==-17){
+            vec2 st=UV;
+            float seed=UV2.y;
+            float u=st.x*(21.+floor(hash(vec2(seed,.73))*11.));
+            float id=floor(u);
+            float t=fract(u);
+            float r=hash(vec2(id,seed));
+            float k=hash(vec2(seed,id+11.));
+            vec3 paper=mix(vec3(.06,.117,.104),vec3(.25,.082,.054),smoothstep(.31,.53,r));
+            if(r>.83)paper=vec3(.058,.096,.164);
+            if(r<.23)paper=vec3(.61,.52,.36);
+            if(k<.22)paper=mix(vec3(.33,.34,.28),vec3(.72,.66,.48),r);
+            float v=st.y/(.84+.16*k);
+            float groove=smoothstep(.0,.084,t)*(1.-smoothstep(.896,1.,t));
+            float top=1.-smoothstep(.99,1.01,v);
+            float ink=smoothstep(.095,.26,t)*(1.-smoothstep(.7,.85,t));
+            float page=floor(v*16.);
+            float textblock=step(.25,v)*step(v,.92)*step(.18,hash(vec2(id+seed,page)));
+            float title=max(smoothstep(.23,.31,fract(v*16.))*(1.-smoothstep(.67,.82,fract(v*16.)))*textblock,
+                        smoothstep(.035,.04,v)*(1.-smoothstep(.162,.17,v)));
+            color=(.71+.38*r)*mix(paper,vec3(.93,.86,.659),.74*ink*title*(1.-smoothstep(4.,18.,length(VERTEX))));
+            color*=.24+groove*.76;
+            if(top<.5)color=vec3(.04,.032,.027);
+            color*=.51+.68*smoothstep(.0,.57,v)*(1.-smoothstep(.82,1.,v));
+            rough=.57;
+        }
         if(mat==-14){
             if(abs(fract(UV.x)-.5)>.102 || length(VERTEX)>150.)discard;
             metallic=.51;
@@ -131,9 +207,37 @@ void fragment(){
             metallic=.35;
         }
     }
-    bool inside = world.x>84.0 && world.x<153. && world.z>-66. && world.z<30. && world.y<5.8;
+    bool library=world.x>84.0 && world.x<153. && world.z>-68. && world.z<32.;
+    bool inside = library && (world.y<26.03 || abs(world.x-118.)>23.33 || abs(world.z+18.)>27.) && world.y<31.18;
     inside=inside||(world.x>244.5&&world.x<299.5&&world.z>274.0&&world.z<356.0&&world.y<15.35);
+    if(library && inside){
+        float idx=world.y<-.19?(world.y<-4.89?0.:1.):(world.y<5.09?2.:clamp(floor((world.y-5.115)/5.12)+3.,3.,7.));
+        float floor_y=idx<1.?-9.08:(idx<2.?-4.48:(idx<3.?.124:5.60+(idx-3.)*5.12));
+        vec2 cell=vec2(mod(idx,4.),floor(idx*.25));
+        vec2 atlas=(cell+vec2(.5)+(world.xz-vec2(118.,-18.))/vec2(80.,112.))/vec2(4.,2.);
+        vec3 shade=texture(library_ao,atlas).rgb;
+        float vertical=max(0.,world.y-floor_y);
+        float ground=1.-smoothstep(.015,.99,vertical);
+        float cover=clamp((1.-shade.r)*ground*.88+(1.-shade.b)*.26,.0,.72);
+        if(mat==-19)cover=0.;
+        color*=(1.-cover)*(.88+shade.g*.32);
+        ao*=1.-cover*.89;
+        if(idx==1. && n_world.y>.82 && vertical<.091)rough=.29;
+        if(mat!=-4 && mat!=-5 && mat!=-22){
+            EMISSION+=color*(vec3(.287,.234,.168)*(.44+.34*darkness)+(1.-darkness)*vec3(.21,.242,.27)*shade.g);
+        }
+        if(mat==11){
+            color=mix(color,sqrt(max(vec3(0.),color))*vec3(.81,.733,.637),.37);
+            rough=max(.318,rough*.77);
+        }
+    }
+    vec2 room_dist=room_xz.zw-abs(world.xz-room_xz.xy);
+    if(min(room_dist.x,room_dist.y)>.0 && world.y<floor_top-.027){
+        inside=true;
+        if(mat!=-4&&mat!=-22&&mat!=-5)EMISSION+=color*vec3(.162,.148,.136)*(.411+darkness*.523);
+    }
     float wet = inside?0.:wetness*absorb;
+    if(inside)puddle=0.;
     color *= 1.-.34*wet;
     rough = mix(rough,.21,wet*.68);
     rough = mix(rough,.065,puddle);

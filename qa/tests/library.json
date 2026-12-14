@@ -1,0 +1,964 @@
+[
+ {
+  "pos": [
+   118,
+   0.32,
+   37.4
+  ],
+  "heading": 180,
+  "time": 16.12,
+  "ticks": 31,
+  "id": "stacks_0_libOutside"
+ },
+ {
+  "walkto": [
+   [
+    118,
+    -12.03
+   ]
+  ],
+  "hurry": true,
+  "expect": {
+   "story": 2,
+   "reached": true
+  },
+  "id": "stacks_1_libEnter",
+  "ticks": 24
+ },
+ {
+  "walkto": [
+   [
+    118,
+    -35.8
+   ],
+   [
+    118,
+    -43.2
+   ],
+   [
+    136.7,
+    -43.2
+   ],
+   [
+    136.7,
+    -48.06
+   ],
+   [
+    145.06,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "expect": {
+   "story": 3,
+   "reached": true
+  },
+  "id": "stacks_2_libToTower",
+  "ticks": 16
+ },
+ {
+  "walkto": [
+   [
+    145.06,
+    -34.45
+   ],
+   [
+    142.57999999999998,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_3_Eup4",
+  "expect": {
+   "ground": true,
+   "story": 4,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    142.57999999999998,
+    -48.06
+   ],
+   [
+    145.06,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_4_Eup5",
+  "expect": {
+   "ground": true,
+   "story": 5,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    145.06,
+    -34.45
+   ],
+   [
+    142.57999999999998,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_5_Eup6",
+  "expect": {
+   "ground": true,
+   "story": 6,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    142.57999999999998,
+    -48.06
+   ],
+   [
+    145.06,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_6_Eup7",
+  "expect": {
+   "ground": true,
+   "story": 7,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    136.4,
+    -48.06
+   ],
+   [
+    136.4,
+    -32.03
+   ],
+   [
+    135.5,
+    -19.4
+   ]
+  ],
+  "hurry": true,
+  "expect": {
+   "story": 7,
+   "reached": true
+  },
+  "id": "stacks_7_libCourt",
+  "ticks": 22
+ },
+ {
+  "walkto": [
+   [
+    135.55,
+    -9.43
+   ],
+   [
+    140.63,
+    -9.45
+   ]
+  ],
+  "hurry": true,
+  "expect": {
+   "story": 7,
+   "reached": true,
+   "action": "lift"
+  },
+  "id": "stacks_8_libCourtLift",
+  "ticks": 19
+ },
+ {
+  "keylist": [
+   "E",
+   "W",
+   "Enter"
+  ],
+  "ticks": 54,
+  "expect": {
+   "story": 6
+  },
+  "id": "stacks_9_libStudy5"
+ },
+ {
+  "walkto": [
+   [
+    140.39,
+    -5
+   ],
+   [
+    145,
+    -5
+   ],
+   [
+    146.04,
+    -5.93
+   ]
+  ],
+  "hurry": true,
+  "ticks": 25,
+  "expect": {
+   "story": 6,
+   "action": "sit",
+   "reached": true
+  },
+  "id": "stacks_10_study5b"
+ },
+ {
+  "key": "E",
+  "ticks": 55,
+  "expect": {
+   "sit": true
+  },
+  "id": "stacks_11_study5c"
+ },
+ {
+  "key": "E",
+  "ticks": 22,
+  "expect": {
+   "sit": false
+  },
+  "id": "stacks_12_step"
+ },
+ {
+  "pos": [
+   140.71,
+   0.21,
+   -9.51
+  ],
+  "heading": 90,
+  "ticks": 28,
+  "id": "stacks_13_liblift1",
+  "expect": {
+   "story": 2,
+   "action": "lift"
+  }
+ },
+ {
+  "key": "E",
+  "ticks": 10,
+  "expect": {
+   "screen": "lift"
+  },
+  "id": "stacks_14_step"
+ },
+ {
+  "keylist": [
+   "S",
+   "S",
+   "S",
+   "S",
+   "S"
+  ],
+  "ticks": 7,
+  "id": "stacks_15_liftMenu"
+ },
+ {
+  "key": "Enter",
+  "ticks": 55,
+  "expect": {
+   "story": 7,
+   "swim": false,
+   "ground": true
+  },
+  "id": "stacks_16_level6"
+ },
+ {
+  "key": "E",
+  "ticks": 8,
+  "expect": {
+   "screen": "lift"
+  },
+  "id": "stacks_17_step"
+ },
+ {
+  "keylist": [
+   "W",
+   "W",
+   "W",
+   "W",
+   "W",
+   "W",
+   "W"
+  ],
+  "ticks": 8,
+  "id": "stacks_18_liftMenu2"
+ },
+ {
+  "key": "Enter",
+  "ticks": 65,
+  "id": "stacks_19_levelB2",
+  "expect": {
+   "story": 0,
+   "ground": true
+  }
+ },
+ {
+  "pos": [
+   118,
+   0.38,
+   -16
+  ],
+  "heading": 180,
+  "ticks": 23,
+  "id": "stacks_20_libstairs0",
+  "expect": {
+   "story": 2
+  }
+ },
+ {
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "ticks": 111,
+  "id": "stacks_21_libstairs1"
+ },
+ {
+  "keys": [],
+  "walkto": [
+   [
+    118,
+    -37.21
+   ]
+  ],
+  "ticks": 12,
+  "id": "stacks_22_libstairs2",
+  "expect": {
+   "story": 3,
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "pos": [
+   142.57999999999998,
+   -8.995,
+   -34.45
+  ],
+  "heading": 180,
+  "ticks": 22,
+  "id": "stacks_23_Eup0",
+  "expect": {
+   "ground": true,
+   "story": 0,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    142.57999999999998,
+    -48.06
+   ],
+   [
+    145.06,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_24_Eup1",
+  "expect": {
+   "ground": true,
+   "story": 1,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    145.06,
+    -34.45
+   ],
+   [
+    142.57999999999998,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_25_Eup2",
+  "expect": {
+   "ground": true,
+   "story": 2,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    142.57999999999998,
+    -48.06
+   ],
+   [
+    145.06,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_26_Eup3",
+  "expect": {
+   "ground": true,
+   "story": 3,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    145.06,
+    -34.45
+   ],
+   [
+    142.57999999999998,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_27_Eup4",
+  "expect": {
+   "ground": true,
+   "story": 4,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    142.57999999999998,
+    -48.06
+   ],
+   [
+    145.06,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_28_Eup5",
+  "expect": {
+   "ground": true,
+   "story": 5,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    145.06,
+    -34.45
+   ],
+   [
+    142.57999999999998,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_29_Eup6",
+  "expect": {
+   "ground": true,
+   "story": 6,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    142.57999999999998,
+    -48.06
+   ],
+   [
+    145.06,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_30_Eup7",
+  "expect": {
+   "ground": true,
+   "story": 7,
+   "reached": true
+  }
+ },
+ {
+  "pos": [
+   142.57999999999998,
+   26.165,
+   -48.06
+  ],
+  "heading": 0,
+  "ticks": 22,
+  "id": "stacks_31_Edn7",
+  "expect": {
+   "ground": true,
+   "story": 7,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    142.57999999999998,
+    -34.45
+   ],
+   [
+    145.06,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_32_Edn6",
+  "expect": {
+   "ground": true,
+   "story": 6,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    145.06,
+    -48.06
+   ],
+   [
+    142.57999999999998,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_33_Edn5",
+  "expect": {
+   "ground": true,
+   "story": 5,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    142.57999999999998,
+    -34.45
+   ],
+   [
+    145.06,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_34_Edn4",
+  "expect": {
+   "ground": true,
+   "story": 4,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    145.06,
+    -48.06
+   ],
+   [
+    142.57999999999998,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_35_Edn3",
+  "expect": {
+   "ground": true,
+   "story": 3,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    142.57999999999998,
+    -34.45
+   ],
+   [
+    145.06,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_36_Edn2",
+  "expect": {
+   "ground": true,
+   "story": 2,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    145.06,
+    -48.06
+   ],
+   [
+    142.57999999999998,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_37_Edn1",
+  "expect": {
+   "ground": true,
+   "story": 1,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    142.57999999999998,
+    -34.45
+   ],
+   [
+    145.06,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_38_Edn0",
+  "expect": {
+   "ground": true,
+   "story": 0,
+   "reached": true
+  }
+ },
+ {
+  "pos": [
+   90.94000000000001,
+   -8.995,
+   -34.45
+  ],
+  "heading": 180,
+  "ticks": 22,
+  "id": "stacks_39_Wup0",
+  "expect": {
+   "ground": true,
+   "story": 0,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    90.94000000000001,
+    -48.06
+   ],
+   [
+    93.42,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_40_Wup1",
+  "expect": {
+   "ground": true,
+   "story": 1,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    93.42,
+    -34.45
+   ],
+   [
+    90.94000000000001,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_41_Wup2",
+  "expect": {
+   "ground": true,
+   "story": 2,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    90.94000000000001,
+    -48.06
+   ],
+   [
+    93.42,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_42_Wup3",
+  "expect": {
+   "ground": true,
+   "story": 3,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    93.42,
+    -34.45
+   ],
+   [
+    90.94000000000001,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_43_Wup4",
+  "expect": {
+   "ground": true,
+   "story": 4,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    90.94000000000001,
+    -48.06
+   ],
+   [
+    93.42,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_44_Wup5",
+  "expect": {
+   "ground": true,
+   "story": 5,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    93.42,
+    -34.45
+   ],
+   [
+    90.94000000000001,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_45_Wup6",
+  "expect": {
+   "ground": true,
+   "story": 6,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    90.94000000000001,
+    -48.06
+   ],
+   [
+    93.42,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_46_Wup7",
+  "expect": {
+   "ground": true,
+   "story": 7,
+   "reached": true
+  }
+ },
+ {
+  "pos": [
+   90.94000000000001,
+   26.165,
+   -48.06
+  ],
+  "heading": 0,
+  "ticks": 22,
+  "id": "stacks_47_Wdn7",
+  "expect": {
+   "ground": true,
+   "story": 7,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    90.94000000000001,
+    -34.45
+   ],
+   [
+    93.42,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_48_Wdn6",
+  "expect": {
+   "ground": true,
+   "story": 6,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    93.42,
+    -48.06
+   ],
+   [
+    90.94000000000001,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_49_Wdn5",
+  "expect": {
+   "ground": true,
+   "story": 5,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    90.94000000000001,
+    -34.45
+   ],
+   [
+    93.42,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_50_Wdn4",
+  "expect": {
+   "ground": true,
+   "story": 4,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    93.42,
+    -48.06
+   ],
+   [
+    90.94000000000001,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_51_Wdn3",
+  "expect": {
+   "ground": true,
+   "story": 3,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    90.94000000000001,
+    -34.45
+   ],
+   [
+    93.42,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_52_Wdn2",
+  "expect": {
+   "ground": true,
+   "story": 2,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    93.42,
+    -48.06
+   ],
+   [
+    90.94000000000001,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_53_Wdn1",
+  "expect": {
+   "ground": true,
+   "story": 1,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    90.94000000000001,
+    -34.45
+   ],
+   [
+    93.42,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "stacks_54_Wdn0",
+  "expect": {
+   "ground": true,
+   "story": 0,
+   "reached": true
+  }
+ }
+]

@@ -2,18 +2,37 @@
 Facade frames define local horizontal (u), elevation (y), positive outward depth (v).
 """
 from mesh import *
+import openings
 from ground import survey_poly,pts,join,rect,circle
 import random
 class Face:
     def __init__(self,m,x,z,angle,L):
         self.m=m;self.x=x;self.z=z;self.yaw=angle;self.L=L
+        self.gap=None
         self.n=(sin(angle),0,cos(angle));self.r=(cos(angle),0,-sin(angle))
     def at(self,u,y,v):
         return (self.x+self.r[0]*u+self.n[0]*v,y,self.z+self.r[2]*u+self.n[2]*v)
+    def parts(self,x,y,w,h):
+        if not self.gap or y-h/2>=self.gap[2] or abs(x-self.gap[0])>=(w+self.gap[1])/2:
+            yield (x,y,w,h)
+            return
+        u,l,head=self.gap
+        top=y+h/2
+        if top>head+.0001:yield (x,(top+head)*.5,w,top-head)
+        b=y-h/2;t=min(head,top)
+        for a,e in [(x-w*.5,u-l*.5),(u+l*.5,x+w*.5)]:
+            if e-a>.0001 and t-b>.0001:yield ((a+e)*.5,(b+t)*.5,e-a,t-b)
     def box(self,x,y,v,w,h,d,tex=STONE,c=1,**kw):
-        self.m.box(*self.at(x,y,v),w,h,d,tex,c,self.yaw,**kw)
+        for px,py,pw,ph in self.parts(x,y,w,h):
+            self.m.box(*self.at(px,py,v),pw,ph,d,tex,c,self.yaw,**kw)
     def panel(self,x,y,v,w,h,tex=STONE,c=1,**kw):
-        self.m.quad(self.at(x-w/2,y-h/2,v),mul(self.r,w),mul(Y,h),tex,c,**kw)
+        uv=kw.pop('uv',None)
+        for px,py,pw,ph in self.parts(x,y,w,h):
+            patch=uv
+            if uv and (pw!=w or ph!=h):
+                u1,v1=uv[0];u2,v2=uv[2]
+                patch=[(lin(u1,u2,.5+(px-x+s*pw*.5)/w),lin(v1,v2,.5+(py-y+t*ph*.5)/h)) for s,t in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+            self.m.quad(self.at(px-pw/2,py-ph/2,v),mul(self.r,pw),mul(Y,ph),tex,c,uv=patch,**kw)
     def window(self,x,y,v,w,h,step=1.75,high=3.65,c='7396a5',style=0,seed=0):
         u=w/step;t=h/high
         self.panel(x,y,v,w,h,style,c,uv=[(seed,t),(seed+u,t),(seed+u,0),(seed,0)],param=high,kind=GLASS)
@@ -58,7 +77,9 @@ def tower(m,x,z,w,d,h=60,tag='A',entrance=0):
     # Buff stone pilasters split ten floors of continuous glass. Low two-storey base.
     height=13.2 if h>55 else 11.2
     m.hit(x,h/2,z,w,h,d)
+    room=openings.register(m,x,z,w,d,10,h*.1,'main','主楼 '+tag+' 区',entrance)
     for k,f in enumerate(faces(m,x,z,w,d)):
+        entry=openings.open_face(f,k,room)
         L=f.L;count=max(4,round((L-1.2)/3.15)); span=(L-1.2)/count
         f.panel(0,h/2,-.22,L,h,6,.94)
         f.box(0,h-.43,-.02,L+.14,.86,.5,6,1)
@@ -80,8 +101,8 @@ def tower(m,x,z,w,d,h=60,tag='A',entrance=0):
             u=-L/2+L/n*j;pw=(L/n)*.43
             if j in [0,n]:u+=(pw/4)*(1 if j==0 else -1);pw/=2
             f.box(u,height/2,.02,pw,height,.63,6,1.)
-        if k==entrance:
-            door(f,0,0,8,4,'主楼  '+tag+' 区',False)
+        if entry:
+            openings.front(f,room,False)
             f.box(0,5.5,2,12,.34,4.6,6,.87)
             f.box(0,5.35,3,10,.08,.48,NIGHT,'ffe6ba')
             f.label(tag,8.8,7.8,.38,2.65,'525c61')
@@ -100,6 +121,7 @@ def main_complex(m):
     for x,z,w,d,y,h,name in [(-.72,-145,31.52,20,13.2,23,'主楼'),(-172.25,1,24.55,27,11.2,31,'E')]:
         m.box(x,y-.4,z,w,.8,d,6,1.,hit=True)
         m.hit(x,y+h/2,z,w,h,d)
+        room=openings.register(m,x,z,w,d,5,h/5,'upper','主楼中央连廊' if name=='主楼' else '主楼 E 区',0,y)
         for f in faces(m,x,z,w,d):
             f.window(0,y+h/2,0,f.L,h,2.1,h/5,'afcede',1)
             for j in range(6):
@@ -118,10 +140,14 @@ def main_complex(m):
     m.label((0,12.32,-118.41),'北 京 航 空 航 天 大 学',.67,0,'8c7457',True)
 
 def low_wing(m,x,z,w,d,h):
-    m.box(x,h/2,z,w,h,d,6,1.,hit=True,bottom=False)
-    for f in faces(m,x,z,w,d):
+    m.hit(x,h/2,z,w,h,d)
+    room=openings.register(m,x,z,w,d,3,h/3,'main','',1 if x>0 or x<-160 else 2)
+    for k,f in enumerate(faces(m,x,z,w,d)):
+        valid=openings.open_face(f,k,room)
+        f.panel(0,h/2,0.,f.L,h,6,1.)
         n=max(1,round(f.L/9))
         for j in range(n):f.window((j+.5)*f.L/n-f.L/2,h*.47,.05,f.L/n*.48,h*.82,2.05,h*.41,'59767f',1,j)
+        if valid:openings.front(f,room)
     roof(m,x,z,w,d,h,False)
 
 LIB_X=118; LIB_Z=-18
@@ -163,7 +189,7 @@ def library(m):
         f.box(0,31.76,.12,L+.6,1.26,1.55,6,1.)
         f.box(0,5.74,-2.45,L,.55,6.2,6,1.)
         # Backing at slab edges and narrow corner returns.
-        f.box(0,18.6,-1.38,L,25.78,.15,6,.94)
+        # Inward-facing faces are modelled separately to keep the glazing clear.
         if k==1:f.box(0,2.75,-.22,L,5.5,.2,11,.88)
         if k in (1,3):
             for s in [-1,1]: f.box(s*(L/2-2.4),2.8,ground_offset,5.,5.6,1.,6,1.,hit=True)
@@ -180,30 +206,8 @@ def library(m):
             f.box(0,4.29,ground_offset+.36,aperture,.08,.16,LIGHT,'fce6b8')
             f.label('北 航 图 书 馆     /     L I B R A R Y',0,4.85,ground_offset+.22,.37,'48423b')
         else:f.hit(0,2.75,0,L,5.5,.36)
-    # Colonnade soffit and upper ring with an open, naturally lit rotunda.
-    m.sheet(x,z,w,d,.13,9,'efeeeb')
-    inner=rect(x,z,w-1.1,d-1.1)
-    m.flat(inner.difference(circle(x,z,12.55)),31.53,8,1)
-    m.flat(inner.difference(circle(x,z,12.55)),31.41,0,1,reverse=True)
-    # A single floor collider for each wing, so flying above the hall is safe.
-    for xx,zz,ww,dd in [(x-24,z,21,103),(x+24,z,21,103),(x,z-32.5,27,38),(x,z+32.5,27,38)]:
-        m.hit(xx,18.7,zz,ww,26,dd)
-    m.hit(x,31.37,z,27,.38,27)
-    # Double-height, warm wooden balconies, black handrails, luminous slots.
-    for level in range(1,6):
-        y=5.6+(level-1)*5.12;r=15.9 if level==1 else 14.45
-        plate=inner.difference(circle(x,z,r))
-        m.flat(plate,y,6,.98);m.sides(plate,y-.7,y,11,.97)
-        m.flat(plate,y-.69,0,1.,reverse=True)
-        for i in range(64):
-            a,b=i*tau/64,(i+1)*tau/64
-            def pt(u,r,h):return (x+sin(u)*r,h,z+cos(u)*r)
-            m.bar(pt(a,r,y+.87),pt(b,r,y+.87),.082,.085,METAL,'473b32')
-            m.bar(pt(a,r+.22,y-.73),pt(b,r+.22,y-.73),.105,.09,LIGHT,'ffe4ae')
-            if i%2==0:m.pipe(pt(a,r,y),pt(a,r,y+.88),.043,METAL,'805d3c',5)
-            if i%4==0:
-                m.pipe(pt(a,r+3.42,y),pt(a,r+3.42,y+5.14),.31,6,.87,10)
-            m.bar(pt(a,r+4.6,y+2.2),pt(b,r+4.6,y+2.2),.19,4.5,11,.72)
+    import reading
+    reading.fitout(m)
     dome(m,x,z)
     for sign in [-1,1]:
         for j in range(4):
@@ -222,27 +226,23 @@ def library(m):
                         m.box(xx,.49+l*.46,z+u*36-5.13+q*.485,.798,.36-.025*(q%3),.44,SOLID,['a18169','787054','705349','ded0b8','414c58','8e4c40'][(l*3+j+q*q)%6])
                 m.limit=prev
             for j in range(3):
-                desk(m,x+s*(9+j*6),z+u*22)
+                desk(m,x+s*(8+j*5.7),z+u*22)
     for s in [-1,1]:
         for xx in [-13,13]:
             m.pipe((x+xx,.1,z+s*13),(x+xx,5.64,z+s*13),.52,6,1.,16)
             m.hit(x+xx,2.7,z+s*13,.97,5.4,.97)
         m.lights.append([x,4.3,z+s*26,11,1.22,'ffdcad','inside'])
     m.lights.append([x,7.8,z,23,2.7,'ffe7c7','inside'])
-    m.label((x,2.3,z-14.4),'仰 望 星 空',.89,0,'6f5132')
-    for i in range(13):
-        m.box(x,.19+i*.145,z-9.8-i*.370,10.4,.152,.384,11,1.0)
-    m.box(x,1.1,z-15,10.38,1.9,1.5,11,.88,hit=True)
-    m.ramps.append([x,0.12,z-12.1,10.5,4.93,2.,0.])
     # Roof terraces, photovoltaic strips, service screens.
     for s in [-1,1]:
         for j in [0,1]:
             m.box(x+s*26.7,31.9,z+(j*2-1)*26,6,.32,32,METAL,'35455c')
             for a in range(12):
                 m.box(x+s*26.7,32.07,z+(j*2-1)*26-15+a*2.7,6,.038,.07,METAL,'a8aeb2')
-        for i in range(8):m.box(x+s*17,32.7,z-12+i*3,3.2,2.3,2.4,6,.83)
+        for i in range(8):m.box(x+s*30.72,32.7,z-12+i*3,3.2,2.3,2.4,6,.83)
 
 def dome(m,x,z):
+    m.transform((0,-5.45,0))
     m.pipe((x,30.6,z),(x,31.61,z),13.48,METAL,'958269',64,cap=False)
     for j in range(7):
         r=12.62*sqrt(1-(j/7)**2);y=31.52+j*3.9/7
@@ -252,6 +252,8 @@ def dome(m,x,z):
         def q(j):return (x+sin(a)*12.62*cos(j*pi/16),31.52+3.9*sin(j*pi/16),z+cos(a)*12.62*cos(j*pi/16))
         for j in range(8):m.bar(q(j),q(j+1),.10,.14,METAL,'867a65')
     m.ring((x,31.45,z),Y,12.8,.22,LIGHT,'f3e2c6',64,6)
+
+    m.clear_xf()
 
 def desk(m,x,z):
     m.box(x,.92,z,3.85,.10,1.4,11,1.,hit=True)

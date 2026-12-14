@@ -174,6 +174,12 @@ func ambient_ui():
     var flying=player.mode==3
     var aboard=world.screen=="bus"
     var target=target_point()
+    if not world.interiors.room_name.is_empty() and not route.running:
+        var l=world.interiors
+        var extent=width_of(l.room_name,19)+112.
+        wash(mx-extent/2,110,extent,46,Color(NAVY,.76))
+        pen(mx-extent/2+27.,133.,l.area,24,GOLD,NUM)
+        pen(mx-extent/2+78.,133.,l.room_name,19,TEXT,zh)
     fade(0,h-173,w,173,Color(NAVY,.0),Color(NAVY,.39),true)
     fade(0,0,w,101,Color(NAVY,.29),Color(NAVY,.0),true)
     minimap()
@@ -207,7 +213,8 @@ func ambient_ui():
         var swim=player.water
         var info="水深    %.1f m"%swim.depth if swim.depth>.18 else "水面    %.1f m/s"%player.ground_speed
         pen(w-55,h-151,info,23,TEXT,zh,2,-1,true)
-        pen(w-55,h-112,"星光纸飞机     %d / 7"%diary.state.stars.size(),19,GOLD,zh,2,-1,true)
+        if swim.zone==3:pen(w-55,h-112,"游泳馆    /    25 m 泳道",19,GOLD,zh,2,-1,true)
+        else:pen(w-55,h-112,"星光纸飞机     %d / 7"%diary.state.stars.size(),19,GOLD,zh,2,-1,true)
         if swim.rim>.02:pen(mx,h-148,"上浮后向岸边游",23,TEXT,zh,1,-1,true)
         world.tide.draw_signal(self)
     if player.mode or aboard:

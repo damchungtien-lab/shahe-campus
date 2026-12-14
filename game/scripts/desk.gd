@@ -5,7 +5,7 @@ const MENU=[
     ["漫游沙河","enter"],["选择旅程","slots"],["设置","settings"],["操作指南","guide"],["关于作品","credits"],["离开游戏","exit"]]
 const PAUSED=[
     ["继续漫游","continue"],["校园地图","map"],["来信与相册","journal"],["计时挑战","trials"],["保存旅程","save"],["设置","settings"],["操作指南","guide"],["回到标题","return"],["保存并离开","exit"]]
-const MAP_TABS=["地标","朋友","校园生活","校园各区"]
+const MAP_TABS=["地标","朋友","校园生活","校园各区","楼宇入口"]
 const LOG_TABS=["来信","相册","纪念章","足迹"]
 const PINS=[
     ["世纪之钟",2.65,268.8,180],["南湖",-7,146,158],["天空之镜",0,43,180],["主楼连廊",0,-109,0],
@@ -14,7 +14,7 @@ const PINS=[
 const FRIENDS=["post","shelf","lake","hangar","runner","concert","brew"]
 const LIVING=[
     ["树影咖啡",181.5,110.2,90],["综合体育馆",272,312,0],["东篮球场",278,142,0],["西区蓝道",-243,205,-54],
-    ["实验区站",-156,79,175],["图书馆站",94,64,174],["体育馆站",229,264,-90],["东门站",399,30,0],["学生公寓站",209,-121,90]]
+    ["实验区站",-156,79,175],["图书馆站",94,64,174],["体育馆站",229,264,-90],["东门站",399,30,0],["学生公寓站",209,-121,90],["游泳馆",241.8,375.,90],["东区食堂",435.,-129.,90],["西区食堂",-262.,-291.,0]]
 const DISTRICT=["east","west","north","teaching1","teaching3","lab1","resort","conference","westhall","eastfood"]
 var previous_tab:=0
 var map_index:=0
@@ -45,6 +45,18 @@ func init(root):
         if point.distance_to(p.where)>4.:point=p.where+p.travel*2.11
         map_filters[1].append([p.full_name+"   ·   "+p.interest,point,diary.face(point,p.where)])
     for id in DISTRICT:map_filters[3].append([diary.nav.title(id),diary.nav.pos(id),PI])
+    var doors=[]
+    for entry in world.wings.houses:
+        var pos=entry.door
+        var yaw=entry.entry[2]+PI
+        if entry.has("foyer"):
+            yaw=PI
+            pos.z+=.83
+        else:
+            pos.x+=sin(entry.entry[2])*3.34
+            pos.z+=cos(entry.entry[2])*3.34
+        doors.append([entry.name,pos,yaw,int(entry.id)])
+    map_filters.append(doors)
     map_list=map_filters[0]
 func reset_messages():
     messages.clear()
@@ -172,13 +184,14 @@ func page_count()->int:
         "title":return MENU.size()
         "pause":return PAUSED.size()
         "slots","trials":return 3
+        "lift":return world.interiors.lift_now[2].size()
         "settings":return world.prefs.ROWS[tab].size()
         "map":return map_list.size()
         "talk":return world.moments.choices.size()
         "journal":return [diary.LETTERS.size(),maxi(1,diary.state.photos.size()),diary.EMBLEMS.size(),1][tab]
     return 1
 func cycle_tab(delta:int,exact:=-1):
-    var maximum=4 if world.screen in ["journal","map","guide"] else 3
+    var maximum=MAP_TABS.size() if world.screen=="map" else (4 if world.screen in ["journal","guide"] else 3)
     tab=posmod(tab+delta,maximum) if exact<0 else exact
     selection=0
     show_detail=false
@@ -246,6 +259,8 @@ func key_pressed(k):
             KEY_RIGHT:cycle_tab(1)
             KEY_UP:advance(-1)
             KEY_DOWN:advance(1)
+            KEY_PAGEUP:advance(-10)
+            KEY_PAGEDOWN:advance(10)
             KEY_ENTER,KEY_KP_ENTER:map_go()
         return
     if page=="journal":
@@ -293,6 +308,7 @@ func activate():
             world.enter(true)
         "settings":adjust(1)
         "talk":world.moments.pick(selection)
+        "lift":world.interiors.choose(selection)
         "map":map_go()
         "trials":world.start_trial(selection)
         "journal":
@@ -362,6 +378,8 @@ func pointer(e):
             if world.screen=="map":
                 if e.double_click:map_go()
                 elif map_zoom>1.:centre_map()
+        "map_previous":advance(-10)
+        "map_next":advance(10)
         "point":
             selection=i
             if e.double_click:map_go()

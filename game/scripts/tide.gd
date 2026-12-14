@@ -127,6 +127,7 @@ func stroke(_p:Vector3,depth:float,speed:float):
 func sample_swimmer(dt:float,p:Vector3,depth:float):
     near=999.
     close_id=-1
+    if world.player.water.zone==3:return
     var data=world.journey.state
     var body=p+Vector3.UP*1.32
     for i in STARS.size():
@@ -147,6 +148,16 @@ func sample_swimmer(dt:float,p:Vector3,depth:float):
             break
 
 func draw_signal(ui):
+    if world.player.water.zone==3:
+        var swimmer=world.player.water
+        var text="H    50 m 往返计时"
+        if swimmer.lap>0:
+            text="%.2f s   ·   %s    H 取消"%[swimmer.seconds,"折返" if swimmer.lap==2 else "出发"]
+            if swimmer.sprint_armed:text="按住 W 出发   ·   Shift 加速"
+        elif world.journey.state.pool_best>0.:
+            text+="    最快  %.2f s"%world.journey.state.pool_best
+        ui.pen(ui.w-56.,ui.h-216.,text,20,ui.TEXT,ui.zh,2,-1,true)
+        return
     if world.player.water.zone==2:
         ui.pen(ui.w-56.,ui.h-234.,"H    轻拍水面" if shoal.left<=.0 else "放慢动作   ·   等鱼群靠近",18,ui.TEXT,ui.zh,2,-1,true)
     if close_id<0 or world.player.water.depth<.25:return
@@ -186,20 +197,23 @@ func _process(dt:float):
     var pos:Vector3=cam.global_position
     hero=world.player
     var swimming=hero!=null and hero.water.active
-    var under=pos.y<(.066 if pos.z>72. else .085)
+    var beneath=pos.y<.096 and world.interiors.in_stacks(pos)
+    var under=pos.y<(.066 if pos.z>72. else .085) and not beneath
     submerge(under)
+    sky.materials[0].set_shader_parameter("diving",wet or beneath)
     if not world.frozen:
         time+=dt
         hit_age+=dt
     var dark=sky.darkness
     if wet:
-        var lake=pos.z>72.
+        var pool=pos.x>250. && pos.z>350.
+        var lake=pos.z>72. and not pool
         filter_mat.set_shader_parameter("tick",time)
         filter_mat.set_shader_parameter("depth",-pos.y)
         filter_mat.set_shader_parameter("lake",1. if lake else 0.)
         filter_mat.set_shader_parameter("night",dark)
         filter_mat.set_shader_parameter("motion",1. if world.preview or world.archive.preference.motion else .0)
-        env.fog_density=.076 if lake else .044
+        env.fog_density=.029 if pool else (.076 if lake else .044)
         env.fog_light_color=Color("33666a" if lake else "376179").lerp(Color("122b4c"),dark)
         env.fog_light_energy=lerpf(.74,.56,dark)
         env.tonemap_exposure=lerpf(.96,1.19,dark)
