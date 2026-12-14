@@ -84,18 +84,20 @@ func photograph(scene:Dictionary):
     if world.screen=="talk":world.moments.end_talk()
     actor.filming=not scene.get("standard",false)
     actor.active=true
-    actor.teleport(present(scene),deg_to_rad(scene.get("heading",180.)))
+    var continuing=scene.get("carry",false)
+    if not continuing:actor.teleport(present(scene),deg_to_rad(scene.get("heading",180.)))
     actor.zoom=1.
     actor.photo=false
     actor.fps_cam=false
     actor.visible=scene.get("hero",false)
     actor.active=actor.visible
-    world.life.patrol.reset()
-    world.life.stars=0
-    world.life.hold=.0
-    world.life.timer=.0
-    world.life.recovery=""
-    world.life.hp=100.
+    if not continuing:
+        world.life.patrol.reset()
+        world.life.stars=0
+        world.life.hold=.0
+        world.life.timer=.0
+        world.life.recovery=""
+        world.life.hp=100.
     world.climate.inspect(scene)
     if scene.get("show",false):world.climate.extra_show=52.
     else:world.climate.extra_show=.0
@@ -110,8 +112,9 @@ func photograph(scene:Dictionary):
         for v in world.rides:
             if v.serial==int(scene.travel):rig=v
     if scene.has("pet"):rig=world.fauna.pets[int(scene.pet)].actor
+    if scene.has("duck"):rig=world.fauna.ducks[int(scene.duck)].actor
     if not rig and scene.has("orbit"):rig=actor
-    if actor.visible and scene.get("start","")!="":
+    if not continuing and actor.visible and scene.get("start","")!="":
         pilot.key(scene.start,true)
         pilot.key(scene.start,false)
     lens.dof_blur_far_enabled=scene.get("blur",.0)>0.
@@ -156,6 +159,9 @@ func photograph(scene:Dictionary):
             var pos=actor.global_position
             var eye=world.camera.global_position
             measures.append([f,eye.x,eye.y,eye.z,pos.x,pos.y,pos.z,actor.mode,actor.figure.expression,actor.ground_speed,world.life.stars,actor.street.phase])
+    if scene.has("expect_mode") and actor.mode!=int(scene.expect_mode):
+        errors+=1
+        push_error("Take "+key+" missed desired action")
     var ms=Time.get_ticks_msec()-begin_ms
     var meta={"name":key,"count":total,"render_ms":ms,"written":frames_written,"data":measures}
     report.append(meta)

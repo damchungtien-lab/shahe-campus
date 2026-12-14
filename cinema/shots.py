@@ -36,8 +36,8 @@ shot("newday",4,8.18,[
     [2.52,.48,337.54,2.02,2.64,286.,34.2,-.9],
     [3.12,1.12,326.77,4.82,3.63,270.,36.2,-.23]],3,cloud=.049,mist=.025,wet=.89)
 shot("wheels",4,16.51,[
-    [-83.,4.08,.73,.963,.3,.31,38,.54],
-    [-125.,5.15,1.32,1.14,1.25,.26,39.7,-1.5]],
+    [-83.,4.87,.821,1.01,.3,.31,39.45,.54],
+    [-125.,5.92,1.32,1.09,1.22,.26,40.1,-1.5]],
     3,[-10.,.195,269.],start="4",init={"keys":["W"]},blur=.042,transition=19.,front=4.8,cloud=.081,mist=.069,preroll=16)
 shot("shower",3,14.68,[
     [14.46,1.12,266.63,13.34,1.19,261.05,37,-.64],
@@ -87,8 +87,8 @@ shot("under",4,15.3,[
     [4.51,-2.68,125.5,.2,-1.19,119.41,48.55,3.7],
     [1.21,-2.197,119.91,-2.7,-.087,114.14,54.6,-5.55]],0)
 shot("ducks",3,16.44,[
-    [1.96,.416,141.61,3.48,.267,137.79,31.76,-.63],
-    [3.21,.33,141.13,3.79,.28,137.47,31.02,.75]],0,blur=.052,behind=1.1,front=4.6)
+    [-17.,2.45,.375,.183,.0,.064,24.8,-.63],
+    [11.,2.31,.247,.146,.0,.12,25.13,.32]],0,[2.65,.15,268.8],duck=0,hero=False,relative=False,blur=.065,behind=.63,front=2.5)
 
 
 def job(ids,destination,fps=30,quality=3,overrides=None):
@@ -100,6 +100,8 @@ def job(ids,destination,fps=30,quality=3,overrides=None):
         spec['frames']=round(seconds*fps)
         spec['events']=[dict(d,f=round(d['at']*fps)) for d in spec.get('events',[])]
         spec['preroll']=max(1,round(spec.get("preroll",16)*fps/30))
+        if name in ("hand","go","rush","nightcar","storm","bank","slip","sunrun","wheels"):
+            spec["expect_mode"]=1 if name=="wheels" else (3 if name in ("bank","slip","sunrun") else 2)
         result.append(spec)
     return dict(destination=destination,clips=result,fps=fps,dof=True,quality=quality)
 
@@ -110,23 +112,23 @@ shot("amber",3,17.27,[
     [20.95,.74,275.84,24.,.801,271.05,29.72,.88]],
     3,blur=.066,front=3.4,transition=12.,cloud=.076,wet=1.,mist=.042)
 shot("rush",3,17.11,[
-    [33.,6.72,.88,.85,.68,.13,29.7,1.76],
-    [59.,6.86,.61,.779,.84,.43,30.92,2.7]],
-    3,[-134,.187,69.63,92.8],start="2",init={"keys":["W","Shift"]},preroll=51,blur=.046,transition=21.,cloud=.081,mist=.062,wet=.99)
+    [-33.,6.72,.88,.85,.68,-.13,29.7,-1.76],
+    [-54.,6.86,.61,.779,.84,-.43,30.92,-2.7]],
+    3,[-134,.187,69.63,92.8],carry=True,init={"keys":["W","Shift"]},preroll=2,blur=.046,transition=21.,cloud=.081,mist=.062,wet=.99)
 shot("brakes",3,16.94,[
     [69.,4.65,.391,.59,.673,-.18,27.7,.73],
     [106.,5.21,.396,.49,.12,.4,33.,-2.6]],
     3,[-141,.187,69.92,92.8],start="2",init={"keys":["W","Shift"]},events=[{"at":.63,"keys":["D","W","Space"]}],preroll=54,cloud=.078,mist=.034,blur=.038,behind=1.94)
 shot("hand",7,15.81,[
     [109.,5.56,1.418,1.09,.07,.22,37.2,2.81],
-    [100.,4.42,1.284,1.048,.0,.28,31.74,1.46],
+    [100.,5.03,1.261,1.119,.0,.28,36.47,1.46],
     [117.,5.24,1.668,1.04,-.02,.13,35.1,-.93]],
     0,[2.65,.151,268.8],street={"driver":0,"offset":[1.89,0.,1.76]},car=0,preroll=3,
     events=[{"at":0,"key":"F"}],blur=.051,behind=1.82,transition=10.,front=4.45)
 shot("go",4,16.45,[
     [-154.,6.29,1.28,.83,.8,.72,43.7,2.48],
     [-179.,6.54,.94,1.18,2.1,.35,45.,-2.28]],0,[-160,.196,70.84,92.8],
-    start="2",init={"keys":["W","Shift"]},preroll=54,blur=.027,transition=24.,behind=8.)
+    carry=True,init={"keys":["W","Shift"]},preroll=9,blur=.027,transition=24.,behind=8.)
 shot("pursuit",4,16.47,[
     [30.,6.3,1.52,1.14,.16,.4,40.6,.87],
     [17.,5.79,1.88,1.19,.24,.27,38.,1.42],
@@ -202,6 +204,7 @@ shot("nightwalk",8,18.83,[
     3,[5.5,.22,276.5,179.14],init={"keys":["W"]},preroll=48,cloud=.071,mist=.073,blur=.02,transition=24.,behind=6.2)
 
 
+PICKUPS="wheels ducks hand go rush".split()
 A="ink letter threshold horizon newday wheels shower brew cat read stair oculus skyroom glare track ring dash depth ducks".split()
 B="hand go rush pursuit storm nightcar exhibit bank slip flyby sunrun piano snow seasons evening nightwalk".split()
 CUT=A+B
@@ -215,7 +218,7 @@ def timeline():
     assert b==144
 
 def schedule():
-    for label,part in [('negativeA',A),('negativeB',B)]:
+    for label,part in [('negativeA',A),('negativeB',B),('angles',PICKUPS)]:
         yield label,job(part,label,RATE,3)
 if __name__=="__main__":
     (ROOT/'.cache').mkdir(exist_ok=True)
