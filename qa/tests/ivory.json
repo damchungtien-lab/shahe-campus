@@ -37,7 +37,8 @@
    "midi": 61,
    "accidentals": 1,
    "screen": "piano"
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "click": [
@@ -50,7 +51,8 @@
    "midi": 63,
    "accidentals": 2,
    "screen": "piano"
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "click": [
@@ -63,7 +65,8 @@
    "midi": 66,
    "accidentals": 3,
    "screen": "piano"
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "click": [
@@ -76,7 +79,8 @@
    "midi": 68,
    "accidentals": 4,
    "screen": "piano"
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "click": [
@@ -89,7 +93,8 @@
    "midi": 70,
    "accidentals": 5,
    "screen": "piano"
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "click": [
@@ -102,7 +107,8 @@
    "midi": 73,
    "accidentals": 6,
    "screen": "piano"
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "click": [
@@ -115,7 +121,8 @@
   "expect": {
    "held": 1,
    "midi": 60
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "mouse": [
@@ -129,7 +136,8 @@
   "expect": {
    "held": 1,
    "midi": 62
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "mouse": [
@@ -143,7 +151,8 @@
   "expect": {
    "held": 1,
    "midi": 64
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "mouse": [
@@ -157,7 +166,8 @@
   "expect": {
    "held": 1,
    "midi": 65
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "mouse": [
@@ -171,7 +181,8 @@
   "expect": {
    "held": 1,
    "midi": 67
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "mouse": [
@@ -185,7 +196,8 @@
   "expect": {
    "held": 1,
    "midi": 69
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "mouse": [
@@ -199,7 +211,8 @@
   "expect": {
    "held": 1,
    "midi": 71
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "mouse": [
@@ -213,7 +226,8 @@
   "expect": {
    "held": 1,
    "midi": 72
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "mouse": [
@@ -227,7 +241,8 @@
   "expect": {
    "held": 1,
    "midi": 74
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "click": [
@@ -240,7 +255,8 @@
   "expect": {
    "held": 0,
    "range": 15
-  }
+  },
+  "canvas_width": 1600
  },
  {
   "key": "Escape",

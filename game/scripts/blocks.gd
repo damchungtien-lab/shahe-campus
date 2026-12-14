@@ -86,6 +86,21 @@ static func colliders(root:Node3D, metadata:Dictionary):
         var offset=xf.y*depth*.5 if ramp.size()>7 else Vector3.UP*.12
         solid.shape_owner_set_transform(key,Transform3D(xf,position3(ramp)+Vector3.UP*(ramp[5]*.5)-offset))
         solid.shape_owner_add_shape(key,shape)
+    # Preserve the curved top profile and solid sides of the festival decks.
+    # The longitudinal knots come from the same measurements as the artwork.
+    for ramp in metadata.get("jumps",[]):
+        var knots=ramp[10]
+        for i in range(1,knots.size()):
+            var cloud=PackedVector3Array()
+            for s in [-.5,.5]:
+                for sample in [knots[i-1],knots[i]]:
+                    cloud.append(Vector3(ramp[4]*s,sample[1],sample[0]))
+                    cloud.append(Vector3(ramp[4]*s,-.28,sample[0]))
+            var shape=ConvexPolygonShape3D.new()
+            shape.points=cloud
+            var key=solid.create_shape_owner(solid)
+            solid.shape_owner_set_transform(key,Transform3D(Basis(Vector3.UP,ramp[3]),position3(ramp)))
+            solid.shape_owner_add_shape(key,shape)
     return solid
 
 static func signs(root:Node3D, metadata:Dictionary, font:Font):

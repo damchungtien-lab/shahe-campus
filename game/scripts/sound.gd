@@ -122,6 +122,10 @@ func foot(fast:bool,impact:=.0):
     footsteps=shoes.total
 
 func touchdown(impact:float):
+    if world.player.mode in [1,2]:
+        if impact>2.11:
+            emit("bump",clampf(impact*.015,.042,.214),1.23 if world.player.mode==1 else .78)
+        return
     if impact>1.97:foot(false,impact)
 
 func ring():
@@ -230,6 +234,12 @@ func _process(dt):
             sample_frames+=frames
             for i in range(b.size()):measured=maxf(measured,maxf(absf(b[i].x),absf(b[i].y)))
 
+
+func resume_for_shutdown():
+    set_process(false)
+    for p in loops.values()+oneshots+spatial+engines:
+        p.volume_db=-80.
+        p.stream_paused=false
 
 func shutdown():
     set_process(false)

@@ -112,21 +112,53 @@ def wing(m,x,z,w,d,n,style='academy',label='',entrance=0,base=0.,blank=(),skip=(
     return h+base
 
 def bridge(m,x,z,w,d,n=3,fh=4.28,base=4.28,open_rail=False):
+    # The survey footprints meet at overlaps. Clip each deck, rail and post
+    # at the outer skin so a bridge never cuts through a furnished room.
+    b=rect(x,z,w,d)
+    wings=[rect(*v['box']) for v in getattr(m,'plans',[]) if v['base']<base+.08 and rect(*v['box']).intersects(b.buffer(.31))]
+    room=join(wings)
+    free=b.difference(room)
+    panels=[]
+    for area in poly_iter(free):
+        if area.is_empty:continue
+        xs=sorted(set(p[0] for p in area.exterior.coords))
+        for x0,x1 in zip(xs,xs[1:]):
+            if x1-x0<.023:continue
+            for piece in poly_iter(area.intersection(box(x0,z-d,x1,z+d))):
+                a,c,e,g=piece.bounds
+                if g-c>.024 and piece.area>=(g-c)*(e-a)-.001:panels.append(((a+e)*.5,(c+g)*.5,e-a,g-c))
+    rails=[]
+    for f in faces(m,x,z,w,d):
+        if f.L+.2<max(w,d):continue
+        edge=LineString([xz(f.at(u,0.,-.192)) for u in [-f.L*.5,f.L*.5]])
+        for part in shp.get_parts(edge.difference(room.buffer(.042))):
+            if part.length<.14:continue
+            p=part.interpolate(.5,normalized=True)
+            rails.append(Face(m,p.x+f.n[0]*.192,p.y+f.n[2]*.192,f.yaw,part.length))
     for j in range(n):
         y=base+j*fh
-        m.box(x,y,z,w,.39,d,6,.95,hit=True)
-        for f in faces(m,x,z,w,d):
-            if f.L+.2<max(w,d):continue
+        for px,pz,ww,dd in panels:
+            m.box(px,y,pz,ww,.39,dd,6,.95,hit=True)
+            m.sheet(px,pz,ww,dd,y+.196,9,'c7c1b0')
+        for f in rails:
             f.box(0,y+1.13,-.17,f.L,.084,.11,METAL,'69706e')
             f.box(0,y+.45,-.18,f.L,.47,.16,6,.86)
             for u in seq(-f.L*.5,f.L*.5,2.55):f.box(u,y+.74,-.18,.075,.83,.085,METAL,'4d5255')
-            if not open_rail:f.window(0,y+fh*.52,-.25,f.L,fh*.87,1.65,fh*.87,'677f89',1,j*5)
-    m.box(x,base+fh*n,z,w+.34,.32,d+.34,6,.95)
+            if not open_rail:
+                f.window(0,y+fh*.52,-.25,f.L,fh*.87,1.65,fh*.87,'677f89',1,j*5)
+                f.hit(0,y+fh*.5,-.207,f.L,fh-.258,.147)
+            else:f.hit(0,y+.667,-.17,f.L,.993,.128)
+    for px,pz,ww,dd in panels:m.box(px,base+fh*n,pz,ww,.32,dd,6,.95,hit=True)
     for s in [-1,1]:
         if w>d:
-            for u in seq(x-w/2+1,x+w/2-1,8.5):m.box(u,(base+n*fh)/2,z+s*(d/2-.47),.42,base+n*fh,.49,6,1.,hit=True)
+            for u in seq(x-w/2+1,x+w/2-1,8.5):
+                if not room.intersects(rect(u,z+s*(d/2-.47),.42,.49)):
+                    m.box(u,(base+n*fh)/2,z+s*(d/2-.47),.42,base+n*fh,.49,6,1.,hit=True)
         else:
-            for v in seq(z-d/2+1,z+d/2-1,8.5):m.box(x+s*(w/2-.47),(base+n*fh)/2,v,.49,base+n*fh,.42,6,1.,hit=True)
+            for v in seq(z-d/2+1,z+d/2-1,8.5):
+                if not room.intersects(rect(x+s*(w/2-.47),v,.49,.42)):
+                    m.box(x+s*(w/2-.47),(base+n*fh)/2,v,.49,base+n*fh,.42,6,1.,hit=True)
+
 def teaching(m):
     # Main teaching rows, five connected blocks east of the bell.
     for i,x,z,w,d,n,key,side in [

@@ -50,8 +50,14 @@ def transport(m,x,z,angle,sc=1.,small=False,accent='245181',body='dedfdb',legend
         profile=[(-14,4.51,.081,.38),(-12.8,4.52,.46,.61),(-8.,4.16,.91,.91),(-4.9,3.83,1.51,1.48),(-1,3.63,1.82,1.72),(4.8,3.64,1.86,1.86),(7.7,3.69,1.83,1.8),(8.9,3.58,1.72,1.62),(10.28,3.17,1.61,1.27),(11.46,3.04,1.27,.85),(12.38,3.1,.77,.61),(12.86,3.12,.18,.2)]
     cross_sections=[oval((0,y),w,h,z,28,.75 if small else 1.) for z,y,w,h in profile]
     loft(m,cross_sections,PAINT,body,cap=True)
-    m.hit(0,3.55,2.36,3.52,3.52,19.1)
-    m.hit(0,4.28,-10.7,1.38,1.56,7.6)
+    # Follow the taper and raised tail. A full-length bounding box used
+    # to stop walkers in the open air below the aft fuselage.
+    for (z0,y0,w0,h0),(z1,y1,w1,h1) in zip(profile,profile[1:]):
+        w=(w0+w1)*.5
+        h=(h0+h1)*.5
+        y=(y0+y1)*.5
+        for portion,rise in [(.96,.65),(.59,.95)]:
+            m.hit(.0,y,(z0+z1)*.5,w*2*portion,h*2*rise,z1-z0)
     for s in [-1,1]:
         wing=[(0,4.77,1.07,2.47),(6.21,4.87,1.21,2.38),(11.36,4.96,1.06,1.73),(17.45,5.08,.39,.98),(18.33,5.12,.29,.83),(18.75,5.11,.29,.42)]
         airfoil(m,wing,s,[body,body,body,accent,accent])

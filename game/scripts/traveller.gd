@@ -8,6 +8,8 @@ const CAR:=2
 const PLANE:=3
 const HOME=Vector3(2.65,.145,268.8)
 var world
+var road=preload("res://scripts/road_motion.gd").new()
+var parkour=preload("res://scripts/traversal.gd").new()
 var steps=preload("res://scripts/stair_motion.gd").new()
 var water=preload("res://scripts/swimmer.gd").new()
 var cam:Camera3D
@@ -70,6 +72,8 @@ signal collided
 
 func initialise(root,camera:Camera3D):
     world=root
+    road.setup(root,self)
+    parkour.setup(root,self)
     water.initialize(self,root)
     street.initialize(self,root)
     steps.prepare(world.metadata.get('step_ramps',[]))
@@ -98,12 +102,23 @@ func initialise(root,camera:Camera3D):
     teleport(HOME,PI)
 
 func _shape():
+    collider.rotation=Vector3.ZERO
     collision_mask=5 if mode==WALK else 5|8
     if mode==CAR:
-        var box=BoxShape3D.new()
-        box.size=vehicle.size3() if vehicle else Vector3(1.88,1.4,4.28)
-        collider.shape=box
-        collider.position=Vector3(0,box.size.y*.5+.002,0)
+        # A bevel between the wheels and bumpers gives the vehicle a real
+        # approach angle. The front of a flat box catches at the first seam.
+        var size=vehicle.size3() if vehicle else Vector3(1.88,1.4,4.28)
+        var hull=ConvexPolygonShape3D.new()
+        var points=PackedVector3Array()
+        var axle=1.66 if vehicle and vehicle.is_bus else 1.33
+        for s in [-1.,1.]:
+            for k in [-1.,1.]:
+                points.append(Vector3(s*size.x*.476,.004,axle*k))
+                points.append(Vector3(s*size.x*.5,.412,size.z*.5*k))
+                points.append(Vector3(s*size.x*.5,size.y,size.z*.5*k))
+        hull.points=points
+        collider.shape=hull
+        collider.position=Vector3.ZERO
     elif mode==PLANE:
         var sphere=SphereShape3D.new()
         sphere.radius=.65
@@ -137,6 +152,8 @@ func teleport(pos:Vector3,angle:float):
         world.life.kick=Vector3.ZERO
     park_time=.0
     water.reset()
+    parkour.cancel()
+    road.reset()
     steps.reset()
     world.wings.ensure(pos,true)
     water.refuge=pos
@@ -171,6 +188,7 @@ func teleport(pos:Vector3,angle:float):
 
 func park_here():
     if not vehicle or mode==PLANE:return
+    road.reset()
     vehicle.reparent(world.traffic,true)
     vehicle.rotation=Vector3(0.,heading,0.)
     if global_position.y<.18:vehicle.position.y=world.nav.floor_height(global_position)+.005
@@ -260,6 +278,9 @@ func ride(kind:int,model:String="",quiet:=false)->bool:
 
 func dismount()->bool:
     if mode==WALK:return true
+    if road.air:
+        notice.emit("落地后再下车")
+        return false
     var prior=mode
     var out=global_position
     park_time=.0
@@ -304,6 +325,7 @@ func dismount()->bool:
     return true
 
 func seat_pose():
+    road.reset()
     cast_shadow.visible=false
     figure.visible=mode!=PLANE
     figure.backpack.visible=mode!=CAR
@@ -362,6 +384,7 @@ func under_roof()->bool:
 func sit(where:Vector3,angle:float):
     if crouching and not change_height(false):return
     dancing=false
+    figure.backpack.visible=false
     seat_return=global_position
     in_seat=true
     velocity=Vector3.ZERO
@@ -377,6 +400,7 @@ func sit(where:Vector3,angle:float):
 func stand():
     if not in_seat:return
     in_seat=false
+    figure.backpack.visible=true
     global_position=seat_return
     cast_shadow.visible=true
     reset_physics_interpolation()
@@ -416,6 +440,14 @@ func _physics_process(dt):
         street.update(dt)
         return
     var start=global_position
+    parkour.cooldown=maxf(.0,parkour.cooldown-dt)
+    if parkour.active:
+        parkour.advance(dt)
+        var moved_now=global_position.distance_to(start)
+        if moved_now>.0001:
+            distance_moved+=moved_now
+            moved.emit(WALK,moved_now)
+        return
     var turn=Input.get_axis("left","right")
     var throttle=Input.get_axis("back","forward")
     var boost=Input.is_action_pressed("sprint")
@@ -446,6 +478,10 @@ func _physics_process(dt):
     else:
         if mode==WALK:
             var intent=right(view_yaw)*direction.x+forward(view_yaw)*direction.y
+            if jump_pending or parkour.window_requested:
+                if parkour.attempt(intent.normalized() if intent.length()>.1 else forward(view_yaw),parkour.window_requested):
+                    parkour.advance(dt)
+                    return
             var desired=intent*(6.7 if boost else 2.09)
             if maxf(world.moments.had_coffee,world.moments.meal_time)>0. and boost and not world.course.running:desired*=1.16
             if Input.is_action_pressed("stroll"):desired=intent*1.26
@@ -458,7 +494,9 @@ func _physics_process(dt):
                 if not crouching:desired*=steps.limit_speed(intent,boost)
             else:steps.reset()
             var hvel=Vector3(velocity.x,0,velocity.z)
-            hvel=hvel.move_toward(desired,dt*(24. if is_on_floor() else 7.5))
+            if is_on_floor():hvel=hvel.move_toward(desired,dt*24.)
+            elif intent.length_squared()>.01:hvel=hvel.move_toward(desired,dt*3.65)
+            else:hvel*=exp(-.143*dt)
             velocity.x=hvel.x
             velocity.z=hvel.z
             ground_speed=hvel.length()
@@ -484,7 +522,8 @@ func _physics_process(dt):
                 top*=efficiency
                 accel*=efficiency
             vehicle.signal_brake(handbrake or (throttle<-.1 and ground_speed>.32))
-            if handbrake:ground_speed=move_toward(ground_speed,0.,dt*17.)
+            if road.air:pass
+            elif handbrake:ground_speed=move_toward(ground_speed,0.,dt*17.)
             elif absf(throttle)>.02:
                 var target=throttle*(top if throttle>0. else (2.5 if bicycle else 4.2))
                 ground_speed=move_toward(ground_speed,target,dt*(accel if throttle*ground_speed>=0 else 10.8))
@@ -493,13 +532,11 @@ func _physics_process(dt):
             steering=lerpf(steering,-turn*max_angle,1.-exp(-dt*(9. if bicycle else 6.)))
             var delta_angle=ground_speed*tan(steering)/(1.18 if bicycle else (3.34 if vehicle.is_bus else 2.77))*dt
             var new_heading=heading+clampf(delta_angle,-dt*2.46,dt*2.46)
-            if bicycle or _can_fit(global_position,true,new_heading):heading=new_heading
+            if not road.air and (bicycle or _can_fit(global_position,true,new_heading) or road.run_up):heading=new_heading
             if since_look>.88 and not no_auto:
                 view_yaw=lerp_angle(view_yaw,heading,1.-exp(-dt*3.9))
                 view_pitch=lerpf(view_pitch,-.157,1.-exp(-dt*.89))
-            var f=forward(heading)
-            velocity.x=f.x*ground_speed
-            velocity.z=f.z*ground_speed
+            road.velocity_step(dt,throttle,turn,handbrake)
             if bicycle:
                 bank=lerpf(bank,clampf(steering*ground_speed*.139,-.39,.39),1.-exp(-dt*6.))
                 mount.rotation.z=-bank
@@ -507,8 +544,9 @@ func _physics_process(dt):
         rotation.y=heading
         var jump=jump_pending and is_on_floor() and mode==WALK
         if jump and crouching:jump=change_height(false)
-        if jump:velocity.y=5.5
-        elif not is_on_floor():velocity.y-=dt*18.7
+        if mode!=WALK:pass
+        elif jump:velocity.y=4.91 if boost else 4.32
+        elif not is_on_floor():velocity.y=maxf(-49.,velocity.y-dt*9.81)
         else:velocity.y=-.19
         jump_pending=false
         var was_floor=is_on_floor()
@@ -526,7 +564,9 @@ func _physics_process(dt):
             var lift=world.nav.floor_height(global_position)-global_position.y+.006
             mount.position.y=lerpf(mount.position.y,lift,1.-exp(-dt*28.))
         else:mount.position.y=lerpf(mount.position.y,.0,1.-exp(-dt*18.))
+        if mode!=WALK:road.after(dt,impact)
         if not was_floor and is_on_floor():
+            if mode==WALK:parkour.landed(impact)
             landed.emit(impact)
             world.life.fall(impact)
         if is_on_wall() and mode!=WALK:
@@ -544,6 +584,7 @@ func _physics_process(dt):
             if gesture_time>0 and is_on_floor() and not crouching:anim=gesture
             figure.carrying="latte" if world.moments.had_coffee>74. and speed<3. else ""
             figure.animate(dt,speed,anim)
+            parkour.air_pose(dt)
             if is_on_floor() and anim=="walk" and not steps.ramp.is_empty():
                 steps.sample(global_position)
                 steps.adjust(figure,dt,speed,boost)
@@ -558,6 +599,16 @@ func _physics_process(dt):
         distance_moved+=travel
         moved.emit(mode,travel)
     if global_position.y< -12.:teleport(HOME,PI)
+    elif maxf(absf(global_position.x),absf(global_position.z))>1830.:
+        var near=HOME
+        var dist=INF
+        for row in world.metadata.gates:
+            var at=Vector3(row[0],.19,row[1])+forward(row[2])*9.
+            if global_position.distance_squared_to(at)<dist:
+                near=at
+                dist=global_position.distance_squared_to(at)
+        teleport(near,atan2(-near.x,-near.z))
+        notice.emit("远景路段尽头   ·   已回到最近的校门")
 
 func _fly(dt:float,turn:float,thrust:float,boost:bool,brake:bool):
     # W pitches down, S raises the nose. E/Q are direct lift assists.
@@ -611,7 +662,7 @@ func update_camera(dt:float,snap:=false):
     if mode==CAR and vehicle.is_bus:pivot_y=2.36
     if in_seat:pivot_y=1.02
     if water.active:pivot_y=lerpf(1.70,1.32,water.submerged)
-    pose_height=lerpf(pose_height,.77 if crouching else .0,1.-exp(-dt*11.))
+    pose_height=lerpf(pose_height,(.508 if parkour.approach_time<=.0 else .0) if parkour.active else (.77 if crouching else .0),1.-exp(-dt*11.))
     pivot_y-=pose_height
     var basepos=global_position if snap else get_global_transform_interpolated().origin
     var pivot=basepos+Vector3.UP*pivot_y

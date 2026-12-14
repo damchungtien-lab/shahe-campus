@@ -56,6 +56,7 @@ class Resident:
     var offset:=0.
     var sign:=1.
     var skew:=0.
+    var avoid_time:=.0
     var pause:=0.
     var greeting:=0.
     var distraction:=0.
@@ -269,6 +270,8 @@ func sleep_resident(p):
     p.shadow=null
     p.bike=null
     live.erase(p)
+    p.avoid_time=.0
+    p.offset_hit=Vector3.ZERO
 
 
 func near_person(p:Vector3,radius:=2.65):
@@ -276,7 +279,7 @@ func near_person(p:Vector3,radius:=2.65):
     var threshold=radius
     for k in live:
         if k.claimed or k.stunned>.0 or (k.type=="bike" and k.velocity>2.):continue
-        var d=p.distance_to(k.where)
+        var d=p.distance_to(k.actor.position)
         if k.type=="host":d*=.78
         if d<threshold:
             threshold=d
@@ -489,13 +492,16 @@ func advance(p,dt:float,present:bool):
         else:p.avoid=0.
         if p.type!="track":
             var key=Vector2i(floori(p.where.x/3.),floori(p.where.z/3.))
-            var around=buckets.get(key,[])
+            var around=[]
+            for cell in [key,key+Vector2i.LEFT,key+Vector2i.RIGHT,key+Vector2i.UP,key+Vector2i.DOWN]:
+                if buckets.has(cell):around.append_array(buckets[cell])
             for other in around:
                 if other==p:continue
                 var gap:Vector3=other.where-p.where
-                if gap.length_squared()>2.62:continue
-                if gap.dot(face)>.04 and absf(gap.dot(side))<.64:
-                    steering=.47 if gap.dot(side)<0. else -.47
+                if gap.length_squared()>3.43:continue
+                if gap.dot(face)>.04 and absf(gap.dot(side))<.74:
+                    steering=.58 if gap.dot(side)<0. else -.58
+                    if gap.length_squared()<.86 and absf(gap.dot(side))<.39:target*=.2
                     if other.travel.dot(face)>.64 and other.route and other.velocity>.2:target=minf(target,other.velocity*.86)
     p.velocity=move_toward(p.velocity,target,dt*(6.5 if target>2. else 5.1))
     p.along+=p.sign*p.velocity*dt

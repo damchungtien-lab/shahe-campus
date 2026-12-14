@@ -346,9 +346,14 @@ func finish(code:int):
     if moments.instrument:
         if screen=="piano":moments.instrument.leave()
         moments.instrument.shutdown()
+    # A fixed-frame test clock can run much faster than the mixer. Allow a
+    # real buffer interval to resume silent loops, then drain all stop events.
+    sound.resume_for_shutdown()
+    var until=Time.get_ticks_msec()+117
+    while Time.get_ticks_msec()<until:await get_tree().process_frame
     sound.shutdown()
-    # Let the mixer consume its final stop commands before tearing down the tree.
-    await get_tree().create_timer(.49,true,false,true).timeout
+    until=Time.get_ticks_msec()+213
+    while Time.get_ticks_msec()<until:await get_tree().process_frame
     get_tree().quit(code)
 
 func _input(e):
@@ -404,6 +409,7 @@ func _input(e):
     if not screen in ["play","bus"]:
         ui.key_pressed(k)
         return
+    if player.parkour.active and k!=KEY_ESCAPE:return
     match k:
         KEY_ESCAPE:open_page("pause")
         KEY_F1:open_page("guide")

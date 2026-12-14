@@ -1,0 +1,123 @@
+[
+ {
+  "pos": [
+   263.8,
+   0.263,
+   375.75
+  ],
+  "heading": 90,
+  "time": 13.7,
+  "ticks": 28,
+  "id": "poolDeck",
+  "expect": {
+   "wing": 88,
+   "ground": true,
+   "swim": false
+  }
+ },
+ {
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "ticks": 28,
+  "id": "poolRun"
+ },
+ {
+  "key": "Space",
+  "ticks": 44,
+  "id": "poolSplash"
+ },
+ {
+  "keys": [],
+  "ticks": 53,
+  "id": "poolIdle",
+  "expect": {
+   "zone": 3,
+   "swim": true
+  }
+ },
+ {
+  "keys": [
+   "Q",
+   "W"
+  ],
+  "ticks": 82,
+  "expect": {
+   "zone": 3,
+   "sub": true
+  },
+  "id": "poolBottom"
+ },
+ {
+  "keys": [],
+  "ticks": 27,
+  "id": "poolBelow"
+ },
+ {
+  "keys": [
+   "E"
+  ],
+  "ticks": 121,
+  "id": "poolRise",
+  "expect": {
+   "swim": true,
+   "sub": false
+  }
+ },
+ {
+  "keys": [],
+  "key": "H",
+  "ticks": 27,
+  "expect": {
+   "lap": 1
+  },
+  "id": "poolSet"
+ },
+ {
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "ticks": 455,
+  "expect": {
+   "lap": 2
+  },
+  "id": "poolTurn"
+ },
+ {
+  "ticks": 381,
+  "expect": {
+   "lap": 0,
+   "pb": [
+    10,
+    17
+   ]
+  },
+  "id": "poolScored"
+ },
+ {
+  "keys": [],
+  "ticks": 82
+ },
+ {
+  "keys": [
+   "W"
+  ],
+  "yaw": 0,
+  "ticks": 238,
+  "expect": {
+   "swim": false
+  },
+  "id": "poolShore"
+ },
+ {
+  "keys": [],
+  "ticks": 28,
+  "expect": {
+   "ground": true,
+   "wing": 88
+  },
+  "id": "poolFinish"
+ }
+]

@@ -4,6 +4,7 @@ extends Node3D
 ## without adding a wanted level.
 var world
 var hero
+var spacing=preload("res://scripts/personal_space.gd").new()
 var patrol=preload("res://scripts/patrol.gd").new()
 var stars:=0
 var hp:=100.
@@ -39,6 +40,7 @@ func setup(root):
     world=root
     hero=world.player
     patrol.setup(root,self)
+    spacing.setup(root)
     process_physics_priority=12
 
 func begin():
@@ -174,6 +176,11 @@ func clear_line(a:Vector3,b:Vector3)->bool:
 
 func fall(speed:float):
     if speed<10.5 or hero.mode==3 or hero.water.active:return
+    if hero.mode==2 and hero.vehicle:
+        # Damper travel and the car body take the first part of a hard landing.
+        hero.vehicle.integrity=maxf(0.,hero.vehicle.integrity-(speed-10.5)*1.38)
+        speed*=.78
+        if speed<10.5:return
     damage(minf(110.,(speed-9.35)*5.8),"高处落地")
     if hero.mode==0:stun=minf(1.63,(speed-9.)*.152)
 
@@ -270,8 +277,9 @@ func update_resident(p,dt:float):
             p.offset_hit+=dx
         else:p.shove=Vector3.ZERO
         p.shove=p.shove.move_toward(Vector3.ZERO,dt*10.52)
-    if p.stunned<=.0:
-        p.offset_hit=p.offset_hit.move_toward(Vector3.ZERO,dt*1.56)
+    p.avoid_time=maxf(0.,p.avoid_time-dt)
+    if p.stunned<=.0 and p.avoid_time<=.0:
+        p.offset_hit=p.offset_hit.move_toward(Vector3.ZERO,dt*(1.56 if p.hurt>0. else .604))
     p.actor.position+=p.offset_hit
     if p.stunned>.0:
         var u=clampf(p.stunned/.76,.0,1.)
@@ -317,11 +325,6 @@ func person_and_player(p,dt:float):
             hero.velocity*=.58
             crowd_contacts+=1
             world.sound.emit("bump",.086,1.3)
-        else:
-            var fix=maxf(.0,radius-d.length())
-            var amount=clampf(fix*.42,.0,dt*1.74)
-            if amount>.0002:hero.move_and_collide(-n*amount)
-            p.offset_hit+=n*clampf(fix*.64,.0,dt*2.4)
         return
     if speed<1.19:
         p.shove=n*1.1
@@ -381,6 +384,7 @@ func _physics_process(dt):
         if p.hurt>0. or p.stunned>0. or p.offset_hit.length_squared()>.0000001 or p.shove.length_squared()>.0001 or p.health<100. or p.grace>.0:update_resident(p,dt)
         if free:person_and_player(p,dt)
     if timer>.0:return
+    spacing.update(dt)
     if free and hero.mode==0 and stun>.0:hero.figure.recoil(clampf(stun/.82,0.,1.),stun>.89,false)
     elif hero.figure.bent:hero.figure.end_recoil()
     patrol.update(dt)
@@ -401,9 +405,6 @@ func local_contacts():
             var r=.686 if p.bike or other.bike else .495
             if dif.length_squared()>r*r or dif.length_squared()<.00001:continue
             var n=dif.normalized()
-            var weight=.28*(r-dif.length())
-            if p.route:p.offset_hit+=n*weight
-            if other.route:other.offset_hit-=n*weight
             var closing=(other.travel*other.velocity-p.travel*p.velocity).dot(n)
             if closing>3.46 and (p.bike or other.bike):
                 affect(p,n*1.69,4.,.4)

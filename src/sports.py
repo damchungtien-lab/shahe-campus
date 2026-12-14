@@ -197,7 +197,7 @@ def stadium(m):
         for i in range(21):m.box(-52.4,.135+.151*i,s*(46.75-.341*i),3.1,.17,.36,8,'cfd3d4')
         m.ramps.append([*m.world((-52.4,.108,s*43.29)),3.2,7.4,3.17,(0 if s==1 else pi)+TRACK_A])
     m.box(-65.23,7.9,0,.22,10.3,79,6,'ceccc4')
-    m.hit(-65,6.7,0,.6,13.,79)
+    m.hit(-65.23,7.9,0,.223,10.3,79)
     for z in seq(-38,38,9.5):
         m.bar((-64,3.,z),(-65.7,16.35,z),.42,.49,PAINT,'e0e3df')
         m.bar((-65.5,14.,z),(-48.6,13.75,z),.28,.28,METAL,'adb1bb')
@@ -369,7 +369,10 @@ def complex_hall(m):
                 m.box(xx,.46,cz,8.15,.21,.53,16,'99293b')
                 m.box(xx,.79,cz+.28,8.16,.72,.16,16,'8e2639')
                 m.box(xx,.268,cz,8.10,.26,.34,METAL,'292433')
-                m.hit(xx,.63,cz,8.14,1.15,.78)
+                m.hit(xx,.362,cz,8.14,.414,.509)
+                m.hit(xx,.792,cz+.28,8.14,.737,.153)
+                for seat_x in np.linspace(-3.722,3.722,12):
+                    m.extras.setdefault('venue_seats',[]).append([xx+seat_x,.11,cz-.031,pi])
                 for v in np.linspace(-4.06,4.06,13):
                     m.box(xx+v,.67,cz,.064,.083,.59,11,'be955f')
                     m.box(xx+v,.77,cz+.28,.048,.74,.173,PAINT,'502532')
@@ -380,7 +383,10 @@ def complex_hall(m):
             m.box(xx,.34+i*.31,337.,1.34,.42,31.,8,.95)
             m.box(xx,.66+i*.31,337.,.81,.26,30.54,PAINT,'3e7eac' if i%2 else '215889')
             m.box(xx+side*.38,.91+i*.31,337.,.16,.63,30.54,PAINT,'306385')
-        m.hit(272.+side*19.81,1.04,337.,6.98,2.08,31.)
+            m.hit(xx,.421+i*.31,337.,1.29,.692,30.86)
+            m.hit(xx+side*.38,.93+i*.31,337.,.154,.594,30.53)
+            for zz in np.arange(322.7,352.,1.05):
+                m.extras.setdefault('venue_seats',[]).append([xx,.328+i*.31,zz,-side*pi*.5])
     for zz in np.linspace(279,353,10):
         m.box(272,14.62,zz,54.5,.47,.35,METAL,'878d94')
         for xx in [252,264,280,292]:

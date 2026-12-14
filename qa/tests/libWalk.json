@@ -1,0 +1,233 @@
+[
+ {
+  "pos": [
+   118,
+   0.32,
+   37.4
+  ],
+  "heading": 180,
+  "time": 16.12,
+  "ticks": 31,
+  "id": "libOutside"
+ },
+ {
+  "walkto": [
+   [
+    118,
+    -12.03
+   ]
+  ],
+  "hurry": true,
+  "expect": {
+   "story": 2,
+   "reached": true
+  },
+  "id": "libEnter",
+  "ticks": 24
+ },
+ {
+  "walkto": [
+   [
+    118,
+    -35.8
+   ],
+   [
+    118,
+    -43.2
+   ],
+   [
+    136.7,
+    -43.2
+   ],
+   [
+    136.7,
+    -48.06
+   ],
+   [
+    145.06,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "expect": {
+   "story": 3,
+   "reached": true
+  },
+  "id": "libToTower",
+  "ticks": 16
+ },
+ {
+  "walkto": [
+   [
+    145.06,
+    -34.45
+   ],
+   [
+    142.57999999999998,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "Eup4",
+  "expect": {
+   "ground": true,
+   "story": 4,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    142.57999999999998,
+    -48.06
+   ],
+   [
+    145.06,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "Eup5",
+  "expect": {
+   "ground": true,
+   "story": 5,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    145.06,
+    -34.45
+   ],
+   [
+    142.57999999999998,
+    -34.45
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "Eup6",
+  "expect": {
+   "ground": true,
+   "story": 6,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    142.57999999999998,
+    -48.06
+   ],
+   [
+    145.06,
+    -48.06
+   ]
+  ],
+  "hurry": true,
+  "ticks": 22,
+  "id": "Eup7",
+  "expect": {
+   "ground": true,
+   "story": 7,
+   "reached": true
+  }
+ },
+ {
+  "walkto": [
+   [
+    136.4,
+    -48.06
+   ],
+   [
+    136.4,
+    -32.03
+   ],
+   [
+    135.5,
+    -19.4
+   ]
+  ],
+  "hurry": true,
+  "expect": {
+   "story": 7,
+   "reached": true
+  },
+  "id": "libCourt",
+  "ticks": 22
+ },
+ {
+  "walkto": [
+   [
+    135.55,
+    -9.43
+   ],
+   [
+    140.63,
+    -9.45
+   ]
+  ],
+  "hurry": true,
+  "expect": {
+   "story": 7,
+   "reached": true,
+   "action": "lift"
+  },
+  "id": "libCourtLift",
+  "ticks": 19
+ },
+ {
+  "keylist": [
+   "E",
+   "W",
+   "Enter"
+  ],
+  "ticks": 54,
+  "expect": {
+   "story": 6
+  },
+  "id": "libStudy5"
+ },
+ {
+  "walkto": [
+   [
+    140.39,
+    -5
+   ],
+   [
+    145,
+    -5
+   ],
+   [
+    146.04,
+    -5.93
+   ]
+  ],
+  "hurry": true,
+  "ticks": 25,
+  "expect": {
+   "story": 6,
+   "action": "sit",
+   "reached": true
+  },
+  "id": "study5b"
+ },
+ {
+  "key": "E",
+  "ticks": 55,
+  "expect": {
+   "sit": true
+  },
+  "id": "study5c"
+ },
+ {
+  "key": "E",
+  "ticks": 22,
+  "expect": {
+   "sit": false
+  }
+ }
+]

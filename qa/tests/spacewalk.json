@@ -1,0 +1,216 @@
+[
+ {
+  "id": "comeShelf",
+  "pos": [
+   111,
+   0.26,
+   -5.1
+  ],
+  "heading": 180,
+  "time": 12,
+  "ticks": 28
+ },
+ {
+  "id": "walkShelf",
+  "keys": [
+   "W"
+  ],
+  "ticks": 102,
+  "expect": {
+   "bodies": [
+    1,
+    1000
+   ],
+   "nearest_npc": [
+    0.62,
+    0.78
+   ],
+   "overlap": [
+    0,
+    0.05
+   ]
+  }
+ },
+ {
+  "id": "crowdRight",
+  "keys": [
+   "D",
+   "W"
+  ],
+  "ticks": 45,
+  "expect": {
+   "nearest_npc": [
+    0.6,
+    2.5
+   ],
+   "overlap": [
+    0,
+    0.05
+   ]
+  }
+ },
+ {
+  "id": "catBase",
+  "pos": [
+   -0.64,
+   0.19,
+   268.02
+  ],
+  "heading": 180,
+  "ticks": 21,
+  "keys": []
+ },
+ {
+  "id": "catNear",
+  "keys": [
+   "W"
+  ],
+  "ticks": 81,
+  "expect": {
+   "nearest_pet": [
+    0.52,
+    2
+   ],
+   "action": "cat"
+  }
+ },
+ {
+  "id": "catPast",
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "ticks": 26,
+  "expect": {
+   "nearest_pet": [
+    0.52,
+    2.6
+   ]
+  }
+ },
+ {
+  "id": "slowChair",
+  "keys": [],
+  "pos": [
+   144,
+   0.25,
+   -30.06
+  ],
+  "heading": 90,
+  "ticks": 18,
+  "time": 3
+ },
+ {
+  "id": "stopChair",
+  "keys": [
+   "W"
+  ],
+  "ticks": 119,
+  "expect": {
+   "move": [
+    1.91,
+    2.22
+   ],
+   "action": "sit"
+  }
+ },
+ {
+  "id": "sitChair",
+  "key": "E",
+  "keys": [],
+  "ticks": 42,
+  "expect": {
+   "action": "stand"
+  }
+ },
+ {
+  "id": "standChair",
+  "key": "E",
+  "ticks": 34,
+  "expect": {
+   "action": "sit"
+  }
+ },
+ {
+  "id": "hallAisle",
+  "pos": [
+   272,
+   0.25,
+   289.94
+  ],
+  "heading": 90,
+  "ticks": 22
+ },
+ {
+  "id": "hallSide",
+  "keys": [
+   "W"
+  ],
+  "ticks": 65,
+  "expect": {
+   "move": [
+    0.74,
+    0.93
+   ],
+   "action": "sit"
+  }
+ },
+ {
+  "id": "theatre",
+  "keys": [],
+  "key": "E",
+  "ticks": 49,
+  "expect": {
+   "action": "stand"
+  }
+ },
+ {
+  "id": "theatreUp",
+  "key": "E",
+  "ticks": 28,
+  "expect": {
+   "action": "sit"
+  }
+ },
+ {
+  "id": "arriveBench",
+  "pos": [
+   -16.2,
+   0.26,
+   231
+  ],
+  "heading": 90,
+  "ticks": 18
+ },
+ {
+  "id": "stopBench",
+  "keys": [
+   "W"
+  ],
+  "ticks": 95,
+  "expect": {
+   "move": [
+    1.23,
+    1.54
+   ],
+   "action": "sit"
+  }
+ },
+ {
+  "id": "sitBench",
+  "keys": [],
+  "key": "E",
+  "ticks": 48,
+  "expect": {
+   "action": "stand"
+  }
+ },
+ {
+  "id": "leaveBench",
+  "key": "E",
+  "ticks": 28,
+  "expect": {
+   "action": "sit"
+  }
+ }
+]

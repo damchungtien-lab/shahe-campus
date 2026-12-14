@@ -67,10 +67,35 @@
  },
  {
   "ticks": 102,
-  "id": "groundCare"
+  "id": "groundCare",
+  "expect": {
+   "ground": true,
+   "health": [
+    16,
+    35
+   ],
+   "injured": 0,
+   "impact": [
+    19.9,
+    21.3
+   ]
+  }
  },
  {
-  "ticks": 209,
+  "id": "longDrop",
+  "pos": [
+   -17.56,
+   39.25,
+   249.3
+  ],
+  "ticks": 186,
+  "expect": {
+   "injured": 1,
+   "health": 0
+  }
+ },
+ {
+  "ticks": 231,
   "id": "recoverHere",
   "expect": {
    "injured": 1,

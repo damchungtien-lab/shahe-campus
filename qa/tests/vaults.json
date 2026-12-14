@@ -1,0 +1,214 @@
+[
+ {
+  "id": "bayDay",
+  "pos": [
+   87.96,
+   0.26,
+   304.18
+  ],
+  "heading": 180,
+  "pitch": -8,
+  "zoom": 0.84,
+  "time": 16.43,
+  "ticks": 42,
+  "expect": {
+   "action": "vault"
+  }
+ },
+ {
+  "id": "bayJump",
+  "key": "E",
+  "ticks": 12,
+  "expect": {
+   "vaulting": true
+  }
+ },
+ {
+  "id": "bayReach",
+  "ticks": 9,
+  "expect": {
+   "vaulting": true
+  }
+ },
+ {
+  "id": "bayPass",
+  "ticks": 9,
+  "expect": {
+   "vaulting": true,
+   "height": [
+    0.85,
+    1.25
+   ]
+  }
+ },
+ {
+  "id": "bayCross",
+  "ticks": 9,
+  "expect": {
+   "vaulting": true
+  }
+ },
+ {
+  "id": "bayDown",
+  "ticks": 18
+ },
+ {
+  "id": "bayInside",
+  "ticks": 36,
+  "expect": {
+   "ground": true,
+   "crossed": 1,
+   "barred": 0
+  }
+ },
+ {
+  "id": "bayReturn",
+  "yaw": 0,
+  "key": "Space",
+  "ticks": 30,
+  "expect": {
+   "vaulting": true
+  }
+ },
+ {
+  "id": "bayBack",
+  "ticks": 68,
+  "expect": {
+   "ground": true,
+   "crossed": 2,
+   "barred": 0
+  }
+ },
+ {
+  "id": "bayHigh",
+  "pos": [
+   87.96,
+   4.62,
+   301.31
+  ],
+  "heading": 0,
+  "time": 13,
+  "ticks": 32,
+  "expect": {
+   "action": "vault"
+  }
+ },
+ {
+  "id": "bayOver",
+  "key": "E",
+  "ticks": 44
+ },
+ {
+  "id": "bayDrop",
+  "ticks": 41,
+  "expect": {
+   "ground": false,
+   "crossed": 3,
+   "vertical": [
+    -12,
+    -4
+   ]
+  }
+ },
+ {
+  "id": "bayLand",
+  "ticks": 54,
+  "expect": {
+   "ground": true,
+   "impact": [
+    8,
+    11
+   ]
+  }
+ },
+ {
+  "id": "roofGo",
+  "pos": [
+   68.3,
+   21.63,
+   301.47
+  ],
+  "heading": 0,
+  "ticks": 22,
+  "expect": {
+   "ground": true,
+   "height": [
+    21,
+    22
+   ]
+  }
+ },
+ {
+  "id": "roofLeap",
+  "key": "Space",
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "ticks": 36
+ },
+ {
+  "id": "roofAir",
+  "ticks": 42,
+  "expect": {
+   "vaults": 4,
+   "last_vault": "vault",
+   "ground": false
+  }
+ },
+ {
+  "id": "roofLanded",
+  "ticks": 133,
+  "keys": [],
+  "expect": {
+   "ground": true,
+   "height": [
+    0,
+    0.4
+   ],
+   "health": [
+    19,
+    49
+   ]
+  }
+ },
+ {
+  "id": "benchTest",
+  "pos": [
+   -15.58,
+   0.26,
+   231
+  ],
+  "heading": 90,
+  "ticks": 42,
+  "expect": {
+   "action": "sit"
+  }
+ },
+ {
+  "id": "benchLeap",
+  "keys": [
+   "W"
+  ],
+  "key": "Space",
+  "ticks": 27,
+  "expect": {
+   "ground": false,
+   "height": [
+    0.65,
+    1.66
+   ]
+  }
+ },
+ {
+  "id": "benchLanded",
+  "ticks": 69,
+  "expect": {
+   "ground": true,
+   "move": [
+    1.7,
+    3.5
+   ]
+  }
+ }
+]

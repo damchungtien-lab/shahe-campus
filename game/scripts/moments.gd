@@ -93,6 +93,7 @@ func detect():
         return
     if hero.mode:
         secondary=["","F   停车","F   停车","F   返回放飞处"][hero.mode]
+        if hero.mode<3 and hero.road.hint()!="":secondary=hero.road.hint()
         return
     if hero.in_seat:
         command="stand"
@@ -100,6 +101,12 @@ func detect():
         return
     var p=hero.global_position
     if absf(hero.ground_speed)>3.9:return
+    if hero.parkour.active:return
+    if hero.is_on_floor():
+        var bay=hero.parkour.near_sash(p)
+        if not bay.is_empty():
+            var elevated=bay[5]>0 and bay[1].dot(p-bay[0])<.0 and world.wings.locate(p)>=0
+            offer("vault","翻窗出去  ·  高处会受伤" if elevated else "翻过窗台  ·  也可按空格",null,-.56)
     world.interiors.offer(self,p)
     var closest=world.people.near_person(p,2.76)
     if closest:
@@ -119,6 +126,15 @@ func detect():
     for i in world.metadata.stops.size():
         var pos=Blocks.position3(world.metadata.stops[i])
         if p.distance_to(pos)<5.5:offer("stop","查看接驳车到站时间",i,1.)
+    if p.x>243. and p.x<301. and p.z>286. and p.z<356. and p.y<5.:
+        var closest_chair=1.46
+        var chair
+        for row in world.metadata.get("venue_seats",[]):
+            var d=p.distance_to(Blocks.position3(row))
+            if d<closest_chair:
+                closest_chair=d
+                chair=row
+        if chair:offer("sit","坐在观众席",chair,closest_chair*.5)
     for row in world.metadata.seats:
         var pos=Blocks.position3(row)
         var gap=p.distance_to(pos)
@@ -136,6 +152,7 @@ func detect():
 func interact():
     detect()
     match command:
+        "vault":hero.parkour.window_requested=true
         "stand":hero.stand()
         "lift","exhibit":world.interiors.invoke(command,candidate)
         "hall":world.wings.activities.show(candidate)

@@ -197,6 +197,10 @@ def kit():
                     m.face(pts[::-1],SOLID,col)
             last=c;prev=d
     m.save('ficus')
+def chair_contact(m,x,y,z,yaw,width=.473,depth=.455,height=.817):
+    obstacle(m,x,y+.238,z,width,.463,depth,yaw)
+    back=add((x,y+.445+(height-.445)*.5,z),yrot(yaw,(0.,0.,-depth*.5-.017)))
+    obstacle(m,*back,width,height-.445,.071,yaw)
 def table(m,x,y,z,mode='lamp',yaw=0,allow=True):
     decorate(m,'reading_'+mode,x,y,z,yaw,1.,38)
     obstacle(m,x,y+.44,z,3.78,.8,1.39,yaw)
@@ -205,6 +209,7 @@ def table(m,x,y,z,mode='lamp',yaw=0,allow=True):
             u=add((x,y,z),yrot(yaw,(dx,0.,s*1.02)))
             heading=yaw+(pi if s==1 else 0.)
             decorate(m,'reader_chair',*u,heading,1.,29)
+            chair_contact(m,*u,heading,.523,.517,.877)
             if allow:seat(m,*u,heading)
 def shelves(m,x,y,z,n,axis=0,variant=0):
     for k in range(n):
@@ -213,6 +218,7 @@ def shelves(m,x,y,z,n,axis=0,variant=0):
     obstacle(m,x,y+1.156,z,n*2.66,2.31,.62,axis)
 def plant(m,x,y,z,scale=1.):
     decorate(m,'ficus',x,y,z,0,scale,36)
+    obstacle(m,x,y+.241*scale,z,.397*scale,.482*scale,.397*scale)
 
 
 def shafts(m):
