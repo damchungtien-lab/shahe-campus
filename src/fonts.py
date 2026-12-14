@@ -14,3 +14,5 @@ if __name__=='__main__':
     get_file(dest/'WenKai-OFL.txt','https://raw.githubusercontent.com/lxgw/LxgwWenKai/main/OFL.txt')
     get_file(dest/'BarlowCondensed-SemiBold.ttf','https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/BarlowCondensed-SemiBold.ttf')
     get_file(dest/'Barlow-OFL.txt','https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/OFL.txt')
+    get_file(dest/'MaShanZheng-Regular.ttf','https://raw.githubusercontent.com/google/fonts/main/ofl/mashanzheng/MaShanZheng-Regular.ttf')
+    get_file(dest/'MaShanZheng-OFL.txt','https://raw.githubusercontent.com/google/fonts/main/ofl/mashanzheng/OFL.txt')

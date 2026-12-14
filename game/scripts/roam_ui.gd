@@ -1,0 +1,264 @@
+extends "res://scripts/desk.gd"
+## Instruments on top of the live world. The compass uses geographic north,
+## whereas the base map follows the campus avenues, ~17.6° from north.
+const NORTH=Vector2(.302,-.953)
+func map_slice(rect:Rect2,at:Vector2,scale_m:float):
+    var window=Rect2((at+Vector2(544.,544.))*2.-rect.size/scale_m,rect.size*2./scale_m)
+    var section=window.intersection(Rect2(0,0,2176,2176))
+    wash(rect.position.x,rect.position.y,rect.size.x,rect.size.y,Color("14252d"))
+    if section.has_area():
+        var roi=Rect2(rect.position+(section.position-window.position)*scale_m*.5,section.size*scale_m*.5)
+        draw_texture_rect_region(BASEMAP,roi,section)
+
+func target_point()->Vector3:
+    if world.course.running:return world.course.goal
+    return diary.pin
+func aim_world(point:Vector3,dist:float):
+    var cam=world.camera
+    var dir:Vector3=cam.global_transform.affine_inverse()*point
+    var screen_point:Vector2
+    var on_screen=false
+    var edge=Vector2(mx-115,my-116)
+    if dir.z<-.2:
+        screen_point=cam.unproject_position(point)
+        on_screen=Rect2(mid-edge,edge*2).has_point(screen_point)
+    if not on_screen:
+        var f=Vector2(dir.x,-dir.y)
+        if dir.z>0.:f=Vector2(signf(dir.x)*maxf(absf(dir.x),5.),dir.z*.54)
+        if f.length_squared()<.01:f=Vector2.DOWN
+        f=f.normalized()
+        screen_point=mid+f*minf(edge.x/maxf(absf(f.x),.01),edge.y/maxf(absf(f.y),.01))
+        var a=f.angle()+PI*.5
+        glider(screen_point,a,12.,GOLD)
+    elif not world.course.running or dist>35.:
+        screen_point.y-=33.
+        diamond(screen_point,13.,OIL)
+        diamond(screen_point,11.,GOLD,false)
+        diamond(screen_point,4.7,GOLD)
+        stroke(screen_point.x,screen_point.y+12,screen_point.x,screen_point.y+30,GOLD,1.5)
+    elif world.course.running:return
+    var text_y=screen_point.y+27. if not on_screen else screen_point.y-32.
+    pen(screen_point.x,text_y,dlabel(dist),20,TEXT,NUM,1,-1,true)
+func minimap():
+    var p=player.global_position
+    var center=Vector2(144.,h-143.)
+    var radius=89.
+    var unit=[.99,.72,.53,.32][player.mode]
+    if world.screen=="bus":unit=.54
+    var span=radius/unit
+    var map_at=Vector2(p.x,p.z)
+    var polygon=PackedVector2Array()
+    var crop=PackedVector2Array()
+    for j in 72:
+        var u=Vector2.from_angle(TAU*j/72.)
+        polygon.append(center+u*radius)
+        crop.append((map_at+u*span)/1088.+Vector2(.5,.5))
+    disc(center,radius+6,Color(NAVY,.65))
+    draw_colored_polygon(polygon,Color(TEXT,.89),crop,BASEMAP)
+    ring(center,radius+1.,Color(CREAM,.8),1.25)
+    draw_arc(center,radius-4.,PI*1.55,PI*1.644,12,Color(TEXT,.37),2.3,true)
+    var north=center+NORTH*radius
+    disc(north,12.,OIL)
+    pen(north.x,north.y,"N",17,GOLD,NUM,1)
+    var dest=target_point()
+    if dest.is_finite():
+        var offset=(Vector2(dest.x,dest.z)-map_at)*unit
+        offset=offset.limit_length(radius-7.)
+        draw_dashed_line(center,center+offset,Color(GOLD,.81),1.9,5.)
+        diamond(center+offset,9.,NAVY)
+        diamond(center+offset,6.,GOLD)
+    if world.course.running:
+        var route=world.course
+        for idx in range(route.segment+1,mini(route.pads.size(),route.segment+8)):
+            var a=route.pads[idx]
+            var e=(Vector2(a.x,a.z)-map_at)*unit
+            if e.length()<radius-3.:disc(center+e,3.2,CELADON)
+    else:
+        for resident in world.people.observers.values():
+            var offset=(Vector2(resident.where.x,resident.where.z)-map_at)*unit
+            if offset.length()<radius-6.:
+                disc(center+offset,5.1,Color(OIL,.83))
+                disc(center+offset,3.9,GOLD)
+        for bus in world.traffic.buses:
+            var offset=(Vector2(bus.origin.x,bus.origin.z)-map_at)*unit
+            if offset.length()<radius-7.:diamond(center+offset,4.7,CELADON)
+    var look=-world.camera.global_basis.z
+    var phi=Vector2(look.x,look.z).angle()+PI*.5
+    var slice=PackedVector2Array([center])
+    for i in 13:slice.append(center+Vector2.UP.rotated(phi+(i-6)*.117)*64)
+    draw_colored_polygon(slice,Color(CELADON,.17))
+    glider(center,phi,13.,OIL)
+    glider(center,phi,10.3,TEXT)
+    pen(center.x,center.y+113,diary.current_place,22,TEXT,WEN,1,250,true)
+func popups():
+    if messages.size():
+        var alpha=clampf(minf(toast_age*7.,(3.43-toast_age)*4.),.0,1.)
+        var label=messages[0]
+        var ww=maxf(380.,width_of(label,21)+103.)
+        var x=mx-ww*.5
+        var y=85.-8.*(1.-alpha)
+        if world.course.running:y=137.
+        if world.screen=="piano":y=59.
+        wash(x,y-26.,ww,52,Color(NAVY,.83*alpha))
+        stroke(x,y-26.,x,y+26.,Color(GOLD,alpha),3.1)
+        plane_brand(x+32,y,11.2,Color(GOLD,alpha))
+        pen(mx+14,y,label,21,Color(TEXT,alpha),null,1)
+    if caption_left>.0:
+        pen(mx,h-171.,caption_text,21,Color(TEXT,minf(1.,caption_left*2.4)),zh,1,-1,true)
+func graticule():
+    var f=world.archive.preference.photo_grid and not clean_photo
+    var color=Color(CREAM,.35)
+    if f:
+        for index in [1,2]:
+            var x=w*index/3.
+            var y=h*index/3.
+            stroke(x,0,x,h,color,1.)
+            stroke(0,y,w,y,color,1.)
+    if not clean_photo:
+        var k=diary.subject
+        var col=CELADON if k>=0 else TEXT
+        for a in [-1.,1.]:
+            for b in [-1.,1.]:
+                var p=mid+Vector2(95*a,61*b)
+                draw_line(p,p-Vector2(27.*a,0),col,2.5,true)
+                draw_line(p,p-Vector2(0,19.*b),col,2.5,true)
+        disc(mid,2.1,col)
+        fade(0,h-132,w,132,Color(NAVY,0.),Color(NAVY,.84),true)
+        fade(0,0,353,96,Color(NAVY,.73),Color(NAVY,0.))
+        pen(49,46,"PHOTO   /   "+("%03d"%(int(diary.state.album_count)+1)),23,TEXT,NUM,0,-1,true)
+        pen(w-54,45,"%d mm"%roundi(12./tan(deg_to_rad(world.camera.fov*.5))),30,TEXT,NUM,2,-1,true)
+        if k>=0:
+            var line="「"+diary.LETTERS[k].title+"」    "+diary.LETTERS[k].place
+            if diary.state.letters.has(str(k)):line+="   ·   已收录"
+            var ww=width_of(line,20)+47
+            wash(mx-ww*.5,my+96,ww,44,Color(NAVY,.77))
+            pen(mx,my+118,line,20,col,zh,1)
+        var x=54.
+        for item in [["WASD","移镜"],["Q / E","升降"],["G","网格"],["TAB","隐藏界面"],["P","收起"]]:x=cap(x,h-48,item[0],item[1],TEXT,true)
+        pen(w-55,h-48,"滚轮变焦      左键或空格拍摄",20,TEXT,null,2,-1,true)
+        popups()
+    if diary.flash>0.:wash(0,0,w,h,Color(TEXT,diary.flash*2.31))
+func race_time():
+    var course=world.course
+    if course.running:
+        var name_=course.EVENTS[course.event][1]
+        var tm=course.fmt(course.elapsed)
+        wash(mx-239.,26,478,74,Color(NAVY,.79))
+        pen(mx-207.,62,name_,22,TEXT,WEN,0,146)
+        pen(mx+28.,61,tm,39,GOLD,NUM,1)
+        pen(mx+202.,61,"%02d / %02d"%[course.segment,course.pads.size()-1],23,TEXT,NUM,2)
+        if course.remaining>.0 or course.elapsed<.68:
+            var value="出发" if course.remaining<=0. else str(mini(3,ceili(course.remaining)))
+            pen(mx,my-140,value,75 if value=="出发" else 117,TEXT,PEN if value=="出发" else NUM,1,-1,true)
+        if course.pacing:pen(mx,123,"个人最佳    "+course.fmt(course.old_record),20,CELADON,zh,1,-1,true)
+    elif course.banner_time>0.:
+        var y=my-195
+        wash(mx-361,y-47,722,94,Color(NAVY,.82))
+        plane_brand(mx-309.,y,21.,GOLD)
+        pen(mx+26,y,course.finish_text,28,TEXT,WEN,1,586.)
+func ambient_ui():
+    if not world.archive.preference.hud:return
+    var a=world.moments
+    var route=world.course
+    var camera=world.camera
+    var source=player.global_position
+    var sky=world.climate
+    var flying=player.mode==3
+    var aboard=world.screen=="bus"
+    var target=target_point()
+    fade(0,h-173,w,173,Color(NAVY,.0),Color(NAVY,.39),true)
+    fade(0,0,w,101,Color(NAVY,.29),Color(NAVY,.0),true)
+    minimap()
+    if target.is_finite():aim_world(target,source.distance_to(target))
+    pen(w-51.,47.,sky.time_label(),34,TEXT,NUM,2,-1,true)
+    pen(w-134.,48.,"第 %d 天     %s"%( [int(sky.day),sky.weather_label()] ),20,TEXT,null,2,-1,true)
+    if not route.running:
+        if target.is_finite():
+            diamond(Vector2(55.,48.),8.,GOLD)
+            pen(78.,47.,diary.pin_name,23,TEXT,WEN,0,349,true)
+            pen(78.,80.,dlabel(target.distance_to(source))+"     /     X 取消",18,TEXT,zh,0,-1,true)
+        elif diary.elapsed<44. or diary.places_flash>0. or diary.state.delivery in [1,2]:
+            var near=diary.state.letters.size()
+            plane_brand(61.,51.,15.,GOLD)
+            pen(95.,47.,diary.guidance(),22,TEXT,zh,0,401,true)
+            pen(95.,79.,"风的来信     %d / 8     ·     J   手记"%near,17,TEXT,zh,0,-1,true)
+    if player.mode or aboard:
+        var speed=world.traffic.player_aboard.speed if aboard else absf(player.ground_speed)
+        pen(w-124.,h-125.,"%d"%roundi(speed*3.6),62,TEXT,NUM,2,-1,true)
+        pen(w-54.,h-117.,"km/h",23,TEXT,NUM,2,-1,true)
+        if flying:pen(w-53.,h-184.,"高度    %d m"%roundi(source.y),22,TEXT,null,2,-1,true)
+    if aboard:
+        wash(mx-215,h-147.,430.,64.,Color(OIL,.84))
+        pen(mx,h-116.,"校园接驳车    ·    "+a.bus_label,23,TEXT,zh,1)
+    elif a.waiting>=0:
+        pen(mx,h-95.,a.arrivals(a.waiting),23,TEXT,zh,1,-1,true)
+    elif a.prompt and not route.running:
+        var wide=width_of(a.prompt,22)+111.
+        wash(mx-wide*.5,h-154,wide,60,Color(NAVY,.87))
+        cap(mx-wide*.5+26,h-124,"E",a.prompt)
+    if not route.running and not aboard and player.mode==0:
+        for agent in world.people.observers.values():
+            if not agent.actor or not agent.actor.visible:continue
+            var pos=agent.where+Vector3.UP*2.21
+            var d=pos.distance_to(source)
+            if d<3. or d>20.5 or camera.is_position_behind(pos):continue
+            var dot_pos=camera.unproject_position(pos)
+            if not Rect2(40.,101.,w-80,h-305).has_point(dot_pos):continue
+            var code=Color(GOLD,minf(1.,(20.5-d)*.25))
+            diamond(dot_pos,6.7,Color(OIL,code.a*.75))
+            diamond(dot_pos,4.8,code)
+            if d<10.73:pen(dot_pos.x,dot_pos.y-23,agent.full_name,18,TEXT,zh,1,-1,true)
+    var tips="M   地图      J   手记      P   相机      G   挑战      F1   操作"
+    if diary.elapsed<22.:tips="WASD   移动      SHIFT   跑      M   地图      P   相机      F1   操作"
+    if player.mode==1:tips="SHIFT   冲刺      SPACE   制动      H   车铃      F   停车"
+    if player.mode==2:tips="W / S   前进与倒车      SPACE   制动      H   鸣笛      F   下车"
+    if flying:tips="A / D   转向      E / Q   升降      SHIFT   加速      F   返航"
+    if a.secondary and not player.mode:tips=a.secondary+"       "+tips
+    if aboard:tips="鼠标   环顾      M   地图      F   下车"
+    if route.running:tips="X   结束计时      "+("SHIFT   加速" if not flying else "A / D   转向      E / Q   升降")
+    pen(w-55.,h-50.,tips,18,TEXT,null,2,855.,true)
+    race_time()
+    popups()
+func dialogue():
+    var msg=world.moments
+    var count=msg.choices.size()
+    var y=h-296.
+    fade(0.,h-479.,w,479.,Color("06101e",0.),Color("06101e",.87),true)
+    wash(mx-645,y,1290,241,Color(NAVY,.907))
+    stroke(mx-645.,y,mx-645.,y+241.,GOLD,3.2)
+    pen(mx-596.,y+49.,msg.person,33,GOLD,WEN)
+    pen(mx-576.+width_of(msg.person,33,WEN),y+52.,msg.affiliation,18,CELADON)
+    paragraph(mx-596,y+108.,msg.line,644,23,TEXT,WEN,37.)
+    stroke(mx+140,y+31.,mx+140,y+210.,FAINT)
+    var sy=y+120.-(count-1)*30.
+    for i in count:
+        var p=sy+i*60.
+        if selection==i:
+            wash(mx+175,p-26,430,52,Color(GOLD,.134))
+            plane_brand(mx+202.,p,10.6,GOLD)
+        else:pen(mx+202.,p,"%02d"%(i+1),17,SOFT,NUM,1)
+        pen(mx+234.,p,msg.choices[i][0],21,GOLD if selection==i else TEXT,zh,0,340)
+        button(mx+169,p-29.,440.,58.,"pick",i)
+    pen(mx+632,h-28,"↑ ↓   选择      Enter   确定      Esc   道别",17,TEXT,null,2)
+func keys_screen():
+    var action=world.moments
+    var base=h-215.
+    fade(0,h-346,w,346,Color(NAVY,.0),Color(NAVY,.92),true)
+    var x=mx-333.
+    pen(mx,base-57,"咏曼剧场     /     "+("风的来信" if action.tuned else "把这五个音送给风"),27,TEXT,WEN,1,-1,true)
+    pen(mx,base-16,"S     D     G     H     L",25,GOLD,NUM,1,-1,true)
+    for i in 9:
+        var p=x+i*74
+        var q=action.piano_times[i]/.46
+        var c=CREAM.lerp(CORAL,q)
+        var offset=q*5.
+        wash(p+1,base+21.+offset,71,130.-offset,c)
+        pen(p+36.,base+111.,action.SCALE_NAMES[i],23,INK,NUM,1)
+        pen(p+36.,base+69.,note_labels[i],16,Color(INK,.56),NUM,1)
+        button(p,base+18.,73.,137.,"keyboard",i)
+    for i in [0,1,3,4,5,7]:
+        wash(x+(i+1)*74-13.,base+18.,27.,62.,Color("16252f"))
+    pen(w-56,h-49,"Esc    离开钢琴",20,TEXT,zh,2)
+    button(w-265.,h-85.,246,71.,"leave")
+    popups()
+

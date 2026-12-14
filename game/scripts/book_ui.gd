@@ -1,0 +1,252 @@
+extends "res://scripts/roam_ui.gd"
+## The map shares the projection used by the world bake and the minimap.
+## Postal cards always use the player's own unmodified, HUD-free exposures.
+func campus_map():
+    start_book("沙河地图","CAMPUS ATLAS",MAP_TABS)
+    map_view=Rect2(mx-724,my-304,930.,613.)
+    var factor=map_factor()
+    map_slice(map_view,map_pos,factor)
+    var inside=map_view.grow(-12.)
+    var cam=world.camera
+    var p=player.global_position
+    var pin=map_list[selection]
+    for stem in world.nav.anchors:
+        var pt=map_screen(stem.pos)
+        if not inside.has_point(pt):continue
+        disc(pt,2.3,Color(SOFT,.56))
+        if map_zoom>=2.55 and stem.pos.distance_to(pin[1])>14. and map_view.grow(-78.).has_point(pt):
+            pen(pt.x,pt.y+15.,stem.title,14,Color(CREAM,.85),WEN,1,131,true)
+    if world.course.running:
+        var route=world.course
+        for j in range(route.segment,route.pads.size()):
+            var a=map_screen(route.pads[j-1])
+            var b=map_screen(route.pads[j])
+            if inside.has_point(b) and inside.has_point(a):draw_line(a,b,Color(GOLD,.67),2.,true)
+            if inside.has_point(b):disc(b,4.,GOLD)
+    for shuttle in world.traffic.buses:
+        var marker=map_screen(shuttle.origin)
+        if inside.has_point(marker):diamond(marker,5.,CELADON)
+    for i in map_list.size():
+        var pos=map_screen(map_list[i][1])
+        if not inside.has_point(pos):continue
+        var hot=i==selection
+        if hot:ring(pos,17.+sin(time*5.)*1.69,Color(GOLD,.65))
+        disc(pos,13.7 if hot else 11.8,NAVY)
+        disc(pos,12. if hot else 10.,GOLD if hot else CREAM)
+        pen(pos.x,pos.y,str(i+1),17,INK,NUM,1)
+        button(pos.x-17.,pos.y-17.,34,34,"point",i)
+    var mark=map_screen(pin[1])
+    if inside.has_point(mark):
+        var tag=pin[0].get_slice("   ",0)
+        var length=width_of(tag,18)+29.
+        var px=clampf(mark.x,inside.position.x+length*.5,inside.end.x-length*.5)
+        var py=mark.y-33 if mark.y>inside.position.y+51 else mark.y+33
+        wash(px-length*.5,py-15,length,30,Color(NAVY,.93))
+        pen(px,py,tag,18,GOLD,zh,1)
+    if diary.pin.is_finite():
+        var target=map_screen(diary.pin)
+        if inside.has_point(target):
+            diamond(target,13.,NAVY)
+            diamond(target,10.,CORAL)
+    var arrow=map_screen(p)
+    if inside.has_point(arrow):
+        var look=-cam.global_basis.z
+        var phi=Vector2(look.x,look.z).angle()+PI*.5
+        disc(arrow,16.,Color(NAVY,.79))
+        glider(arrow,phi,12.7,CELADON)
+    var side=map_view.position.x+38.
+    var ref=Vector2(side,map_view.position.y+43.)
+    disc(ref,25.,Color(NAVY,.83))
+    glider(ref,NORTH.angle()+PI*.5,14.,GOLD)
+    pen(side+11,ref.y-25.,"N",17,TEXT,NUM,1)
+    var bar=100. if factor<1.3 else (50. if factor<3. else 20.)
+    var y=map_view.end.y-29.
+    stroke(side,y,side+bar*factor,y,TEXT,2.)
+    stroke(side,y-4,side,y+4,TEXT,2.)
+    stroke(side+bar*factor,y-4,side+bar*factor,y+4,TEXT,2.)
+    pen(side+bar*factor+11.,y,"%d m"%roundi(bar),18,TEXT,NUM)
+    for i in 2:
+        var py=y-i*46
+        wash(map_view.end.x-62,py-22,41,41,Color(NAVY,.92))
+        pen(map_view.end.x-41.,py-3,"+" if i==1 else "−",23,TEXT,null,1)
+        button(map_view.end.x-63,py-22,46.,42.,"zoom",1 if i else -1)
+    pen(mx-722.,my+332.,"© OpenStreetMap contributors    ·    ODbL 1.0        校园轴线朝上，红色菱形表示自定标记",15,SOFT)
+    var x=mx+254.
+    for i in map_list.size():
+        var item=map_list[i]
+        var ry=my-278+i*46
+        var active=selection==i
+        if active:
+            wash(x,ry-22,465,44,Color(GOLD,.116))
+            stroke(x,ry-22,x,ry+22,GOLD,2.5)
+        pen(x+22,ry,"%02d"%(i+1),18,GOLD if active else SOFT,NUM)
+        pen(x+70,ry,item[0],21,GOLD if active else TEXT,zh,0,308)
+        pen(x+445,ry,dlabel(p.distance_to(item[1])),19,GOLD if active else SOFT,NUM,2)
+        button(x,ry-22.,465,44,"focus",i)
+    stroke(x,my+184.,x+465.,my+184.,FAINT)
+    var place=diary.pin_name if diary.pin.is_finite() else "尚未标记目的地"
+    pen(x+9,my+216,place,18,SOFT,zh,0,337.)
+    if diary.pin.is_finite():
+        pen(x+452,my+216,"清除",18,CORAL,zh,2)
+        button(x+355,my+193.,108,45,"unmark")
+    label_button(x+1,my+281,205,"F    标记",false,"mark")
+    label_button(x+220,my+281,245,"Enter    前往",true,"travel")
+    footer([["Q / E","分类"],["UP / DN","选择"],["WASD","平移"],["+ / -","缩放"],["F","标记"],["ENTER","前往"]])
+func label_button(x:float,y:float,ww:float,label:String,emphasis:bool,code:String):
+    var rect=Rect2(x,y-26.,ww,52.)
+    var hot=rect.has_point(mouse_at) and pointer_mode
+    if emphasis:wash(x,y-26.,ww,52.,CREAM if hot else GOLD)
+    else:
+        box(x,y-26.,ww,52.,GOLD,1.35)
+        if hot:wash(x,y-26.,ww,52.,Color(GOLD,.17))
+    pen(x+ww*.5,y,label,20,INK if emphasis else GOLD,zh,1)
+    button(x,y-26.,ww,52.,code)
+func logbook():
+    start_book("沙河手记","MY POSTCARDS",LOG_TABS)
+    match tab:
+        0:letters()
+        1:album()
+        2:stamps()
+        3:statistics()
+func letters():
+    var x=mx-718.
+    var kept=diary.state.letters
+    var focus=diary.LETTERS[selection]
+    pen(x,my-274,"已收集",19,SOFT)
+    pen(x+386,my-278,"%02d   /   08"%kept.size(),25,CELADON,NUM,2)
+    for i in diary.LETTERS.size():
+        var data=diary.LETTERS[i]
+        var y=my-205+i*65
+        var hot=selection==i
+        if hot:
+            wash(x,y-27.,408,55,Color(GOLD,.127))
+            stroke(x,y-27,x,y+28,GOLD,2.7)
+        pen(x+23.,y,"%02d"%(i+1),21,SOFT,NUM)
+        pen(x+75,y,data.title,23,GOLD if hot else TEXT,WEN)
+        if kept.has(str(i)):plane_brand(x+370.,y,12.,GOLD)
+        else:diamond(Vector2(x+370,y),6.,Color(SOFT,.55),false)
+        button(x,y-28,408.,56,"focus",i)
+    x=mx-263.
+    var top=my-284.
+    var info=kept.get(str(selection),{})
+    var img=null
+    if info.size():img=diary.contact_sheet(info.file,true)
+    wash(x+6,top+8,979,491,GHOST)
+    wash(x,top,979,491,CREAM)
+    for j in 20:
+        disc(Vector2(x+491.,top+12.+j*24.5),3.1,Color(INK,.18))
+    pen(x+39.,top+49.,focus.title,37,INK,WEN)
+    pen(x+445.,top+46.,focus.place,19,Color("526768"),zh,2)
+    var slot=Rect2(x+34,top+104.,420.,268.)
+    if img:fit_texture(img,slot)
+    else:
+        var p=focus.pos
+        map_slice(slot,Vector2(p.x,p.z),2.28)
+        var delta=Vector2(focus.view.x-p.x,focus.view.z-p.z)*2.28
+        var a=slot.get_center()
+        var b=a+delta.limit_length(119.)
+        ring(a,12.,GOLD,2.)
+        diamond(a,6.,GOLD)
+        draw_dashed_line(a,b,CELADON,1.9,6.)
+        glider(b,(-delta).angle()+PI*.5,11.,CELADON)
+    var foot="参考机位    ·    蓝色箭头指向拍摄对象"
+    if info:foot="第 %d 天     %s     %s"%( [int(info.day),info.time,info.weather] )
+    pen(x+35,top+425.,foot,18,INK,zh,0,377.)
+    if info:
+        postmark(x+888,top+70.,45.,Color(RUST,.78))
+        pen(x+543,top+68.,"见字如面",23,RUST,WEN)
+        paragraph(x+543,top+142.,focus.body,383.,23,INK,WEN,36.)
+        pen(x+932,top+427.,"——  "+focus.from,26,INK,WEN,2)
+    else:
+        postmark(x+616,top+123.,56.,Color(RUST,.68))
+        pen(x+551,top+244.,"尚未拆封",28,RUST,WEN)
+        paragraph(x+551,top+312.,focus.hint+"按 P 举起相机，等取景框亮起后拍摄。",350.,22,INK,WEN,35.)
+    label_button(x,my+275.,248,"F    标记机位",false,"photo_mark")
+    label_button(x+266.,my+275.,277,"Enter    前往机位",true,"photo_visit")
+    pen(x+975.,my+275.,"沙河邮局      /      第 %02d 封"%(selection+1),20,SOFT,WEN,2)
+    footer([["Q / E","分类"],["W / S","选信"],["F","标记"],["ENTER","前往"]])
+func album():
+    var photos=diary.state.photos
+    var base=mx-701
+    if photos.is_empty():
+        plane_brand(mx,my-81.,64.,GOLD)
+        pen(mx,my+56.,"你想把沙河的哪一刻留下来？",32,TEXT,WEN,1)
+        pen(mx,my+123.,"漫游时按 P 举起相机，按空格或鼠标左键拍照。",20,SOFT,zh,1)
+    else:
+        if show_detail:
+            var item=photos[selection]
+            var picture=diary.contact_sheet(item.file,true)
+            wash(0,0,w,h,Color("07151e",.974))
+            var area=Rect2(mx-700,my-395.,1400,743.)
+            if picture:fit_texture(picture,area,false)
+            else:pen(mx,my,"原图已移走",26,SOFT,WEN,1)
+            button(area.position.x,area.position.y,area.size.x,area.size.y,"photo",selection)
+            pen(mx-698,my+393.,item.place+"     "+item.time+"    /    "+item.weather,23,TEXT,WEN)
+            pen(mx+697,my+393.,"A / D    上一张与下一张       Esc    返回",19,SOFT,zh,2)
+            return
+        var page=int(selection/6)
+        for i in 6:
+            var index=i+page*6
+            if index>=photos.size():break
+            var item=photos[index]
+            var hot=index==selection
+            var x=base+(i%3)*475.
+            var y=my-292.+floori(i/3.)*286.
+            wash(x,y,444.,259.,GOLD if hot else CREAM)
+            var im=diary.contact_sheet(item.file)
+            if im:fit_texture(im,Rect2(x+8,y+8,428.,206.))
+            else:pen(x+222.,y+105,"原图已移走",19,INK,WEN,1)
+            pen(x+18,y+235.,item.place,20,INK,WEN)
+            pen(x+423.,y+235.,item.time+"     /     "+item.weather,17,INK,zh,2)
+            button(x,y,444.,259.,"photo",index)
+        pen(base,my+303.,"第 %d 页    /    共 %d 页     ·     已拍摄 %d 张"%[page+1,ceili(photos.size()/6.),int(diary.state.album_count)],19,SOFT)
+        label_button(mx+405,my+298,268.,"O    打开照片目录",false,"album")
+    footer([["Q / E","分类"],["A / D","翻看照片"],["ENTER","看大图"],["O","打开目录"]])
+func stamps():
+    var table=diary.EMBLEMS
+    for i in table.size():
+        var item=table[i]
+        var x=mx-707.+(i%3)*480.
+        var y=my-286.+floori(i/3.)*147.
+        var earned=diary.state.badges.has(item[0])
+        var hot=i==selection
+        wash(x,y,452.,127.,Color(GOLD,.11 if hot else .043))
+        if hot:box(x,y,452.,127.,Color(GOLD,.58))
+        var mark=Vector2(x+63.,y+60.)
+        var c=GOLD if earned else Color(SOFT,.52)
+        ring(mark,34.,c,1.6)
+        ring(mark,28.5,c,.97)
+        if earned:plane_brand(mark.x,mark.y,17.,c)
+        else:pen(mark.x,mark.y,"%02d"%(i+1),24,c,NUM,1)
+        pen(x+122,y+40,item[1],25,GOLD if earned else TEXT,WEN)
+        pen(x+122,y+84,item[2],17,SOFT,zh,0,314.)
+        button(x,y,452,127,"focus",i)
+    pen(mx,my+313,"已收集 %d / %d 枚纪念章"%[diary.state.badges.size(),diary.EMBLEMS.size()],20,CELADON,zh,1)
+    footer([["Q / E","分类"],["WASD","选择"]])
+func statistics():
+    var s=diary.state
+    var x=mx-700.
+    pen(x,my-249,"在这里的第 %d 天"%int(world.climate.day),46,GOLD,WEN)
+    pen(x,my-156,"遇见了 %d 位朋友，去过 %d 处地标，听了 %d 分钟的风。"%[s.friends.size(),s.places.size(),floori(s.seconds/60.)],22,TEXT,WEN)
+    var total=.0
+    for n in s.walk:total+=n
+    for i in 4:
+        var y=my-43.+i*92.
+        var v=s.walk[i]
+        pen(x,y,["步行与奔跑","自行车","电动车","遥控滑翔机"][i],21,TEXT)
+        pen(x+654.,y,dlabel(v),26,CELADON,NUM,2)
+        wash(x,y+30.,654.,4.,FAINT)
+        wash(x,y+30.,654.*v/maxf(.01,total),4.,GOLD)
+    x=mx+113.
+    pen(x,my-233,"来信进度",30,TEXT,WEN)
+    paragraph(x,my-155.,diary.guidance(),531.,22,GOLD)
+    pen(x,my-54,"最常说话的人",26,TEXT,WEN)
+    var people=s.friends.keys()
+    people.sort_custom(func(a,b):return s.friends[a]>s.friends[b])
+    if people.is_empty():pen(x,my+17.,"走近同学，按 E 与他们聊聊。",19,SOFT)
+    for i in mini(5,people.size()):
+        var y=my+15.+i*57
+        pen(x,y,people[i],21,TEXT)
+        pen(x+528,y,"%d 次"%s.friends[people[i]],19,CELADON,zh,2)
+    footer([["Q / E","分类"],["ESC","返回"]])
+

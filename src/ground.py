@@ -81,11 +81,13 @@ def ground(m):
         m.sides(water,level,-.55,9,'908879')
     strips(m,pool.buffer(.65,join_style='mitre'),.04,.65,.165,9,'dfdeda')
     strips(m,lake.buffer(.35),.02,.35,.18,17,'aaa69a')
+    water_first=len(m.colliders)
     m.hit(0,-.88,-47.85,31.9,4.12,53.1)
     m.hit(0,-.88,11.1,31.9,4.12,58.7)
     m.ramps.extend([])
     for (x,z),(xx,zz) in pair(list(lake.exterior.coords)):
         m.hit((x+xx)/2,-.82,(z+zz)/2,hypot(xx-x,zz-z)+.1,4.4,.4,-atan2(zz-z,xx-x))
+    m.extras['shore_range']=[water_first,len(m.colliders)]
     paths=[]; garden=[]
     def path(path,w=2.4):paths.append(line(path,w))
     for s in [-1,1]:

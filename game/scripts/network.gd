@@ -63,6 +63,7 @@ func prepare(data):
         route.rate=drive.speed
         for stop in drive.stops:
             route.stops.append([route.arc[int(stop[0])],int(stop[1])])
+        route.stops.sort_custom(func(a,b):return a[0]<b[0])
         drives.append(route)
     var pts=[]
     for p in data.track:pts.append_array(p)

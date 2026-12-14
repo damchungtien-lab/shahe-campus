@@ -25,6 +25,7 @@ var last_soil:=""
 var cached_buses=[]
 var radio_names=["风的来信","起飞前一分钟","南湖夜谈"]
 var meter:AudioEffectCapture
+var limiter:=AudioEffectHardLimiter.new()
 var measured:=0.
 var sample_frames:=0
 
@@ -73,6 +74,9 @@ func init(root):
         p.landed.connect(func():emit("step0",.105,.78))
         p.collided.connect(func():emit("bump",.27,random.randf_range(.91,1.12)))
     preference()
+    limiter.ceiling_db=-1.32
+    limiter.release=.156
+    AudioServer.add_bus_effect(0,limiter)
     if world.testing and "--monitor-audio" in OS.get_cmdline_user_args():
         meter=AudioEffectCapture.new()
         meter.buffer_length=.45
@@ -217,5 +221,17 @@ func _process(dt):
         if frames>0:
             var b=meter.get_buffer(frames)
             sample_frames+=frames
-            for i in range(0,b.size(),16):measured=maxf(measured,b[i].length())
+            for i in range(b.size()):measured=maxf(measured,maxf(absf(b[i].x),absf(b[i].y)))
+
+
+func shutdown():
+    set_process(false)
+    for p in loops.values()+oneshots+spatial+engines:
+        p.stream_paused=false
+        p.stop()
+        p.stream=null
+    bank.clear()
+    for i in range(AudioServer.get_bus_effect_count(0)-1,-1,-1):
+        if AudioServer.get_bus_effect(0,i) in [meter,limiter]:AudioServer.remove_bus_effect(0,i)
+    meter=null
 

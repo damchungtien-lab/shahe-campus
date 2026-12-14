@@ -25,7 +25,7 @@ def portal(m):
         m.sheet(0,4,w+2,21,.117,8,'bdbeba')
         m.extras['_approach'].append([x,z,23 if abs(sin(rot))>.7 else w,w if abs(sin(rot))>.7 else 27])
         if title=='南门':
-            m.sheet(0,9,68,31,.126,12,'b4aeac')
+            m.sheet(0,18,70,49,.126,12,'b4aeac')
             m.box(0,1.43,2.,18.28,2.68,1.45,6,'dbcdb8',hit=True)
             m.box(0,.246,2.06,18.59,.23,1.69,9,'99938d')
             calligraphy(m,0,1.49,2.742,'北京航空航天大学',1.72,.122,'f3c166',METAL)
@@ -58,9 +58,9 @@ def portal(m):
                     m.box(u*s,.72,2,1.,1.32,.66,11,'ecc392',hit=True)
                     m.box(u*s,1.39,2,1.15,.12,.82,9,'737174')
                 m.lights.append([*pos(xx,9.,6.43),12.1,2.8,'ffdaa4','night'])
-            m.hit(0,1.81,24.25,71,3.6,.26)
+            m.hit(0,1.81,42.25,71,3.6,.26)
             for s in [-1,1]:
-                m.hit(s*34.87,1.81,12.24,.39,3.6,24.64)
+                m.hit(s*34.87,1.81,21.24,.39,3.6,42.64)
         else:
             small=w<25
             outer=min(w*.43,14.85)

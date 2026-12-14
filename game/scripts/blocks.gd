@@ -48,12 +48,20 @@ static func colliders(root:Node3D, metadata:Dictionary):
     var solid := StaticBody3D.new()
     solid.name = "Solids"
     root.add_child(solid)
-    for row in metadata.hit:
+    # Keep water boundaries solid to players, transparent to camera rays.
+    var water := StaticBody3D.new()
+    water.name="Shore"
+    water.collision_layer=8
+    root.add_child(water)
+    var bounds=metadata.get("shore_range",[0,0])
+    for i in metadata.hit.size():
+        var row=metadata.hit[i]
+        var body=water if i>=bounds[0] and i<bounds[1] else solid
         var shape := BoxShape3D.new()
         shape.size = Vector3(row[3],row[4],row[5])
-        var key := solid.create_shape_owner(solid)
-        solid.shape_owner_set_transform(key,Transform3D(Basis(Vector3.UP,row[6]), position3(row)))
-        solid.shape_owner_add_shape(key,shape)
+        var key := body.create_shape_owner(body)
+        body.shape_owner_set_transform(key,Transform3D(Basis(Vector3.UP,row[6]), position3(row)))
+        body.shape_owner_add_shape(key,shape)
     for ramp in metadata.ramps:
         var shape := BoxShape3D.new()
         shape.size = Vector3(ramp[3], .24, Vector2(ramp[4],ramp[5]).length())

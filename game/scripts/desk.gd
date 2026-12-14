@@ -1,0 +1,348 @@
+extends "res://scripts/stationery.gd"
+## All pages are navigable without the mouse. Each clickable rectangle is
+## drawn in canvas coordinates, so HiDPI and window changes need no hit scaling.
+const MENU=[
+    ["漫游沙河","enter"],["选择旅程","slots"],["设置","settings"],["操作指南","guide"],["关于作品","credits"],["离开游戏","exit"]]
+const PAUSED=[
+    ["继续漫游","continue"],["校园地图","map"],["来信与相册","journal"],["计时挑战","trials"],["保存旅程","save"],["设置","settings"],["操作指南","guide"],["回到标题","return"],["保存并离开","exit"]]
+const MAP_TABS=["地标","朋友","校园生活","校园各区"]
+const LOG_TABS=["来信","相册","纪念章","足迹"]
+const PINS=[
+    ["世纪之钟",2.65,268.8,180],["南湖",-7,146,158],["天空之镜",0,43,180],["主楼连廊",0,-109,0],
+    ["图书馆圆庭",116,-8,169],["航空展坪",371,91,117],["老校机",444,-4,44],["田径场",380.45,329,168],
+    ["咏曼剧场",272,288,180],["南门",10,472,180]]
+const FRIENDS=["post","shelf","lake","hangar","runner","concert","brew"]
+const LIVING=[
+    ["树影咖啡",179,113,-32],["综合体育馆",272,312,0],["东篮球场",278,142,0],["西区蓝道",-243,205,-54],
+    ["实验区站",-156,79,175],["图书馆站",94,64,174],["体育馆站",229,264,-90],["东门站",399,30,0],["学生公寓站",209,-121,90]]
+const DISTRICT=["east","west","north","teaching1","teaching3","lab1","resort","conference","westhall","eastfood"]
+var previous_tab:=0
+var map_index:=0
+var press_at:=Vector2.ZERO
+var note_labels=["C","D","E","F","G","A","B","C","D"]
+var hold_detail:=false
+var hover_button:=[]
+var start_prefs={}
+var recent_photo=""
+var seen_tip=false
+
+func init(root):
+    world=root
+    player=world.player
+    diary=world.journey
+    zh=world.font
+    mouse_filter=MOUSE_FILTER_IGNORE
+    set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    process_priority=99
+    for group in [PINS,[],LIVING,[]]:
+        var children=[]
+        for row in group:children.append([row[0],Vector3(row[1],.18,row[2]),deg_to_rad(row[3])])
+        map_filters.append(children)
+    for id in FRIENDS:
+        var p=root.people.observers[id]
+        var point=diary.nav.safe_point(p.where+p.travel*2.11,4.) if id!="concert" else p.where+p.travel*2.11
+        if point.distance_to(p.where)>4.:point=p.where+p.travel*2.11
+        map_filters[1].append([p.full_name+"   ·   "+p.interest,point,diary.face(point,p.where)])
+    for id in DISTRICT:map_filters[3].append([diary.nav.title(id),diary.nav.pos(id),PI])
+    map_list=map_filters[0]
+func reset_messages():
+    messages.clear()
+    toast_age=0.
+    caption_left=0.
+func message(s:String):
+    if messages.size() and messages[-1]==s:return
+    if messages.size()>=3:messages.pop_front()
+    messages.append(s)
+    if messages.size()==1:toast_age=.0
+    else:toast_age=maxf(1.87,toast_age)
+func enter(id:String,prior:String):
+    here=.0
+    buttons.clear()
+    hover_button.clear()
+    pointer_mode=false
+    selection=0
+    tab=0
+    map_grab=false
+    show_detail=false
+    match id:
+        "map":
+            map_zoom=1.
+            map_pos=Vector2.ZERO
+            select_map(0,true)
+        "photo":clean_photo=false
+        "slots":
+            slot_info=[]
+            for i in 3:slot_info.append(world.archive.read(world.archive.slot_name(i+1)))
+            selection=world.archive.slot-1
+        "journal":
+            if diary.state.letters.size():
+                var best_stamp=""
+                for key in diary.state.letters:
+                    if diary.state.letters[key].file>best_stamp:
+                        selection=int(key)
+                        best_stamp=diary.state.letters[key].file
+            else:selection=0
+        "settings":tab=world.prefs.section
+        "talk":selection=world.moments.chosen
+        "pause","title":selection=0
+        "guide":tab=0
+    if prior in ["play","bus","title","pause"] and id not in ["play","bus","photo","talk","piano","title"]:world.sound.emit("click",.1,.89)
+    queue_redraw()
+func _process(dt):
+    time+=dt
+    here+=dt
+    caption_left=maxf(caption_left-dt,.0)
+    if world.screen in ["play","photo","bus","piano"]:
+        if messages.size():
+            toast_age+=dt
+            if toast_age>3.44:
+                messages.pop_front()
+                toast_age=.0
+    if world.screen=="map" and map_zoom>1.:
+        var p=Input.get_vector("left","right","forward","back")
+        if p.length_squared()>.0:
+            map_pos+=p*dt*468./map_zoom
+            clamp_map()
+    queue_redraw()
+
+func select_map(index:int,nearest:=false):
+    map_list=map_filters[index]
+    tab=index
+    selection=0
+    if nearest:
+        var best=INF
+        for i in map_list.size():
+            var d=player.global_position.distance_squared_to(map_list[i][1])
+            if d<best:
+                best=d
+                selection=i
+        if best>2600.:selection=0
+    if map_zoom>1.:centre_map()
+func centre_map():
+    var p=map_list[selection][1]
+    map_pos=Vector2(p.x,p.z)
+    clamp_map()
+func clamp_map():
+    if map_view.size.y<=0:return
+    var r=map_view.size*.5/map_factor()
+    var limit=Vector2(maxf(.0,540.-r.x),maxf(.0,540.-r.y))
+    map_pos=map_pos.clamp(-limit,limit)
+func map_factor()->float:return map_view.size.y*map_zoom/952.
+func map_world(p:Vector2)->Vector3:
+    var a=map_pos+(p-map_view.get_center())/map_factor()
+    return Vector3(clampf(a.x,-523.,523.),.22,clampf(a.y,-488.,488.))
+func map_screen(p:Vector3)->Vector2:
+    return map_view.get_center()+(Vector2(p.x,p.z)-map_pos)*map_factor()
+func zoom_by(delta:float,focus:Vector2):
+    var initial=map_world(focus)
+    map_zoom=clampf(map_zoom*pow(1.4,delta),1.,7.)
+    var after=map_world(focus)
+    map_pos+=Vector2(initial.x-after.x,initial.z-after.z)
+    clamp_map()
+func map_go():
+    var pin=map_list[selection]
+    diary.clear_mark()
+    world.travel(pin[1],pin[2],pin[0].get_slice("   ",0))
+func map_pin():
+    var pin=map_list[selection]
+    diary.mark(pin[1],pin[0])
+    world.resume_play()
+func pin_letter(jump:bool):
+    var dst=diary.LETTERS[selection]
+    if jump:
+        var angle=diary.face(dst.view,dst.pos)
+        world.travel(dst.view,angle,dst.place)
+        var q=dst.pos-(player.global_position+Vector3.UP*1.39)
+        player.view_pitch=clampf(asin(clampf(q.normalized().y,-1.,1.)),-1.2,1.06)
+        player.update_camera(.01,true)
+    else:
+        diary.mark(dst.view,dst.place)
+        world.resume_play()
+func page_count()->int:
+    match world.screen:
+        "title":return MENU.size()
+        "pause":return PAUSED.size()
+        "slots","trials":return 3
+        "settings":return world.prefs.ROWS[tab].size()
+        "map":return map_list.size()
+        "talk":return world.moments.choices.size()
+        "journal":return [diary.LETTERS.size(),maxi(1,diary.state.photos.size()),diary.EMBLEMS.size(),1][tab]
+    return 1
+func cycle_tab(delta:int,exact:=-1):
+    var maximum=4 if world.screen in ["journal","map"] else 3
+    tab=posmod(tab+delta,maximum) if exact<0 else exact
+    selection=0
+    show_detail=false
+    match world.screen:
+        "settings":world.prefs.section=tab
+        "map":select_map(tab,true)
+    world.sound.emit("mail",.08,1.13)
+func advance(step:int):
+    var n=page_count()
+    selection=posmod(selection+step,n)
+    if world.screen=="map" and map_zoom>1.:centre_map()
+    if n>1:world.sound.emit("click",.082,.96)
+func adjust(delta:int):
+    world.prefs.change(world.prefs.ROWS[tab][selection],delta)
+func key_pressed(k):
+    var page=world.screen
+    if k==KEY_ESCAPE or (page=="guide" and k==KEY_F1) or (page=="map" and k==KEY_M) or (page=="journal" and k==KEY_J) or (page=="trials" and k==KEY_G):
+        if show_detail:
+            show_detail=false
+            return
+        if page=="title":
+            selection=MENU.size()-1
+            return
+        world.back()
+        return
+    if page in ["guide","map","journal","settings"] and k in [KEY_Q,KEY_E,KEY_TAB]:
+        cycle_tab(-1 if k==KEY_Q else 1)
+        return
+    if page=="settings":
+        if k in [KEY_A,KEY_LEFT,KEY_D,KEY_RIGHT]:
+            adjust(-1 if k in [KEY_LEFT,KEY_A] else 1)
+            return
+    if page=="map":
+        match k:
+            KEY_EQUAL,KEY_KP_ADD,KEY_PLUS:zoom_by(1,map_view.get_center())
+            KEY_MINUS,KEY_KP_SUBTRACT:zoom_by(-1,map_view.get_center())
+            KEY_F,KEY_SPACE:map_pin()
+            KEY_X:
+                diary.clear_mark()
+                world.sound.emit("click",.12)
+            KEY_LEFT:cycle_tab(-1)
+            KEY_RIGHT:cycle_tab(1)
+            KEY_UP:advance(-1)
+            KEY_DOWN:advance(1)
+            KEY_ENTER,KEY_KP_ENTER:map_go()
+        return
+    if page=="journal":
+        if k==KEY_F and tab==0:
+            pin_letter(false)
+            return
+        if k==KEY_O and tab==1:
+            view_folder()
+            return
+        if k in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]:
+            advance(-1 if k in [KEY_LEFT,KEY_A] else 1)
+            return
+        if k in [KEY_UP,KEY_DOWN,KEY_W,KEY_S]:
+            var n=[1,3,3,1][tab]
+            advance(n*(-1 if k in [KEY_UP,KEY_W] else 1))
+            return
+    if page=="guide" and k in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
+        cycle_tab(-1 if k in [KEY_LEFT,KEY_A] else 1)
+        return
+    if page=="talk" and k>=KEY_1 and k<=KEY_3:
+        world.moments.pick(k-KEY_1)
+        return
+    match k:
+        KEY_W,KEY_UP,KEY_LEFT,KEY_A:advance(-1)
+        KEY_S,KEY_DOWN,KEY_RIGHT,KEY_D:advance(1)
+        KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_E:activate()
+func view_folder():
+    if world.archive.writable and not world.testing:OS.shell_open(world.archive.album_dir())
+func activate():
+    var page=world.screen
+    match page:
+        "title","pause":
+            var action=(MENU if page=="title" else PAUSED)[selection][1]
+            match action:
+                "enter":world.enter(true)
+                "continue":world.back()
+                "save":
+                    world.resume_play()
+                    diary.save_now(true)
+                "return":world.to_title()
+                "exit":world.leave()
+                _:world.open_page(action)
+        "slots":
+            world.archive.select(selection+1)
+            world.enter(true)
+        "settings":adjust(1)
+        "talk":world.moments.pick(selection)
+        "map":map_go()
+        "trials":world.start_trial(selection)
+        "journal":
+            if tab==0:pin_letter(true)
+            elif tab==1 and diary.state.photos.size()>0:show_detail=not show_detail
+        "guide":cycle_tab(1)
+        "credits":world.back()
+func hit(p:Vector2):
+    for i in range(buttons.size()-1,-1,-1):
+        if buttons[i][0].has_point(p):return buttons[i]
+    return []
+func pointer(e):
+    mouse_at=e.position
+    if e is InputEventMouseMotion:
+        if map_grab and world.screen=="map":
+            map_pos-=e.relative/map_factor()
+            drag_count+=e.relative.length()
+            clamp_map()
+            return
+        pointer_mode=true
+        var under=hit(mouse_at)
+        if under.size() and under[1] in ["pick","option","focus","keyboard","person","view"]:
+            if under[1]!="keyboard" and under[2]>=0:selection=under[2]
+            hovered_label=under[1]
+        return
+    if not e is InputEventMouseButton:return
+    if not e.pressed:
+        if e.button_index==MOUSE_BUTTON_LEFT:map_grab=false
+        return
+    var action=hit(e.position)
+    if e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
+        var step=1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1
+        if world.screen=="map" and map_view.has_point(e.position):zoom_by(-step,e.position)
+        else:advance(step)
+        return
+    if e.button_index==MOUSE_BUTTON_RIGHT:
+        if world.screen=="map" and map_view.has_point(e.position):
+            diary.mark(map_world(e.position),"自定位置")
+        elif world.screen=="talk":world.moments.end_talk()
+        elif world.screen=="piano":world.moments.leave_piano()
+        elif show_detail:show_detail=false
+        elif world.screen!="title":world.back()
+        return
+    if e.button_index!=MOUSE_BUTTON_LEFT:return
+    if world.screen=="map" and map_view.has_point(e.position) and action.is_empty():
+        map_grab=true
+        drag_count=0.
+        return
+    if action.is_empty():return
+    var i=action[2]
+    match action[1]:
+        "pick":
+            selection=i
+            activate()
+        "option":
+            selection=i
+            adjust(action[3])
+        "back":
+            if show_detail:show_detail=false
+            else:world.back()
+        "focus":
+            selection=i
+            if world.screen=="map":
+                if e.double_click:map_go()
+                elif map_zoom>1.:centre_map()
+        "point":
+            selection=i
+            if e.double_click:map_go()
+        "tab":cycle_tab(0,i)
+        "keyboard":world.moments.play_note(i)
+        "leave":world.moments.leave_piano()
+        "travel":map_go()
+        "mark":map_pin()
+        "unmark":diary.clear_mark()
+        "album":view_folder()
+        "photo_visit":pin_letter(true)
+        "photo_mark":pin_letter(false)
+        "photo":
+            if show_detail:show_detail=false
+            else:
+                selection=i
+                show_detail=true
+        "page":advance(i)
+        "zoom":zoom_by(i,map_view.get_center())
+

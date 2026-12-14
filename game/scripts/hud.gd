@@ -1,0 +1,249 @@
+extends "res://scripts/book_ui.gd"
+func _draw():
+    if world==null or world.clean:return
+    w=size.x
+    h=size.y
+    mid=size*.5
+    mx=mid.x
+    my=mid.y
+    inset=(size-Vector2(1600,900))*.5
+    buttons.clear()
+    match world.screen:
+        "play","bus":ambient_ui()
+        "talk":dialogue()
+        "photo":graticule()
+        "piano":keys_screen()
+        "map":campus_map()
+        "journal":logbook()
+        "guide":how_to()
+        "trials":trials()
+        "title":main_menu(false)
+        "pause":main_menu(true)
+        "settings":settings()
+        "slots":slots()
+        "credits":credits()
+        _:
+            pen(60.,76.,world.screen,24,TEXT,NUM)
+    if world.fading>0.:wash(0,0,w,h,Color(NAVY,clampf(world.fading*1.77,.0,1.)))
+
+func main_menu(paused:bool):
+    var db=world.archive.current
+    var x=mx-680.
+    var arr=PAUSED if paused else MENU
+    var a=.914 if paused else .854
+    fade(0,0,x+237.,h,Color(NAVY,.98),Color(NAVY,a))
+    fade(x+237.,0,618.,h,Color(NAVY,a),Color(NAVY,.0))
+    fade(0,h-160.,w,160.,Color(NAVY,.0),Color(NAVY,.74),true)
+    if paused:wash(0,0,w,h,Color("001728",.32))
+    var top=my-373.
+    plane_brand(x+19,top+7,18.,GOLD)
+    pen(x+56,top+8,"SHAHE    /    WIND LETTERS",21,TEXT,NUM)
+    var y=my-14.
+    var delta=55.
+    if paused:
+        pen(x-7,top+92,"稍作停留",69,TEXT,PEN)
+        pen(x,top+157,diary.current_place+"     /     第 %d 天     %s    %s"%[int(world.climate.day),world.climate.time_label(),world.climate.weather_label()],20,CELADON)
+        y=my-150.
+        delta=51.
+    else:
+        var dy=3.*sin(time*.68)
+        pen(x-16,top+150+dy,"沙河",167,CREAM,PEN)
+        wash(x+321,top+147+dy,34,61,RUST)
+        pen(x+338,top+164+dy,"风",25,CREAM,PEN,1)
+        pen(x+338,top+190+dy,"信",25,CREAM,PEN,1)
+        stroke(x,top+278,x+58,top+278,Color(GOLD,.72),2.)
+        pen(x+83,top+279,"风  的  来  信",40,GOLD,WEN)
+    for i in arr.size():
+        var sy=y+i*delta
+        var active=selection==i
+        var label=arr[i][0]
+        if not paused and i==0 and not db.is_empty():label="继续旅程"
+        if active:
+            fade(x-31,sy-delta*.423,363.,delta*.846,Color("f2dbb2",.19),Color("fbd695",0.))
+            stroke(x-31,sy-delta*.405,x-31,sy+delta*.405,GOLD,3.)
+            plane_brand(x+9,sy+1,11.,GOLD)
+        pen(x+(40 if active else 5),sy,label,26 if active else 23,GOLD if active else TEXT,WEN)
+        if i==0 and not paused:
+            var tag="旅程 %02d"%world.archive.slot+("    ·    "+db.get("area","") if db.size() else "")
+            pen(x+180,sy+1,tag,17,SOFT,zh,0,300)
+        button(x-35,sy-delta*.49,392,delta*.98,"pick",i)
+    stroke(x,my+346,x+287,my+346,FAINT)
+    var bl=x
+    bl=cap(bl,my+386,"W / S","选择",TEXT,true)
+    cap(bl,my+386,"ENTER","确定",TEXT,true)
+    if not paused:
+        pen(w-66,h-73,"北京航空航天大学    沙河校区",20,TEXT,WEN,2,-1,true)
+        pen(w-66,h-42,"AUTUMN     /     2026                       SHAHE, BEIJING",17,Color(TEXT,.86),NUM,2,-1,true)
+        if here<.69:wash(0,0,w,h,Color(NAVY,clampf(.93-here*1.64,.0,.9)))
+    elif world.archive.last_written>0:
+        pen(w-66,h-64,"本地存档    /    旅程 %02d"%world.archive.slot,18,TEXT,zh,2)
+func settings():
+    var pref=world.prefs
+    start_book("设置","PREFERENCES",pref.TABS)
+    var rows=pref.ROWS[tab]
+    var x=mx-712.
+    for i in rows.size():
+        var row=rows[i]
+        var active=selection==i
+        var y=my-259+i*70
+        if active:
+            wash(x,y-32,829,64,Color(TEXT,.091))
+            stroke(x,y-32,x,y+32,GOLD,3.)
+        var c=GOLD if active else TEXT
+        pen(x+26,y,row[1],23,c)
+        pen(x+566,y,"‹",40,c,NUM,1)
+        pen(x+666,y,pref.formatted(row),23,c,zh,1)
+        pen(x+769,y,"›",40,c,NUM,1)
+        stroke(x,y+34,x+829,y+34,Color(FAINT,.5*FAINT.a))
+        button(x,y-34,625,68,"option",i,-1)
+        button(x+625,y-34,207,68,"option",i,1)
+    x=mx+205.
+    pen(x,my-258,"说明",28,GOLD,WEN)
+    paragraph(x,my-191,pref.NOTES[rows[selection][0]],487,22,TEXT)
+    stroke(x,my+99,x+503,my+99,FAINT)
+    pen(x,my+155,"渲染设备",21,SOFT)
+    pen(x,my+201,pref.gpu,25,TEXT,NUM,0,504)
+    var status="光追已启用" if world.ray_on else ("支持硬件光追" if pref.rt_capable else "常规渲染")
+    pen(x,my+252,str(DisplayServer.window_get_size().x)+" × "+str(DisplayServer.window_get_size().y)+"     "+status,18,CELADON)
+    footer([["Q / E","选项卡"],["W / S","选择"],["A / D","调整"],["ESC","保存并返回"]])
+func slots():
+    start_book("选择旅程","THREE JOURNEYS")
+    for i in 3:
+        var item=slot_info[i]
+        var x=mx-709.+482*i
+        var y=my-244.
+        var hot=i==selection
+        wash(x,y,444,477,CREAM if hot else Color(CREAM,.064))
+        box(x,y,444,477,Color(CREAM,.23))
+        var ink=INK if hot else TEXT
+        var tag=RUST if hot else CELADON
+        pen(x+40,y+58,"旅程",25,ink,WEN)
+        pen(x+105,y+54,"0"+str(i+1),38,tag,NUM)
+        stroke(x+40,y+103,x+404,y+103,Color(ink,.24))
+        if item.is_empty():
+            plane_brand(x+204,y+215,65.,Color(tag,.78))
+            pen(x+222,y+332,"一封空白的信",29,ink,WEN,1)
+            pen(x+222,y+411,"从世纪之钟出发",19,tag,null,1)
+        else:
+            pen(x+40,y+162,item.get("area","沙河"),40,ink,WEN)
+            pen(x+40,y+223,"第 %d 天     ·     %d 分钟"%[item.day,ceili(item.seconds/60.)],21,ink)
+            pen(x+40,y+275,"%d 封来信     %d 张照片"%[item.letters.size(),item.album_count],21,ink)
+            pen(x+40,y+340,item.stamp,23,tag,NUM)
+            pen(x+40,y+410,"继续这段旅程",20,ink)
+        button(x,y,444,477,"pick",i)
+    pen(mx,my+302,"每段旅程独立保存照片、来信、朋友和计时纪录。",19,SOFT,zh,1)
+    footer([["A / D","选择"],["ENTER","出发"]])
+func credits():
+    start_book("关于作品","CREDITS   &   SOURCES")
+    var x=mx-693.
+    pen(x,my-230,"沙河 · 风的来信",55,TEXT,PEN)
+    pen(x,my-147,"北京航空航天大学沙河校区    /    独立校园漫游作品",24,GOLD,WEN)
+    paragraph(x,my-64,"地面布局参照校方 2026 年秋季平面图、公开影像与开放地理数据。人物、情节、公共空间内景和部分地标为艺术创作。此作与学校没有隶属关系，仅供游戏探索。",596,21,SOFT)
+    postmark(x+74,my+206,62.,Color(CORAL,.75))
+    x=mx+37
+    var refs=[
+        ["引擎与声音","Godot Engine   /   原创配乐与合成环境音"],
+        ["地图及地理数据","© OpenStreetMap contributors   ·   ODbL 1.0"],
+        ["材质与人物基础","Poly Haven   /   MakeHuman"],
+        ["字体","霞鹜文楷   /   马善政楷书   /   Barlow Condensed"],
+        ["资料与授权","详见随附文件中的考据笔记与第三方许可。"]]
+    for i in refs.size():
+        var y=my-240+i*119
+        pen(x,y,refs[i][0],19,CELADON)
+        pen(x,y+45,refs[i][1],21,TEXT,null,0,657)
+    footer([["ESC","返回"]])
+
+
+const GUIDE=[
+    [
+        ["W A S D","相对镜头移动，配合鼠标或方向键环顾"],
+        ["SHIFT / CTRL","按住冲刺或慢走"],
+        ["SPACE","跳跃，坐下时起身"],
+        ["E","和人聊聊、坐下、弹琴或查看公告栏"],
+        ["V","切换第一人称与第三人称"],
+        ["M","打开地图，Enter 快速前往，F 标记位置"],
+        ["J","读信、查看相册、纪念章与个人足迹"],
+        ["HOME","回到大钟广场"],
+        ["F5 / ESC","保存旅程或暂停"]],
+    [
+        ["1 / 2","在开阔处骑车或驾驶电动车"],
+        ["3","放飞遥控滑翔机，再按一次回到放飞处"],
+        ["F","使用身边的车、乘接驳车或下车"],
+        ["W / S","前进或倒车，驾驶滑翔机时俯冲或抬头"],
+        ["A / D","左右转向，空中横滚转弯"],
+        ["E / Q","滑翔机升高或降低"],
+        ["H / SPACE","车铃或鸣笛，空格制动"],
+        ["SHIFT","按住加速"],
+        ["G / X","选择计时挑战或退出计时"]],
+    [
+        ["P / RMB","举起相机或收起相机"],
+        ["WASD / E Q","移动相机，Shift 加速，滚轮变焦"],
+        ["SPACE / LMB","拍照，原图自动保存到本地"],
+        ["G / TAB","取景网格和界面开关"],
+        ["T / R","快进至下一时段或切换天气"],
+        ["N","切换原创曲目或关闭电台"],
+        ["TAB","漫游时隐藏界面"],
+        ["F11","切换全屏与窗口"],
+        ["F1","查看操作指南"]]]
+const TIPS=[
+    ["第一封信","站在钟前按 P，把钟放进镜头。取景框亮起后按空格，再按 P 收起相机，按 J 拆信。","地图里的朋友","按 M 打开地图，用 Q / E 换到朋友页。陆遥在钟旁，顾明等在图书馆，周小满在湖边。"],
+    ["接驳车","地图的校园生活页标出了站点。接驳车停稳后靠近按 F 上车，再按 F 下车。","穿过光圈","在 G 菜单中选择任意挑战。穿过金色圆环，青色标记指向前方。第二次挑战时可以追逐自己的最佳纪录。"],
+    ["相册","J 打开手记，用 Q / E 换页。A / D 翻看照片，Enter 放大，O 打开本地目录。","时间的礼物","为八张来信拍齐照片之后，去天空之镜南岸按 E。也可以在大钟旁和陆遥聊聊。"]]
+func how_to():
+    start_book("操作指南","FIELD NOTES",["漫游","交通与挑战","摄影与时间"])
+    var x=mx-692.
+    var rows=GUIDE[tab]
+    for i in rows.size():
+        var y=my-264.+i*67.
+        var row=rows[i]
+        pen(x,y,row[0],24,GOLD,NUM)
+        pen(x+189,y,row[1],21,TEXT,zh,0,588.)
+        stroke(x,y+31.,x+795.,y+31.,Color(CELADON,.122))
+    var notes=TIPS[tab]
+    x=mx+187.
+    for i in 2:
+        var top=my-247.+i*258
+        plane_brand(x+13.,top,14.7,CELADON)
+        pen(x+57.,top,notes[2*i],29,TEXT,WEN)
+        paragraph(x,top+67,notes[2*i+1],480,21,SOFT,null,38.)
+    footer([["Q / E","换页"],["ESC","返回"]])
+func trials():
+    start_book("计时挑战","AGAINST THE CLOCK")
+    var course=world.course
+    var best=diary.state.best
+    for j in 3:
+        var spec=course.EVENTS[j]
+        var x=mx-714.+483.*j
+        var y=my-266.
+        var hot=selection==j
+        wash(x,y,453,516,Color(CREAM,.14 if hot else .047))
+        if hot:stroke(x,y-3.,x+453.,y-3.,GOLD,3.14)
+        var area=Rect2(x+12,y+13,429,192)
+        if course.gates.size()<=j:course.prepare(j)
+        var line=course.gates[j]
+        var lo=Vector2.INF
+        var hi=-Vector2.INF
+        for loc in line:
+            var v=Vector2(loc.x,loc.z)
+            hi=hi.max(v)
+            lo=lo.min(v)
+        var factor=minf(370./(hi.x-lo.x+1.),150./(hi.y-lo.y+1.))
+        map_slice(area,(lo+hi)*.5,factor)
+        var poly=PackedVector2Array()
+        for pos in line:poly.append(area.get_center()+(Vector2(pos.x,pos.z)-(lo+hi)*.5)*factor)
+        draw_polyline(poly,GOLD if hot else CELADON,3.,true)
+        for dot in poly:disc(dot,2.3,TEXT)
+        plane_brand(poly[0].x,poly[0].y,11.,CORAL)
+        pen(x+30.,y+250.,spec[1],30,GOLD if hot else TEXT,WEN)
+        pen(x+420,y+249.,["跑步","骑行","飞行"][j],19,SOFT,null,2)
+        paragraph(x+30.,y+306.,spec[2],388.,19,TEXT,zh,30.)
+        stroke(x+30.,y+399,x+421.,y+399.,FAINT)
+        var record=course.fmt(best[spec[0]].time) if best.has(spec[0]) else "—"
+        pen(x+30.,y+440.,"个人最佳",18,SOFT)
+        pen(x+422.,y+440.,record,24,CELADON,NUM,2)
+        pen(x+30.,y+478.,"金翼目标",18,SOFT)
+        pen(x+422.,y+478.,course.fmt(spec[4]),24,GOLD,NUM,2)
+        button(x,y-15.,453.,555.,"pick",j)
+    pen(mx,my+308.,"按 Enter 前往起点，倒计时后出发。中途按 X 可以自由离开。",20,SOFT,zh,1)
+    footer([["A / D","选择"],["ENTER","开始"],["ESC","返回"]])
+

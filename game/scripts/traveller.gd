@@ -63,6 +63,7 @@ func initialise(root,camera:Camera3D):
     world=root
     cam=camera
     name="Traveller"
+    collision_mask=1|8
     add_child(collider)
     _shape()
     floor_snap_length=.34
@@ -104,6 +105,7 @@ func _can_fit(pos:Vector3,car:bool,angle:float)->bool:
     var probe=PhysicsShapeQueryParameters3D.new()
     var box=BoxShape3D.new()
     box.size=Vector3(1.92,1.47,4.39) if car else Vector3(.72,1.73,.72)
+    probe.collision_mask=1|8
     probe.shape=box
     probe.transform=Transform3D(Basis(Vector3.UP,angle),pos+Vector3.UP*(.99 if car else .93))
     probe.exclude=[get_rid()]
@@ -278,6 +280,7 @@ func mouse_motion(rel:Vector2):
     var k=.00245*world.sensitivity
     if photo:k*=.53
     view_yaw-=rel.x*k
+    if world.archive.preference.invert:rel.y*=-1.
     view_pitch=clampf(view_pitch-rel.y*k,-1.40,1.32)
 
 func scroll(amount:float):
@@ -308,6 +311,7 @@ func _physics_process(dt):
         if mode==WALK:
             var intent=right(view_yaw)*direction.x+forward(view_yaw)*direction.y
             var desired=intent*(6.7 if boost else 2.43)
+            if world.moments.had_coffee>0. and boost and not world.course.running:desired*=1.16
             if Input.is_action_pressed("stroll"):desired=intent*1.46
             var hvel=Vector3(velocity.x,0,velocity.z)
             hvel=hvel.move_toward(desired,dt*(24. if is_on_floor() else 7.5))
@@ -410,6 +414,8 @@ func _fly(dt:float,turn:float,thrust:float,boost:bool,brake:bool):
 
 func _process(dt):
     if not initialised or not active:return
+    var directional=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+    if directional.length_squared()>.01:mouse_motion(directional*dt*700.)
     if photo:
         var delta=forward(view_yaw)*Input.get_axis("back","forward")+right(view_yaw)*Input.get_axis("left","right")
         delta.y=Input.get_axis("descend","ascend")
@@ -447,7 +453,7 @@ func update_camera(dt:float,snap:=false):
     eye.y=maxf(eye.y,.29)
     cam.global_position=eye
     cam.look_at(eye+dir,Vector3.UP)
-    if mode==PLANE:cam.rotate_object_local(Vector3.BACK,-bank*.115)
+    if mode==PLANE and world.archive.preference.motion:cam.rotate_object_local(Vector3.BACK,-bank*.115)
     var goal_fov=photo_fov if photo else (59.+3.8*smoothstep(2.,7.,absf(ground_speed))+6.*smoothstep(8.,29.,absf(ground_speed)))
     cam.fov=goal_fov if snap else lerpf(cam.fov,goal_fov,1.-exp(-dt*5.))
     var close=follow_length<.69

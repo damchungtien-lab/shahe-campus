@@ -25,6 +25,31 @@ func run(root,path):
     var job=JSON.parse_string(FileAccess.get_file_as_string(path))
     for i in 12:await get_tree().physics_frame
     for item in job:
+        if item.has("weather"):world.climate.set_weather(int(item.weather),true)
+        if item.has("fast"):
+            Engine.time_scale=clampf(item.fast,.05,10.)
+        if item.has("rt"):world.enable_rt(item.rt)
+        if item.has("quality"):
+            world.archive.preference.quality=int(item.quality)
+            world.prefs.quality()
+        if item.has("keylist"):
+            for letter in item.keylist:
+                key(letter,true)
+                key(letter,false)
+        if item.has("mouse"):
+            var m=InputEventMouseMotion.new()
+            m.relative=Vector2(item.mouse[0],item.mouse[1])
+            m.position=Vector2(item.get("x",0),item.get("y",0))
+            Input.parse_input_event(m)
+            Input.flush_buffered_events()
+        if item.has("click"):
+            for down in [true,false]:
+                var m=InputEventMouseButton.new()
+                m.pressed=down
+                m.button_index=int(item.get("button",1))
+                m.position=Vector2(item.click[0],item.click[1])
+                Input.parse_input_event(m)
+                Input.flush_buffered_events()
         if item.has("pos"):
             p.teleport(Blocks.position3(item.pos),deg_to_rad(item.get("heading",180.)))
             await get_tree().physics_frame
@@ -34,6 +59,11 @@ func run(root,path):
         if item.has("key"):
             key(item.key,true)
             key(item.key,false)
+        if item.has("look"):
+            var delta=Blocks.position3(item.look)-p.global_position-Vector3.UP*1.39
+            p.view_yaw=atan2(delta.x,delta.z)
+            p.view_pitch=asin(delta.normalized().y)
+            p.since_look=-15.
         if item.has("yaw"):
             p.since_look=-15.
             p.view_yaw=deg_to_rad(item.yaw)
@@ -43,6 +73,7 @@ func run(root,path):
             for last in keys: key(last,false)
             keys=item.keys
             for k in keys:key(k,true)
+        if item.has("follow"):await follow_course(item.follow)
         var start=p.position
         var ms=Time.get_ticks_msec()
         var frames=Engine.get_frames_drawn()
@@ -50,10 +81,14 @@ func run(root,path):
         await RenderingServer.frame_post_draw
         var fps=(Engine.get_frames_drawn()-frames)*1000./maxi(1,Time.get_ticks_msec()-ms)
         var row={"id":item.get("id",""),"pos":[p.position.x,p.position.y,p.position.z],"mode":p.mode,"speed":p.ground_speed,"move":start.distance_to(p.position),"yaw":rad_to_deg(p.heading),"game_fps":fps,"ground":p.is_on_floor(),"photo":p.photo,"ok":true}
+        var diary=world.journey
+        var album=diary.state
+        row.merge({"screen":world.screen,"action":world.moments.command,"person":world.moments.person,"time":world.climate.time_label(),"weather":world.climate.mode,"saved":world.archive.current.size()>0,"recovered":world.archive.recovered,"slot":world.archive.slot,"letters":album.letters.size(),"subjects":diary.subject,"photos":album.album_count,"route":album.delivery,"badges":album.badges.size(),"choice":world.ui.selection,"tab":world.ui.tab,"sit":p.in_seat,"race":world.course.running,"event":world.course.event,"trial_time":world.course.elapsed,"record":world.course.old_record,"segment":world.course.segment,"music":world.moments.tuned,"pin":diary.pin.is_finite(),"badge":album.badges.has(item.get("badge","")),"rt":world.ray_on and world.ray.loaded,"rt_count":world.ray.trace_count,"clean":world.clean,"quality":world.prefs.prefs.quality,"sound":world.sound.measured})
         if item.has("expect"):
             for k in item.expect:
                 var expected=item.expect[k]
-                if expected is Array:row.ok=row.ok and row[k]>=expected[0] and row[k]<=expected[1]
+                if not row.has(k):row.ok=false
+                elif expected is Array:row.ok=row.ok and row[k]>=expected[0] and row[k]<=expected[1]
                 else:row.ok=row.ok and row[k]==expected
             if not row.ok:failures+=1
         if item.has("path"):
@@ -66,4 +101,55 @@ func run(root,path):
     out.store_string(JSON.stringify(results,"  "))
     out.close()
     print("INPUT TEST ",results.size()," phases, ",failures," failures")
-    get_tree().quit(1 if failures else 0)
+    print("MIXED frames=",world.sound.sample_frames," peak=",world.sound.measured," cues=",world.sound.sound_ids," footfalls=",world.sound.footsteps)
+    world.finish(1 if failures else 0)
+
+# Route-following test input. The ordinary controller moves the body. No
+# transforms or scores are changed by this driver during a timed event.
+var controls={}
+func send_control(id:String,value:float):
+    var amount=clampf(value,0.,1.)
+    if controls.has(id) and absf(controls[id]-amount)<.001:return
+    controls[id]=amount
+    var e=InputEventAction.new()
+    e.action=id
+    e.pressed=amount>.001
+    e.strength=amount
+    Input.parse_input_event(e)
+func follow_course(limit:float):
+    var trial=world.course
+    var elapsed=.0
+    var prev_segment=0
+    var turn=.0
+    while trial.running and elapsed<limit:
+        var goal=trial.goal
+        var remaining=goal-p.global_position
+        var planar=Vector2(remaining.x,remaining.z).length()
+        var heading=atan2(remaining.x,remaining.z)
+        var yaw=angle_difference(p.heading,heading)
+        if prev_segment!=trial.segment:
+            prev_segment=trial.segment
+            print("FOLLOW ",trial.event,".#",prev_segment," t=",snappedf(elapsed,.1)," at=",p.global_position," aim=",goal)
+        send_control("sprint",1.)
+        if trial.event==0:
+            var step=clampf(angle_difference(p.view_yaw,heading),-.073,.073)
+            p.mouse_motion(Vector2(-step/.00245/world.sensitivity,0.))
+            send_control("forward",1.)
+            turn=0.
+        elif trial.event==1:
+            turn=clampf(-yaw*2.05+p.steering*2.14,-1.,1.)
+            send_control("forward",1.)
+        elif trial.event==2:
+            var elev=atan2(remaining.y,planar)
+            turn=clampf(-yaw*1.83-p.bank*.42,-1.,1.)
+            var lift=clampf(elev*2.09-p.flight_pitch*.49,-1.,1.)
+            send_control("ascend",lift)
+            send_control("descend",-lift)
+        send_control("left",-turn)
+        send_control("right",turn)
+        Input.flush_buffered_events()
+        await get_tree().physics_frame
+        elapsed+=1./Engine.physics_ticks_per_second
+    for id in controls:send_control(id,0.)
+    Input.flush_buffered_events()
+
