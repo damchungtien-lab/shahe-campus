@@ -1,6 +1,7 @@
 extends Node3D
 ## Cars follow the right-hand lane of sampled streets. Each vehicle brakes for
 ## slower road users, pedestrians at the kerb and the player.
+const Person=preload("res://scripts/person.gd")
 const Vehicle=preload("res://scripts/vehicle.gd")
 const Blocks=preload("res://scripts/blocks.gd")
 var world
@@ -16,6 +17,10 @@ var player_aboard=null
 
 class Driver:
     var rig
+    var claimed:=false
+    var occupant
+    var skin:=""
+    var accent:=0
     var route
     var route_index:int
     var id:int
@@ -44,7 +49,13 @@ func populate(root):
         add_child(v)
         v.position=Blocks.position3(spot)
         v.rotation.y=spot[3]
-        v.assemble(int(spot[4]),spot[5],false)
+        var asset=spot[5]
+        # Stable across loads. Every stand contains several types of ride.
+        if int(spot[4])==1:
+            asset=["bike","scooter","bike","scooter_cream","scooter","bike"][parked_count%6]
+        v.serial=parked_count
+        v.source_id="stand-"+str(parked_count)
+        v.assemble(int(spot[4]),asset,false)
         v.park()
         parked_count+=1
         world.rides.append(v)
@@ -63,9 +74,13 @@ func populate(root):
             if bus:
                 d.target_stop=i%route.stops.size()
                 d.at=route.stops[d.target_stop][0]-18.
-            var model=["ev","pearl","black","pearl","coffee"].pick_random() if not bus else "shuttle"
+            var model=["ev","pearl","black","pearl","coffee"][(r*3+i)%5] if not bus else "shuttle"
+            d.skin=Person.STYLES[(d.id*7+2)%Person.STYLES.size()]
+            d.accent=(d.id*3+17)%46
             var v=Vehicle.new()
             v.registration=plate(d.id+145)
+            v.source_id="road-"+str(d.id)
+            v.fleet=true
             d.rig=v
             add_child(v)
             v.assemble(2,model,false)
@@ -86,6 +101,49 @@ func read_transform(d):
     d.head=fx
     d.rig.position=p
     d.rig.rotation.y=atan2(fx.x,fx.z)
+
+func seat(d):
+    if not d.occupant:
+        d.occupant=Person.new()
+        d.rig.add_child(d.occupant)
+        d.occupant.wear(d.skin,d.accent)
+    var person=d.occupant
+    person.transform=Transform3D(Basis.IDENTITY,d.rig.driver_anchor())
+    person.seat_mix=1.
+    person.fold=0.
+    person.movement.clear()
+    person.animate(.01,0.,"drive")
+    person.reset_physics_interpolation()
+    return person
+
+func let_go(d):
+    cars.erase(d)
+    buses.erase(d)
+    d.rig.fleet=false
+    d.rig.solid(0)
+    d.claimed=false
+    d.occupant=null
+
+func update_nearby(d,dist:float,dt:float):
+    if d.claimed:return
+    var car=d.rig
+    if dist<3600.:
+        if not d.occupant:seat(d)
+        d.occupant.set_detail(0 if dist<225. else (1 if dist<841. else 2))
+        var n=1 if dist<196. else 6
+        if frame%n==d.id%n:
+            d.occupant.wheel_turn=car.steering
+            d.occupant.head_yaw=-car.steering*.48
+            d.occupant.animate(dt*n,0.,"drive")
+        car.signal_brake(d.braking or d.speed<.14)
+    elif dist>5625. and d.occupant:
+        d.occupant.queue_free()
+        d.occupant=null
+        car.signal_brake(false)
+    # Keep the chassis collidable around a player on the ground without
+    # testing the full route network in the physics broadphase.
+    var solid=world.player and world.player.mode!=3 and d!=player_aboard and d.origin.distance_squared_to(world.player.global_position)<512.
+    car.solid(4 if solid else 0)
 
 func close_to_road(p:Vector3,min_distance:=2.25)->bool:
     for car in cars:
@@ -150,6 +208,7 @@ func _physics_process(dt):
         var dist=eye.distance_squared_to(d.origin)
         d.interesting=dist<19600.
         d.rig.visible=dist<([162.,245.,385.,620.][quality]**2)
+        if d.claimed:continue
         if d.rig.is_bus:
             if d.delay>0.:
                 d.delay-=dt
@@ -186,12 +245,13 @@ func _physics_process(dt):
             if d.rig.visible:
                 var turn=clampf(angle_difference(previous,d.rig.rotation.y)*6.,-.53,.53)
                 d.rig.travel(dt if d.interesting else dt*3.,d.speed,turn,dark,true)
+        update_nearby(d,dist,dt)
 
 func nearby_bus(p:Vector3,range_m:=9.):
     var out=null
     var d=range_m
     for bus in buses:
-        if bus.delay<=0.25:continue
+        if bus.claimed or bus.delay<=0.25:continue
         var actual=p.distance_to(bus.origin)
         # A shelter can serve both directions. Distance to the opposite lane is
         # larger than the generic interaction radius on 沙航中路.

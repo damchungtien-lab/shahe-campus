@@ -232,6 +232,7 @@ func back():
     sound.emit("click",.114,.91)
 
 func to_title():
+    if player.street.active:player.street.cancel()
     if journey.active:
         journey.save_now()
         journey.active=false
@@ -339,6 +340,11 @@ func finish(code:int):
 func _input(e):
     if preview or not player or not player.initialised or not ui or screen=="loading" or quit_pending:return
     if journey.recording:return
+    if player.street.active and screen=="play":
+        if e is InputEventKey and e.pressed and not e.echo:
+            var key=e.physical_keycode if e.physical_keycode else e.keycode
+            if key in [KEY_ESCAPE,KEY_F,KEY_X]:player.street.cancel()
+        return
     if e is InputEventMouseMotion:
         if screen in ["play","photo"]:player.mouse_motion(e.relative)
         elif screen=="bus":
@@ -418,10 +424,13 @@ func _input(e):
         KEY_B:
             if not course.running and player.mode==0 and not player.in_seat and not player.water.active and player.is_on_floor():
                 if not player.crouching or player.change_height(false):player.dancing=not player.dancing
-        KEY_1,KEY_2,KEY_3:
+        KEY_1,KEY_2,KEY_3,KEY_4:
             if course.running:course.cancel(false)
             if player.in_seat:player.stand()
-            player.ride(k-KEY_0)
+            if k==KEY_4:player.ride(1,"scooter")
+            else:player.ride(k-KEY_0)
+        KEY_Q:
+            if player.mode==0 and not player.water.active and not course.running:player.street.cycle()
         KEY_H:
             if player.water.zone==3:player.water.toggle_lap()
             elif player.water.zone==2:tide.shoal.call_fish()

@@ -75,19 +75,7 @@ func use_ride():
     if hero.mode:
         hero.dismount()
         return
-    var bus=world.traffic.nearby_bus(hero.global_position,10.)
-    if bus:
-        board(bus)
-        return
-    var best=3.6
-    var target
-    for v in hero.parked+world.rides:
-        var diff=hero.global_position.distance_to(v.global_position)
-        if diff<best:
-            target=v
-            best=diff
-    if target:hero.mount_nearby(target)
-    else:world.announce("靠近停放的车按 F   ·   也可按 1 / 2 / 3 调用交通工具")
+    if not hero.street.use():world.announce("靠近车辆按 F   ·   按 1 / 2 / 3 / 4 调用交通工具")
 func offer(action:String,label:String,ref_=null,weight:=.0):
     actions.append([weight,action,label,ref_])
 func detect():
@@ -97,6 +85,9 @@ func detect():
     prompt=""
     candidate=null
     if world.screen!="play" or world.course.running or hero.water.active:return
+    if hero.street.active:
+        secondary="F / ESC   取消接手"
+        return
     if hero.mode:
         secondary=["","F   停车","F   停车","F   返回放飞处"][hero.mode]
         return
@@ -127,14 +118,11 @@ func detect():
         var pos=Blocks.position3(row)
         var gap=p.distance_to(pos)
         if gap<2.12 and not world.people.filled(pos):offer("sit","在这里坐一会儿",row,gap*.51+.46)
-    for v in hero.parked+world.rides:
-        if v.global_position.distance_to(p)<3.55:
-            secondary="F   "+("骑自行车" if v.type==1 else "驾驶电动车")
-            break
+    var nearby=hero.street.options()
+    if not nearby.is_empty():
+        secondary="F   "+nearby[2]+("      Q  换车" if hero.street.alternate else "")
     var bus=world.traffic.nearby_bus(p,10.)
-    if bus:
-        offer("shuttle","乘接驳车",bus,-.1)
-        secondary="F   上车"
+    if bus:offer("shuttle","乘接驳车",bus,-.1)
     if actions.is_empty():return
     actions.sort_custom(func(a,b):return a[0]<b[0])
     candidate=actions[0][3]
@@ -165,7 +153,8 @@ func interact():
         "cat","duck":world.fauna.interact(command,candidate)
         _:
             if hero.mode!=0 or world.course.running:return
-            if secondary:use_ride()
+            var option=hero.street.options()
+            if not option.is_empty() and option[0]=="park":use_ride()
             else:
                 hero.perform("wave",1.6,pick_target())
                 world.sound.emit("click",.067)
@@ -220,7 +209,15 @@ func speak(p):
     close_up=.0
     var words=""
     var possible=[]
-    if p.type=="host":
+    if not p.missing.is_empty():
+        words="刚才那一下可把我吓坏了！我的车呢？车牌尾号 "+p.missing.right(4)+"，你看到了吗？"
+        possible.append(["说声抱歉","sorry"])
+        for v in world.rides:
+            if v.registration==p.missing and v.owned_by==p.full_name:
+                if v.global_position.distance_to(ref)<10.:possible.push_front(["把钥匙还给对方","give_back"])
+                else:possible.push_front(["标出车辆的位置","locate_ride"])
+                break
+    elif p.type=="host":
         words=p.chat_lines[1] if known else p.chat_lines[0]
         match p.role:
             "post":
@@ -282,6 +279,19 @@ func pick(i:int):
         world.wings.activities.act(choice)
         return
     match choice:
+        "sorry":world.announce(npc.full_name+"   ·   以后小心点，车记得还我。")
+        "locate_ride","give_back":
+            for car in world.rides:
+                if car.registration!=npc.missing or car.owned_by!=npc.full_name:continue
+                if choice=="locate_ride":diary.mark(car.global_position,car.label()+"  "+car.registration)
+                else:
+                    car.owned_by=""
+                    npc.missing=""
+                    npc.protest=.0
+                    npc.greeting=2.53
+                    world.sound.emit("ding",.19)
+                    world.announce(npc.full_name+"   ·   还好车在，一起走回去吧。")
+                break
         "clue":
             var k=diary.suggestion()
             if k<0:k=2

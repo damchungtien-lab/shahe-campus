@@ -1,0 +1,255 @@
+[
+ {
+  "ticks": 25
+ },
+ {
+  "street": {
+   "driver": 2,
+   "offset": [
+    -2.2,
+    0,
+    2.85
+   ]
+  },
+  "ticks": 13,
+  "id": "cancelMeet",
+  "expect": {
+   "available": "driver"
+  }
+ },
+ {
+  "key": "F",
+  "ticks": 91,
+  "expect": {
+   "drive": true
+  },
+  "id": "cancelReach"
+ },
+ {
+  "key": "Escape",
+  "ticks": 19,
+  "expect": {
+   "mode": 0,
+   "drive": false,
+   "drivers": 25
+  },
+  "id": "cancelAgain"
+ },
+ {
+  "street": {
+   "driver": 19
+  },
+  "keys": [
+   "Shift"
+  ],
+  "ticks": 10,
+  "expect": {
+   "available": "driver"
+  },
+  "id": "busMeet"
+ },
+ {
+  "key": "F",
+  "keys": [],
+  "ticks": 132,
+  "id": "busReach"
+ },
+ {
+  "ticks": 195,
+  "expect": {
+   "mode": 2,
+   "model": "shuttle",
+   "transfer": 1
+  },
+  "id": "busGas"
+ },
+ {
+  "keys": [
+   "W"
+  ],
+  "ticks": 131,
+  "expect": {
+   "mode": 2,
+   "model": "shuttle",
+   "move": [
+    8,
+    12
+   ]
+  },
+  "id": "busDrive"
+ },
+ {
+  "keys": [],
+  "key": "F",
+  "ticks": 40,
+  "expect": {
+   "mode": 0
+  },
+  "id": "busOff"
+ },
+ {
+  "street": {
+   "rider": "bike",
+   "offset": [
+    1.05,
+    0,
+    1.49
+   ]
+  },
+  "ticks": 7,
+  "id": "meetbike",
+  "expect": {
+   "available": "rider"
+  }
+ },
+ {
+  "key": "F",
+  "ticks": 62,
+  "id": "reachbike",
+  "expect": {
+   "drive": true
+  }
+ },
+ {
+  "ticks": 127,
+  "id": "takebike",
+  "expect": {
+   "mode": 1,
+   "model": "bike",
+   "transfer": 2
+  }
+ },
+ {
+  "keys": [
+   "W"
+  ],
+  "ticks": 85,
+  "id": "runbike",
+  "expect": {
+   "mode": 1,
+   "move": [
+    2,
+    9
+   ]
+  }
+ },
+ {
+  "keys": [],
+  "key": "F",
+  "ticks": 28,
+  "id": "offbike",
+  "expect": {
+   "mode": 0
+  }
+ },
+ {
+  "street": {
+   "rider": "scooter",
+   "offset": [
+    -1.05,
+    0,
+    1.49
+   ]
+  },
+  "ticks": 7,
+  "id": "meetscooter",
+  "expect": {
+   "available": "rider"
+  }
+ },
+ {
+  "key": "F",
+  "ticks": 62,
+  "id": "reachscooter",
+  "expect": {
+   "drive": true
+  }
+ },
+ {
+  "ticks": 127,
+  "id": "takescooter",
+  "expect": {
+   "mode": 1,
+   "model": "scooter",
+   "transfer": 3
+  }
+ },
+ {
+  "keys": [
+   "W"
+  ],
+  "ticks": 85,
+  "id": "runscooter",
+  "expect": {
+   "mode": 1,
+   "move": [
+    2,
+    9
+   ]
+  }
+ },
+ {
+  "keys": [],
+  "key": "F",
+  "ticks": 28,
+  "id": "offscooter",
+  "expect": {
+   "mode": 0
+  }
+ },
+ {
+  "street": {
+   "rider": "scooter_cream",
+   "offset": [
+    1.05,
+    0,
+    1.49
+   ]
+  },
+  "ticks": 7,
+  "id": "meetscooter_cream",
+  "expect": {
+   "available": "rider"
+  }
+ },
+ {
+  "key": "F",
+  "ticks": 62,
+  "id": "reachscooter_cream",
+  "expect": {
+   "drive": true
+  }
+ },
+ {
+  "ticks": 127,
+  "id": "takescooter_cream",
+  "expect": {
+   "mode": 1,
+   "model": "scooter_cream",
+   "transfer": 4
+  }
+ },
+ {
+  "keys": [
+   "W"
+  ],
+  "ticks": 85,
+  "id": "runscooter_cream",
+  "expect": {
+   "mode": 1,
+   "move": [
+    2,
+    9
+   ]
+  }
+ },
+ {
+  "keys": [],
+  "key": "F",
+  "ticks": 28,
+  "id": "offscooter_cream",
+  "expect": {
+   "mode": 0
+  }
+ }
+]

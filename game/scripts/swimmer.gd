@@ -75,7 +75,7 @@ func dry_at(p:Vector3):
 func reset():
     if active:
         active=false
-        pawn.collision_mask=1
+        pawn.collision_mask=5
         pawn.cast_shadow.visible=true
         if pawn.figure.backpack:pawn.figure.backpack.visible=true
         pawn.mount.position=Vector3.ZERO

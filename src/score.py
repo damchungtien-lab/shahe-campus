@@ -293,10 +293,24 @@ def compose(section):
     mixed=filter_(mixed,34,'highpass')
     mixed=filter_(mixed,11700.)
     save(['letters','airport','nocturne'][section],mixed,.877,0.,0.)
+def doors():
+    # Two detents on the handle, then a rubber-seal air transient, the panel
+    # resonances and a much lighter metallic return from the latch.
+    for shut in (False,True):
+        t=sec(.57 if shut else .43)
+        y=np.zeros_like(t)
+        for start,rate,level in ([(.018,1.,1.),(.042,1.45,.43),(.082,2.8,.13)] if shut else [(.017,1.7,.54),(.086,1.17,.95),(.128,3.31,.13)]):
+            f=t-start;q=np.maximum(f,0)
+            a=(1.-np.exp(-1302*q))*np.exp(-q*rate*(22 if shut else 43))
+            panel=sum(tone(h*rate,q)*g*np.exp(-q*h*.05) for h,g in [(72,.98),(126,.57),(232,.36),(421,.18),(956,.133),(2105,.11)])
+            click=band(len(t),1380,6980)*np.exp(-q*116)
+            y+=a*level*(panel*(.86 if shut else .34)+.28*band(len(t),109,836)+.37*click)
+        y+=np.exp(-((t-(.037 if shut else .16))*(22. if shut else 8.5))**2)*band(len(t),141,1140)*(.15 if shut else .047)
+        save("shut" if shut else "latch",y,.91)
 if __name__=='__main__':
     import sys
     if '--music' not in sys.argv:
-        bells();foley();ambient();wings()
+        bells();foley();ambient();wings();doors()
     if '--fx' not in sys.argv:
         for i in range(3):compose(i)
 

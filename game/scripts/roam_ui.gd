@@ -234,7 +234,17 @@ func ambient_ui():
     if player.mode==1:tips="SHIFT   冲刺      SPACE   制动      H   车铃      F   停车"
     if player.mode==2:tips="W / S   前进与倒车      SPACE   制动      H   鸣笛      F   下车"
     if flying:tips="A / D   转向      E / Q   升降      SHIFT   加速      F   返航"
-    if a.secondary and not player.mode:tips=a.secondary+"       "+tips
+    if a.secondary and not player.mode:
+        tips=a.secondary+"       "+tips
+        var focus=player.street.marker
+        if is_instance_valid(focus) and not player.street.active and player.street.alternate:
+            var at=focus.global_position+Vector3.UP*(3.12 if focus.is_bus else (1.85 if focus.type==2 else 1.44))
+            if not camera.is_position_behind(at):
+                var mark=camera.unproject_position(at)
+                if Rect2(46.,98.,w-92.,h-275.).has_point(mark):
+                    diamond(mark,9.,Color(NAVY,.76))
+                    diamond(mark,5.5,GOLD)
+    if player.street.active:tips="F / ESC     取消接手"
     if player.dancing:tips="B   结束跳舞       N   换一首歌"
     if player.crouching:tips="C   站起       WASD   蹲行"
     if player.water.active:tips="Q   下潜      E   上浮      SHIFT   加速      空格   蹬水      F   回岸"

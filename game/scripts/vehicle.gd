@@ -20,20 +20,29 @@ var shadow:MeshInstance3D
 var brake_glow:MeshInstance3D
 var rear_mat:StandardMaterial3D
 var parked:=false
+var electric:=false
+var door:MeshInstance3D
+var opening:=0.
+var serial:=-1
+var fleet:=false
+var owned_by:=""
+var source_id:=""
 
 func assemble(mode:int,model:String,player_controlled:=true):
     type=mode
     source=model
     is_bus=model=="shuttle"
+    electric=model.begins_with("scooter")
     body=Shapes.add(self,model)
     if type==BIKE:
-        for z in [.53,-.54]:
-            var q=Shapes.add(self,"bike_wheel" if player_controlled else "bike_wheel_low",Vector3(0,.331,z))
-            axles.append(q)
-        cranks=Shapes.add(self,"pedals",Vector3(.0,.335,-.054))
-        shadow=Shapes.drop_shadow(self,.49,2.14,.35)
-        if player_controlled:light_at(Vector3(0,.76,.54),.32)
+        for z in ([.566,-.542] if electric else [.53,-.54]):
+            var asset="scoot_wheel" if electric else ("bike_wheel" if player_controlled else "bike_wheel_low")
+            axles.append(Shapes.add(self,asset,Vector3(0,.272 if electric else .331,z)))
+        if not electric:cranks=Shapes.add(self,"pedals",Vector3(.0,.335,-.054))
+        shadow=Shapes.drop_shadow(self,.74 if electric else .49,2.14,.45 if electric else .35)
+        if electric or player_controlled:light_at(Vector3(0,.92,.57),.55 if electric else .32)
     if type==CAR:
+        door=Shapes.add(self,model+"_door",Vector3(1.107,0.,2.485) if is_bus else Vector3(.904,0.,.876))
         var base=1.66 if is_bus else 1.33
         for z in [base,-base]:
             for s in [-1,1]:
@@ -66,7 +75,7 @@ func assemble(mode:int,model:String,player_controlled:=true):
                 add_child(sign)
         shadow=Shapes.drop_shadow(self,3.75 if is_bus else 3.21,7.4 if is_bus else 6.16,.86)
         for s in [-1,1]:
-            if player_controlled or s<0:light_at(Vector3(.61*s if player_controlled else 0.,.72,2.2),1.)
+            if player_controlled or s<0:light_at(Vector3(.61*s if player_controlled else 0.,.82 if is_bus else .72,2.98 if is_bus else 2.2),1.)
     return self
 
 func light_at(p:Vector3,power:float):
@@ -88,29 +97,95 @@ func light_at(p:Vector3,power:float):
 func travel(dt:float,velocity:float,turn:float,night:float,drive:bool=true):
     var bike:=type==BIKE
     steering=lerpf(steering,turn,1.-exp(-dt*9.))
-    wheels=fposmod(wheels+dt*velocity/(.332 if bike else .352),TAU)
-    if bike and drive:pedal=fposmod(pedal-dt*velocity*1.13,TAU)
-    if bike:cranks.rotation.x=pedal
+    wheels=fposmod(wheels+dt*velocity/(.272 if electric else (.332 if bike else .352)),TAU)
+    if cranks and drive:pedal=fposmod(pedal-dt*velocity*1.13,TAU)
+    if cranks:cranks.rotation.x=pedal
     for i in axles.size():
         var steer=steering if i<(1 if bike else 2) else 0.
         axles[i].basis=Basis(Vector3.UP,steer)*Basis(Vector3.RIGHT,wheels)
     for h in lamps:h.visible=night>.3 and not parked
 
 
+func driver_anchor()->Vector3:
+    return Vector3(.616,.48,1.853) if is_bus else Vector3(.391,0.,.015)
+
+func pose()->String:
+    if type==CAR:return "drive"
+    return "scoot" if electric else "cycle"
+
+func label()->String:
+    if type==BIKE:return "电动自行车" if electric else "自行车"
+    if is_bus:return "校园接驳车"
+    return "电动轿车"
+
+func control(open:float):
+    opening=clampf(open,0.,1.)
+    if door:door.rotation.y=-1.19*opening
+
+func handle()->Vector3:
+    var local=Vector3(.055,1.129,-.705) if is_bus else Vector3(.054,.799,-.866)
+    return door.to_global(local)
+
+func signal_brake(on:bool):
+    if type!=CAR:return
+    if brake_glow:
+        brake_glow.visible=on
+        return
+    if not on:return
+    brake_glow=MeshInstance3D.new()
+    var strip=BoxMesh.new()
+    strip.size=Vector3(.59,.043,.048)
+    brake_glow.mesh=strip
+    rear_mat=StandardMaterial3D.new()
+    rear_mat.emission_enabled=true
+    rear_mat.emission=Color("ff2514")
+    rear_mat.emission_energy_multiplier=4.6
+    rear_mat.albedo_color=Color("ff4229")
+    brake_glow.material_override=rear_mat
+    brake_glow.position=Vector3(.0,2.48,-2.878) if is_bus else Vector3(.0,.808,-2.177)
+    brake_glow.visibility_range_end=93.
+    brake_glow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    add_child(brake_glow)
+
+func size3()->Vector3:
+    if is_bus:return Vector3(2.215,2.68,5.83)
+    if type==CAR:return Vector3(1.884,1.39,4.26)
+    return Vector3(.402 if electric else .29,.94,1.66)
+
+func solid(layer:int):
+    if layer!=0 and not blocker:
+        blocker=StaticBody3D.new()
+        blocker.collision_mask=0
+        var col=CollisionShape3D.new()
+        col.shape=BoxShape3D.new()
+        col.shape.size=size3()
+        col.position.y=.5*col.shape.size.y+.046
+        blocker.add_child(col)
+        add_child(blocker)
+    if blocker and blocker.collision_layer!=layer:blocker.collision_layer=layer
+
 func park():
     parked=true
+    control(0.)
+    signal_brake(false)
     for h in lamps:h.visible=false
     for n in get_children():
         if n is MeshInstance3D:n.visibility_range_end=164. if type==BIKE else 285.
-    if not blocker:
-        blocker=StaticBody3D.new()
-        var col=CollisionShape3D.new()
-        col.shape=BoxShape3D.new()
-        col.shape.size=Vector3(1.884,1.39,4.26) if type==CAR else Vector3(.29,.94,1.66)
-        col.position.y=.76 if type==CAR else .51
-        blocker.add_child(col)
-        add_child(blocker)
+    solid(1)
 
-func adjust_visual_height(shift:float):
-    position.y=shift
+func unpark():
+    solid(0)
+    parked=false
+    control(0.)
+    signal_brake(false)
+    for n in get_children():
+        if n is MeshInstance3D and n!=brake_glow:n.visibility_range_end=.0
+    if type==BIKE and lamps.is_empty():light_at(Vector3(0,.79,.55),.32)
+    if type==CAR and lamps.size()==1:
+        lamps[0].position.x=.61
+        light_at(Vector3(-.61,lamps[0].position.y,lamps[0].position.z),1.)
+    if not electric:
+        for i in axles:
+            var kind="bike_wheel" if type==BIKE else "wheel"
+            if i.mesh!=Shapes.get_model(kind):i.mesh=Shapes.get_model(kind)
 

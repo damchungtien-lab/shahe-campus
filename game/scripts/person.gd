@@ -22,6 +22,9 @@ var run:=0.
 var look:=0.
 var expression:="walk"
 var ride_phase:=0.
+var seat_mix:=1.
+var fold:=0.
+var wheel_turn:=0.
 var variant=0
 var lod:=0
 var backpack:Node3D
@@ -148,7 +151,9 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
     var u=phase
     var walking:=action=="walk" or action=="wave"
     var cycling:=action=="cycle"
-    var seated:=action in ["sit","piano"]
+    var driving:=action=="drive"
+    var scooting:=action=="scoot"
+    var seated:=action in ["sit","piano","drive","scoot"]
     var rain_pose=holding_umbrella and walking
     gesture_weight=lerpf(gesture_weight,1. if rain_pose else 0.,1.-exp(-dt*8.))
     if is_instance_valid(parasol):
@@ -182,7 +187,17 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
     var head_tilt:=.018*sin(elapsed*1.7)
     hip.y+=-.014+breath*.002-wt*(.021+.037*run+(.032+.026*run)*cos(2.*u))
     hip.x+=lean
-    if cycling:
+    if driving:
+        hip=Vector3(0.,.506,-.003).lerp(Vector3(.0,.958,.015),1.-seat_mix)
+        pitch=-.04+fold*.55
+        hip.y-=fold*.098
+        lean=.003*sin(elapsed*3.1)
+        twist=-wheel_turn*.066
+    elif scooting:
+        hip=Vector3(0.,.956,-.244)
+        pitch=.27
+        lean=.011*breath
+    elif cycling:
         hip=Vector3(.012*sin(pedal),.961+.012*sin(pedal*2.),-.24)
         twist=.036*sin(pedal)
         pitch=.45
@@ -224,7 +239,14 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
         standing.z=side*.032*(1.-wt)+along*wt*(.288+.14*run)
         standing.y+=up*wt
         var sole:=Quaternion(Vector3.UP,side*.074)*Quaternion(Vector3.RIGHT,(lift*.43-.17*along)*wt)
-        if cycling:
+        if driving:
+            var lift_foot=smoothstep(.0,.82,seat_mix) if side<0. else smoothstep(.18,1.,seat_mix)
+            standing=Vector3(.135*side,.093,.067*side).lerp(Vector3(side*.13,.297,.399),lift_foot)
+            sole=Quaternion(Vector3.RIGHT,-.18*seat_mix)
+        elif scooting:
+            standing=Vector3(.137*side,.426,.057)
+            sole=Quaternion(Vector3.RIGHT,.015)
+        elif cycling:
             standing=Vector3(.157*side,.393+.172*sin(step),.046+.172*cos(step))
             sole=Quaternion(Vector3.RIGHT,.088*sin(step))
         elif seated:
@@ -242,7 +264,15 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
         goal.z+=reach+(.162*run*wt)
         goal.y+=absf(reach)*.44
         var hint:=Vector3(side*.36,-.35,-1.)
-        if cycling:
+        if driving:
+            var turn=wheel_turn*.98
+            goal=Vector3(side*.166*cos(turn),.912+side*.143*sin(turn),.35+.053*side*sin(turn))
+            goal=Vector3(side*.278,1.013,.14).lerp(goal,seat_mix)
+            hint=Vector3(side*.51,-1.,-.32)
+        elif scooting:
+            goal=Vector3(.29*side,1.083,.235)
+            hint=Vector3(side*.48,-1.,-.47)
+        elif cycling:
             goal=Vector3(.269*side,1.13,.425)
         elif action=="piano":
             goal=Vector3(side*.174+.126*sin(elapsed*2.67+side),.817+.03*cos(elapsed*17.32+side),.558)
@@ -256,6 +286,10 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
             else:goal=goal.lerp(Vector3(.253,.61,.254),ease)
         elif leap:
             goal+=Vector3(.14*side,.14,.14+side*.25)
+        elif action=="protest":
+            var up_hand=.5+.5*sin(elapsed*5.12+side*.76)
+            goal=shoulder+Vector3(side*(.137+.101*up_hand),-.341+.145*up_hand+.14*(1.-side),.39+.084*up_hand)
+            hint=Vector3(side*.46,-.91,-.37)
         elif action=="wave" and side<0:
             goal=shoulder+Vector3(-.35+.092*sin(elapsed*8.),.268,.207)
             hint=Vector3(-1.,-.8,-.24)
@@ -295,6 +329,23 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
         backpack.transform=torso_pose
 
 
+# Override the live motion at the shoulder only while the hand is on a door
+# or another character. The wrist target is set in world coordinates.
+func reach_world(target:Vector3,weight:float,left:=false):
+    if weight<=.001:return
+    var b=5 if left else 11
+    var rot=rig.get_bone_global_pose(2).basis.get_rotation_quaternion()
+    var shoulder=rig.get_bone_global_pose(b).origin
+    var before=[]
+    for i in 3:before.append(rig.get_bone_pose_rotation(b+i))
+    var local=rig.to_local(target)
+    local=local.move_toward(shoulder,.074)
+    solve(b,shoulder,local,Vector3(.56 if left else -.56,-.97,-.27),rot,Quaternion(Vector3.RIGHT,-.09),true)
+    for i in 3:rig.set_bone_pose_rotation(b+i,before[i].slerp(rig.get_bone_pose_rotation(b+i),weight))
+
+func shoulder(left:=true)->Vector3:
+    return rig.to_global(rig.get_bone_global_pose(5 if left else 11).origin)
+
 func lean_offset()->float:
     return .021*gait*sin(phase)
 
@@ -304,10 +355,10 @@ func shape_hands(dt:float,action:String):
     # Thumb opposition plus a graded curve from index finger to little finger.
     for s in 2:
         var w=.18+.44*run
-        if action=="cycle" or action=="camera":w=.86
+        if action in ["cycle","scoot","drive","camera"]:w=.86
         if action=="piano":w=.19+.06*sin(elapsed*15.+s*PI)
         if action=="swim":w=.044
-        if action=="wave" and s==1:w=.03
+        if (action=="wave" and s==1) or action=="protest":w=.03
         if gesture_weight>.51 and s==0:w=.82
         if carrying!="" and s==1:w=.55 if carrying!="book" else .32
         if action=="drink" and s==1:w=.54

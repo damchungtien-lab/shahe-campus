@@ -63,6 +63,8 @@ func run(root,path):
         if item.has("pos"):
             p.teleport(Blocks.position3(item.pos),deg_to_rad(item.get("heading",180.)))
             await get_tree().physics_frame
+        if item.has("street"):
+            await meet_traffic(item.street)
         if item.has("time"):
             world.atmosphere.clock=item.time
             world.atmosphere.update_lighting()
@@ -103,6 +105,13 @@ func run(root,path):
         var story=world.wings.level_at(world.wings.houses[wing],p.position) if wing>=0 else -9
         row.merge({"wing":wing,"tier":story,"visits":diary.state.houses.size(),"decks":world.wings.active.size(),"activity":diary.state.sessions.size()})
         row.merge({"fish":world.tide.shoal.left>0.,"startled":world.tide.shoal.startled})
+        var road=p.street
+        var selected=road.options(Input.is_action_pressed("sprint")) if world.screen=="play" else []
+        var car=p.vehicle if p.vehicle else (road.rig if road.active else null)
+        row.merge({"model":car.source if car else "","plate":car.registration if car else "","ride":car.source_id if car else "","door":car.opening if car else .0,"drive":road.active,"phase":road.phase,"grip":road.last_contact,"transfer":road.transfers,"track_plate":road.last_plate,"took_moving":road.was_moving,"available":selected[0] if selected else "","vehicles":world.rides.size(),"drivers":world.traffic.cars.size(),"owner":road.last_owner,"poses":p.figure.expression,"pending":world.moments.secondary})
+        if item.has("traffic"):
+            row.fleet=world.traffic.cars.map(func(d):return [d.id,d.rig.source,d.rig.registration,roundi(d.speed*10)])
+            row.locals=world.people.live.filter(func(a):return a.bike!=null).map(func(a):return [a.index,a.ride_style,a.velocity])
         if item.has("buses"):
             row.buses=world.traffic.buses.map(func(b):return [b.current_stop,b.target_stop,int(b.delay*10),snappedf(b.stop_in,.01),snappedf(b.origin.distance_to(p.position),.01)])
         if item.has("expect"):
@@ -129,6 +138,34 @@ func run(root,path):
         frames.store_string(JSON.stringify(csv))
         frames.close()
     world.finish(1 if failures else 0)
+
+# Place the player at a test station beside an actual simulated vehicle.
+# These hooks don't stop, reskin, or take control of the selected actor.
+func meet_traffic(choice):
+    var vehicle
+    if choice.has("driver"):
+        for d in world.traffic.cars:
+            if d.id==int(choice.driver):vehicle=d.rig
+    if choice.has("spot"):
+        for car in world.rides:
+            if car.serial==int(choice.spot):vehicle=car
+    if choice.has("rider"):
+        for who in world.people.people:
+            if who.type!="bike" or who.claimed:continue
+            if str(choice.rider)==str(who.index) or (who.ride_style==str(choice.rider) and who.velocity>.25):
+                p.teleport(who.where+Vector3.UP*.1,PI)
+                for i in 17:await get_tree().physics_frame
+                vehicle=who.bike
+                break
+    if not vehicle:
+        push_error("No target vehicle for "+str(choice))
+        return
+    var station=vehicle.to_global(Blocks.position3(choice.get("offset",[1.92,.0,2.58])))
+    station.y=world.nav.floor_height(station)+.116
+    var aim=vehicle.global_position-station
+    # Aim at the selected car, including when two traffic lanes meet.
+    p.teleport(station,atan2(aim.x,aim.z))
+    for i in 2:await get_tree().physics_frame
 
 # Route-following test input. The ordinary controller moves the body. No
 # transforms or scores are changed by this driver during a timed event.

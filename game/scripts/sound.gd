@@ -129,7 +129,9 @@ func note(order:int):
 func ring():
     if horn_lock>0.:return
     horn_lock=.8
-    if world.player.mode==1:emit("cycle",.254)
+    if world.player.mode==1:
+        if world.player.vehicle.electric:emit("horn",.131,1.55)
+        else:emit("cycle",.254)
     elif world.player.mode==2:emit("horn",.23)
     else:emit("ding",.13,1.11)
 
@@ -203,8 +205,9 @@ func _process(dt):
     var speed=absf(hero.ground_speed)
     fade("tires",.087*smoothstep(0.,8.,speed)*active if hero.mode==1 else .0,dt)
     loops.tires.pitch_scale=clampf(.48+speed*.091,.48,1.82)
-    fade("engine",(.05+.047*smoothstep(0.,9.,speed))*active if hero.mode==2 else .0,dt)
-    loops.engine.pitch_scale=clampf(.62+speed*.052,.62,1.96)
+    var e_mode=hero.mode==1 and hero.vehicle.electric
+    fade("engine",(.05+.047*smoothstep(0.,9.,speed))*active if hero.mode==2 else (.042*active*smoothstep(.2,5.,speed) if e_mode else .0),dt)
+    loops.engine.pitch_scale=clampf(1.23+speed*.093,1.23,2.7) if e_mode else clampf(.62+speed*.052,.62,1.96)
     fade("rotor",.084*active if flight else .0,dt)
     loops.rotor.pitch_scale=.65+.021*speed
     fade("bus",.068 if world.screen=="bus" else .0,dt)
