@@ -25,7 +25,7 @@ def bake(m):
             if h+ht*.5<y+.14 or h-ht*.5>y+1.11 or w>200:continue
             shape(x,z,w,d,a,255 if ht>1.21 else 180)
         if i in (2,3):
-            shape(118.,-28.18,10.91,11.9,0.,230)
+            shape(118.,-28.18,15.0,12.3,0.,230)
         def blur(a,s):return cv2.GaussianBlur(a.astype('float32'),(0,0),s)
         shadow=.32*blur(ink,1.34)+.29*blur(ink,4.42)+.255*blur(ink,12.)+.183*blur(ink,24.)
         z,x=np.mgrid[-56:56:1/8,-40:40:1/8].astype(np.float32)

@@ -247,7 +247,7 @@ func ambient_ui():
             diamond(dot_pos,6.7,Color(OIL,code.a*.75))
             diamond(dot_pos,4.8,code)
             if d<10.73:pen(dot_pos.x,dot_pos.y-23,agent.full_name,18,TEXT,zh,1,-1,true)
-    var tips="M   地图      J   手记      P   相机      G   挑战      F1   操作"
+    var tips="M  地图      J  手记      P  相机      Z  挥手      G  挑战      F1  操作"
     if diary.elapsed<22.:tips="WASD   移动      SHIFT   跑      M   地图      P   相机      F1   操作"
     if player.mode==1:tips="SHIFT   冲刺      SPACE   制动      H   车铃      F   停车"
     if player.mode==2:tips="W / S   前进与倒车      SPACE   制动      H   鸣笛      F   下车"

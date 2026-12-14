@@ -51,3 +51,8 @@
 - 这些 GLB 在导入 Godot 时进行网格压缩、采样和细节分级，游戏中另行调整比例、动作混合与步速。原文件保留作者信息，逐项来源和 SHA-256 见 data/animals.json。角色名字和剧情为游戏创作。作者与本项目无从属关系。
 - Ma Shan Zheng Regular 来自 [Google Fonts](https://github.com/google/fonts/tree/main/ofl/mashanzheng)，采用 SIL Open Font License 1.1，许可全文随附于游戏工程的 game/art/fonts/MaShanZheng-OFL.txt。
 
+
+### 脚步录音
+
+[Nox Sound Design · Footsteps, Essentials Series](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound) 采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。原始的 48 kHz 单声道录音由 [CC0 Sounds](https://cc0-sounds.exi.software/download/Essentials_Series_NOX_SOUND/) 获取。选用的源文件以无损 FLAC 保存于 data/foley，原始文件名为 Footsteps_ 加对应文件名（扩展名为 wav）。src/shoes.py 进行了裁剪、混合、均衡、早期反射与动态处理，输出游戏独立的脚步音色库。
+

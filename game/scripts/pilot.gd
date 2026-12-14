@@ -105,6 +105,12 @@ func run(root,path):
         var album=diary.state
         row.merge({"screen":world.screen,"action":world.moments.command,"person":world.moments.person,"time":world.climate.time_label(),"weather":world.climate.mode,"cat":world.fauna.follower!=null,"called":world.fauna.call_time>0.,"saved":world.archive.current.size()>0,"recovered":world.archive.recovered,"slot":world.archive.slot,"letters":album.letters.size(),"subjects":diary.subject,"photos":album.album_count,"route":album.delivery,"badges":album.badges.size(),"choice":world.ui.selection,"tab":world.ui.tab,"sit":p.in_seat,"race":world.course.running,"event":world.course.event,"trial_time":world.course.elapsed,"record":world.course.old_record,"segment":world.course.segment,"music":world.moments.tuned,"pin":diary.pin.is_finite(),"badge":album.badges.has(item.get("badge","")),"rt":world.ray_on and world.ray.loaded,"rt_count":world.ray.trace_count,"clean":world.clean,"quality":world.prefs.prefs.quality,"sound":world.sound.measured})
         row.merge({"swim":p.water.active,"depth":p.water.depth,"zone":p.water.zone,"strokes":p.water.strokes,"sub":world.tide.wet,"stars":diary.state.stars.size(),"anim":p.figure.expression,"eye":[world.camera.position.x,world.camera.position.y,world.camera.position.z],"swam":diary.state.swim,"lap":p.water.lap,"pb":diary.state.pool_best})
+        var shoe=world.sound.shoes
+        row.merge({"step":shoe.last_type,"steps":shoe.total,"walk_mode":shoe.last_pose,"landings":shoe.landings,"step_gap":shoe.min_gap})
+        var hello=p.figure.hello
+        row.merge({"wave":hello.lift,"wave_swing":hello.swing,"wave_count":hello.count,
+            "wrist":p.figure.rig.get_bone_global_pose(13).origin.y,
+            "elbow":p.figure.rig.get_bone_global_pose(12).origin.y})
         row.merge({"reached":reached,"story":world.interiors.level(p.position),"section":world.interiors.area,"floor":world.interiors.room_name})
         var wing=world.wings.locate(p.position)
         var story=world.wings.level_at(world.wings.houses[wing],p.position) if wing>=0 else -9
@@ -142,6 +148,13 @@ func run(root,path):
     out.store_string(JSON.stringify(results,"  "))
     out.close()
     print("INPUT TEST ",results.size()," phases, ",failures," failures")
+    if world.sound.capture_mix:
+        var report=FileAccess.open(path+".steps.json",FileAccess.WRITE)
+        report.store_string(JSON.stringify([AudioServer.get_mix_rate(),world.sound.shoes.trace]))
+        report.close()
+        var raw_mix=FileAccess.open(path+".mix.f32",FileAccess.WRITE)
+        raw_mix.store_buffer(world.sound.pcm)
+        raw_mix.close()
     print("MIXED frames=",world.sound.sample_frames," peak=",world.sound.measured," cues=",world.sound.sound_ids," footfalls=",world.sound.footsteps)
     if not recording_dir.is_empty():
         RenderingServer.frame_post_draw.disconnect(record_frame)
@@ -208,7 +221,7 @@ func walk_path(points:Array,run_fast:bool)->bool:
             var angle=angle_difference(p.view_yaw,atan2(line.x,line.y))
             var step=clampf(angle,-.19,.19)
             p.mouse_motion(Vector2(-step/.00245/world.sensitivity,0.))
-            var amount=smoothstep(.07,.83,dist)
+            var amount=maxf(.135,smoothstep(.07,.83,dist))
             var ahead=cos(angle-step)*amount
             var right=-sin(angle-step)*amount
             send_control("forward",ahead)

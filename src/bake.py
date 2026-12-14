@@ -7,6 +7,8 @@ if __name__=='__main__':
     fittings.run()
     build()
     routes.build()
+    import footmap
+    footmap.build()
     import route_check
     import rtgeo
     rtgeo.build()

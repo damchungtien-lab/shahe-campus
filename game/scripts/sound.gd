@@ -20,6 +20,9 @@ var music_on:=true
 var radio=-1
 var horn_lock:=0.
 var footsteps:=0
+var shoes=preload("res://scripts/shoes.gd").new()
+var capture_mix=false
+var pcm:=PackedByteArray()
 var in_hall:=false
 var last_soil:=""
 var cached_buses=[]
@@ -70,8 +73,9 @@ func init(root):
         engines.append(s)
     if world.player:
         var p=world.player
+        shoes.init(self)
         p.footfall.connect(foot)
-        p.landed.connect(func():emit("step0",.105,.78))
+        p.landed.connect(touchdown)
         p.collided.connect(func():emit("bump",.27,random.randf_range(.91,1.12)))
     preference()
     limiter.ceiling_db=-1.32
@@ -79,7 +83,8 @@ func init(root):
     AudioServer.add_bus_effect(0,limiter)
     if world.testing and "--monitor-audio" in OS.get_cmdline_user_args():
         meter=AudioEffectCapture.new()
-        meter.buffer_length=.45
+        capture_mix="--save-mix" in OS.get_cmdline_user_args()
+        meter.buffer_length=1.2
         AudioServer.add_bus_effect(0,meter)
 
 func preference():
@@ -111,16 +116,13 @@ func at(id:String,where:Vector3,gain:=.33,pitch:=1.,reach:=65.):
     s.play()
     sound_ids+=1
 
-func foot(fast):
-    if not world.player or world.player.mode!=0:return
-    var p=world.player.global_position
-    var id="step"+str(footsteps%4)
-    var floor_y=world.nav.floor_height(p)
-    if floor_y<.023:id="grass"
-    elif world.atmosphere.wet>.75 and not world.climate.inside(p):id="water"
-    last_soil=id
-    emit(id,.136 if fast else .085,random.randf_range(.91,1.11))
-    footsteps+=1
+func foot(fast:bool,impact:=.0):
+    shoes.contact(fast,impact)
+    last_soil=shoes.last_type
+    footsteps=shoes.total
+
+func touchdown(impact:float):
+    if impact>1.97:foot(false,impact)
 
 func note(order:int):
     emit("note"+str(order),.441)
@@ -201,7 +203,7 @@ func _process(dt):
     fade("fountain",.122*near_pool*amb if world.climate.jet_obj.visible else .0,dt)
     fade("courtyard",(.014+minf(.077,.0066*close_people))*live*(.61 if indoor else 1.)*(1.0-.8*env.darkness),dt)
     fade("insects",.083*env.darkness*(1.-env.rain)*amb*(1.-env.snowfall),dt)
-    fade("birds",.115*(1.-env.rain)*(1.-env.darkness)*amb*(1.-env.snowfall*.63),dt)
+    fade("birds",.077*(1.-env.rain)*(1.-env.darkness)*amb*(1.-env.snowfall*.63),dt)
     var speed=absf(hero.ground_speed)
     fade("tires",.087*smoothstep(0.,8.,speed)*active if hero.mode==1 else .0,dt)
     loops.tires.pitch_scale=clampf(.48+speed*.091,.48,1.82)
@@ -227,12 +229,15 @@ func _process(dt):
         var frames=meter.get_frames_available()
         if frames>0:
             var b=meter.get_buffer(frames)
+            if capture_mix and sample_frames<AudioServer.get_mix_rate()*240:
+                pcm.append_array(b.to_byte_array())
             sample_frames+=frames
             for i in range(b.size()):measured=maxf(measured,maxf(absf(b[i].x),absf(b[i].y)))
 
 
 func shutdown():
     set_process(false)
+    shoes.stop()
     for p in loops.values()+oneshots+spatial+engines:
         p.stream_paused=false
         p.stop()

@@ -79,10 +79,12 @@ static func colliders(root:Node3D, metadata:Dictionary):
         solid.shape_owner_add_shape(group,surface)
     for ramp in metadata.ramps:
         var shape := BoxShape3D.new()
-        shape.size = Vector3(ramp[3], .24, Vector2(ramp[4],ramp[5]).length())
+        var depth:float=ramp[7] if ramp.size()>7 else .24
+        shape.size = Vector3(ramp[3],depth,Vector2(ramp[4],ramp[5]).length())
         var key := solid.create_shape_owner(solid)
         var xf := Basis(Vector3.UP,ramp[6]) * Basis(Vector3.RIGHT,atan2(ramp[5],ramp[4]))
-        solid.shape_owner_set_transform(key,Transform3D(xf,position3(ramp)+Vector3.UP*(ramp[5]*.5-.12)))
+        var offset=xf.y*depth*.5 if ramp.size()>7 else Vector3.UP*.12
+        solid.shape_owner_set_transform(key,Transform3D(xf,position3(ramp)+Vector3.UP*(ramp[5]*.5)-offset))
         solid.shape_owner_add_shape(key,shape)
     return solid
 

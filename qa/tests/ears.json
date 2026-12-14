@@ -1,0 +1,212 @@
+[
+ {
+  "id": "shoe0",
+  "pos": [
+   118,
+   0.24,
+   8
+  ],
+  "heading": 180,
+  "weather": 0,
+  "ticks": 48
+ },
+ {
+  "id": "shoeTile",
+  "keys": [
+   "W"
+  ],
+  "ticks": 139,
+  "expect": {
+   "step": "hall",
+   "steps": [
+    5,
+    9
+   ]
+  }
+ },
+ {
+  "id": "shoeRun",
+  "keys": [
+   "Shift",
+   "W"
+  ],
+  "ticks": 80,
+  "expect": {
+   "walk_mode": 1
+  }
+ },
+ {
+  "id": "shoeJump",
+  "keys": [
+   "W"
+  ],
+  "key": "Space",
+  "ticks": 42,
+  "expect": {
+   "ground": true,
+   "landings": 1
+  }
+ },
+ {
+  "id": "shoeHold",
+  "keys": [],
+  "ticks": 24
+ },
+ {
+  "id": "shoeLawn",
+  "pos": [
+   -33,
+   0.19,
+   208
+  ],
+  "heading": 180,
+  "keys": [
+   "W"
+  ],
+  "ticks": 130,
+  "expect": {
+   "step": "grass"
+  }
+ },
+ {
+  "id": "shoeRoad",
+  "pos": [
+   41,
+   0.19,
+   60
+  ],
+  "heading": 180,
+  "keys": [
+   "W"
+  ],
+  "ticks": 120,
+  "expect": {
+   "step": "road"
+  }
+ },
+ {
+  "id": "shoeWood",
+  "pos": [
+   118,
+   0.2,
+   -21.2
+  ],
+  "heading": 180,
+  "keys": [
+   "W"
+  ],
+  "ticks": 144,
+  "expect": {
+   "step": "wood"
+  }
+ },
+ {
+  "id": "shoeLow",
+  "keys": [],
+  "ticks": 20
+ },
+ {
+  "id": "shoeSprint",
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "ticks": 110,
+  "expect": {
+   "step": "wood"
+  }
+ },
+ {
+  "id": "shoeRubber",
+  "pos": [
+   287,
+   0.27,
+   182
+  ],
+  "heading": 180,
+  "keys": [
+   "W"
+  ],
+  "ticks": 96,
+  "expect": {
+   "step": "rubber"
+  }
+ },
+ {
+  "id": "shoeGrass",
+  "pos": [
+   426,
+   0.29,
+   303
+  ],
+  "heading": 180,
+  "keys": [
+   "W"
+  ],
+  "ticks": 64,
+  "expect": {
+   "step": "grass"
+  }
+ },
+ {
+  "id": "shoeWet",
+  "pos": [
+   41,
+   0.2,
+   60
+  ],
+  "heading": 180,
+  "keys": [
+   "W"
+  ],
+  "weather": 3,
+  "ticks": 97,
+  "expect": {
+   "step": "wet"
+  }
+ },
+ {
+  "id": "shoeSnow",
+  "pos": [
+   41,
+   0.2,
+   60
+  ],
+  "heading": 180,
+  "keys": [
+   "W"
+  ],
+  "weather": 4,
+  "ticks": 106,
+  "expect": {
+   "step": "snow"
+  }
+ },
+ {
+  "id": "shoeHome",
+  "pos": [
+   118,
+   0.21,
+   -8
+  ],
+  "heading": 180,
+  "keys": [
+   "W"
+  ],
+  "ticks": 111,
+  "expect": {
+   "step": "hall"
+  }
+ },
+ {
+  "id": "shoeEnd",
+  "keys": [],
+  "ticks": 22,
+  "expect": {
+   "step_gap": [
+    0.142,
+    0.55
+   ]
+  }
+ }
+]

@@ -1,6 +1,6 @@
 """Original music for Wind Letters, played on modal piano, plucked strings and
-slow oscillating pads. The soundscape and all foley are synthesized offline.
-All notes, impulse responses and noise are generated here; no sample packs.
+slow oscillating pads. These tracks are synthesized offline. For the separate recorded
+shoe layer see shoes.py and THIRD-PARTY-NOTICES.md.
 """
 from pathlib import Path
 from scipy.signal import butter,sosfilt,fftconvolve

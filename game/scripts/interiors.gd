@@ -98,7 +98,9 @@ func offer(mom,p:Vector3):
             if world.wings.seat_taken(spot):continue
             closest=d
             best=spot
-    if best:mom.offer("sit","入座阅读",best,.58+closest*.69)
+    if best:
+        var on_steps=absf(best[0]-118.)<5.52 and best[2]<-21.69 and best[2]>-34.36 and best[1]<5.5 and best[1]>=.12
+        mom.offer("sit","坐看圆庭" if on_steps else "入座阅读",best,.58+closest*.69)
 
 func invoke(id:String,candidate):
     match id:

@@ -5,6 +5,7 @@ const STYLES=["lin","lu","cheng","an","shu","you"]
 const ID=Quaternion.IDENTITY
 const Motion=preload("res://scripts/motion.gd")
 var movement=Motion.new()
+var hello=preload("res://scripts/greeting.gd").new()
 static var wardrobe: Dictionary={}
 var rig:=Skeleton3D.new()
 var figure:=MeshInstance3D.new()
@@ -146,6 +147,7 @@ func solve(bone:int,root:Vector3,goal:Vector3,hint:Vector3,parent_rotation:Quate
 
 func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
     elapsed+=dt
+    hello.update(self,dt,action=="wave")
     if action=="drink":sip_time=sip_time+dt if expression=="drink" else .0
     else:sip_time=0.
     expression=action
@@ -166,7 +168,7 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
         if parasol.visible:
             parasol.position=Vector3(.21+lean_offset(),stature-.47+.014*sin(phase),.18)
             parasol.rotation.z=.138
-    if is_instance_valid(handheld):handheld.visible=(walking or action=="drink") and carrying!=""
+    if is_instance_valid(handheld):handheld.visible=(walking or action=="drink") and carrying!="" and hello.lift<.23
     shape_hands(dt,action)
     var leap:=action=="jump"
     var petting:=action=="pet" or action=="pickup"
@@ -180,7 +182,7 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
     var ease:=smoothstep(0.,1.,bend_amount)
     var wt:float=gait if walking else 0.
     # No procedural pose is needed for unburdened locomotion.
-    if not movement.library.is_empty() and not bend and not cycling and not seated and action in ["walk","jump","swim","dance","crouch","talk"] and carrying=="" and gesture_weight<.001:
+    if not movement.library.is_empty() and not bend and not cycling and not seated and action in ["walk","jump","swim","dance","crouch","talk","wave"] and carrying=="" and gesture_weight<.001:
         movement.animate(self,dt,velocity,action)
         if backpack:backpack.transform=torso_pose
         return
@@ -303,9 +305,6 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
             var up_hand=.5+.5*sin(elapsed*5.12+side*.76)
             goal=shoulder+Vector3(side*(.137+.101*up_hand),-.341+.145*up_hand+.14*(1.-side),.39+.084*up_hand)
             hint=Vector3(side*.46,-.91,-.37)
-        elif action=="wave" and side<0:
-            goal=shoulder+Vector3(-.35+.092*sin(elapsed*8.),.268,.207)
-            hint=Vector3(-1.,-.8,-.24)
         elif action=="drink" and side<0. and handheld:
             var k=smoothstep(.08,.81,sip_time)*(1.-smoothstep(1.86,2.71,sip_time))
             var tip=smoothstep(.76,1.59,sip_time)*(1.-smoothstep(1.81,2.31,sip_time))
@@ -319,7 +318,7 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
             goal=Vector3(.087*side,stature-.18,.263)
         if walking and side>0. and gesture_weight>.002:
             goal=goal.lerp(Vector3(.21,stature-.47,.18),gesture_weight)
-        if walking and side<0. and handheld and action!="wave":
+        if walking and side<0. and handheld:
             match carrying:
                 "camera":
                     goal=Vector3(-.14,1.1+breath*.012,.344)
@@ -410,10 +409,11 @@ func shape_hands(dt:float,action:String):
         if (action=="wave" and s==1) or action=="protest":w=.03
         if gesture_weight>.51 and s==0:w=.82
         if carrying!="" and s==1:w=.55 if carrying!="book" else .32
+        if s==1 and hello.lift>0.:w=lerpf(w,.047+.025*hello.swing,hello.weight)
         if action=="drink" and s==1:w=.54
         if action=="pet":w=.11
         grasp[s]=lerpf(grasp[s],w,1.-exp(-dt*13.)) if grasp[s]>=0 else w
-        if absf(relaxed[s]-grasp[s])<(.009 if lod==0 else .158):continue
+        if absf(relaxed[s]-grasp[s])<(.009 if lod==0 else .158) and not (s==1 and hello.weight>0.):continue
         relaxed[s]=grasp[s]
         var sign_side=1. if s==0 else -1.
         var axis=Vector3(.484,-.582*sign_side,-.654*sign_side)
@@ -427,5 +427,11 @@ func shape_hands(dt:float,action:String):
                 if finger==0:
                     ang=ang*[.55,.62,.45][knuckle]
                     joint_rot(base+knuckle,opp.normalized(),ang)
-                else:joint_rot(base+finger*3+knuckle,axis.normalized(),ang)
+                else:
+                    var idx=base+finger*3+knuckle
+                    joint_rot(idx,axis.normalized(),ang)
+                    if s==1 and knuckle==0 and hello.weight>.001:
+                        var spread=(finger-2.51)*(.073+.009*hello.swing)*hello.weight
+                        var palm=hello.rest.inverse()*Vector3.BACK
+                        rig.set_bone_pose_rotation(idx,Quaternion(palm,spread)*rig.get_bone_pose_rotation(idx))
 

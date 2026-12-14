@@ -139,7 +139,7 @@ func interact():
         "hall":world.wings.activities.show(candidate)
         "sit":
             hero.sit(Blocks.position3(candidate),candidate[3])
-            world.sound.emit("step0",.09)
+            world.sound.emit("click",.024,.81)
         "ring":
             if until_ring<=0.:
                 world.sound.at("century",candidate+Vector3.UP*3.,.49,1.,345.)
@@ -160,8 +160,17 @@ func interact():
             var option=hero.street.options()
             if not option.is_empty() and option[0]=="park":use_ride()
             else:
-                hero.perform("wave",1.6,pick_target())
-                world.sound.emit("click",.067)
+                greet()
+
+func greet():
+    var other=world.people.near_person(hero.global_position,5.1)
+    if hero.crouching and not hero.change_height(false):return
+    var to=hero.global_position+hero.forward(hero.heading)*2.
+    if other and other.type in ["walker","idle","host"] and other.protest<=.0:
+        to=other.where
+        other.greeting=1.91
+        other.distraction=12.
+    hero.perform("wave",1.58,to)
 func pick_target()->Vector3:return hero.global_position+hero.forward(hero.view_yaw)*1.8
 func caption(s:String):
     if world.archive.preference.captions:world.caption(s)
@@ -332,7 +341,9 @@ func pick(i:int):
         "lead":
             var point=world.nav.anchors[npc.destination]
             diary.mark(point.pos,point.title)
-        "wave":hero.perform("wave",1.8,npc.where)
+        "wave":
+            npc.greeting=1.78
+            hero.perform("wave",1.64,npc.where)
         "show":start_finale()
         "wait":
             waiting=seat_index

@@ -18,6 +18,7 @@ var forward:=1.
 var up:=.0
 var double_step=false
 var footfalls:=0
+var pattern:=0
 
 func prepare(spec:Array):
     rows=spec
@@ -40,7 +41,8 @@ func sample(pos:Vector3):
         if t<-.45 or t>r[4]+.45 or absf(delta.dot(Vector3(along.z,0.,-along.x)))>r[3]*.5:continue
         if absf(pos.y-r[1]-t*r[5]/r[4])>.34:continue
         axis=along
-        count=roundi(r[5]/.161)
+        count=int(r[7]) if r.size()>7 else roundi(r[5]/.161)
+        pattern=int(r[8]) if r.size()>8 else 0
         run=r[4]/count
         rise=r[5]/count
         cursor=t/run-.5
@@ -53,6 +55,7 @@ func limit_speed(intent:Vector3,fast:bool)->float:
     var grade=intent.dot(axis)
     var change=smoothstep(-.39,.23,landing)
     var scale_factor=(.575 if fast else .683) if grade>0. else (.479 if fast else .566)
+    if pattern==2:scale_factor=.376 if fast else .514
     return lerpf(1.,scale_factor,change*absf(grade))
 
 func adjust(person,dt:float,rate:float,fast:bool):
@@ -68,7 +71,7 @@ func adjust(person,dt:float,rate:float,fast:bool):
     blend=lerpf(blend,amount,1.-exp(-dt*21.))
     if blend<.004:return
     # Close the stance smoothly on stopping. Running can take two risers.
-    var running=fast and rate>1.9
+    var running=fast and rate>1.9 and pattern!=2
     var weight=smoothstep(.04,.7,rate)
     moving=lerpf(moving,weight,1.-exp(-dt*17.))
     effort=move_toward(effort,1. if running else 0.,dt*4.66)
@@ -81,6 +84,11 @@ func adjust(person,dt:float,rate:float,fast:bool):
     var h=person.joints[0].y
     var swing=sin(cursor*PI)
     var base=h-.071-.022*moving-.042*effort-.016*swing*swing*moving
+    if pattern==2:
+        # Offset the pelvis along the large half-metre riser. On the
+        # centreline of a terrace the player can sit with both feet planted.
+        var q=fposmod((cursor+.5)*.5,1.)
+        base+=rise*2.*(smoothstep(.23,.74,q)-q)+.013
     pose.y=lerpf(pose.y,base,blend)
     rig.set_bone_pose_position(0,pose)
     var torso=rig.get_bone_pose_rotation(1)
@@ -113,6 +121,8 @@ func adjust(person,dt:float,rate:float,fast:bool):
 func height(step:int)->float:
     if step<0:return ramp[1]-.007
     if step>=count:return ramp[1]+ramp[5]-.007
+    if pattern==2:return ramp[1]-.007+rise*2.*floorf((step+1.)*.5)
+    if pattern==1:return ramp[1]-.007+rise*(step+1.)
     return ramp[1]-.007+rise*(step+.67)
 
 func target(i:int,stride:int,xf:Transform3D,b:int,person)->Vector3:
@@ -128,6 +138,8 @@ func target(i:int,stride:int,xf:Transform3D,b:int,person)->Vector3:
     # A small anticipatory lift gets the toes past each vertical riser.
     var lift=sin(PI*t)
     var elev=lerpf(height(a),height(target_idx),mix_t)+lift*(.131 if stride==1 else .234)
+    if pattern==2:
+        elev+=lift*(.109+.062*up)
     var travel=(aim-cursor)*run*forward
     return Vector3(.112 if i==0 else -.112,elev-xf.origin.y+person.joints[b+2].y+.004,travel-.045)
 

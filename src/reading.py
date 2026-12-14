@@ -280,14 +280,130 @@ def lifts(m):
     m.extras.setdefault('lifts',[]).append(['图书馆',pi,records])
     m.extras['lib_levels']=[[float(y),TAGS[k],NAMES[k]] for k,y in enumerate(LEVELS)]
 
+# The public atrium photos show broad oak seats between two flights of dark
+# stone. One collision plane lets people change lanes even halfway up. The
+# gait sampler resolves three different tread patterns on that plane.
+FORUM_LIP=15.9*sin(5*tau/64)
+FORUM_END=16.35
+FORUM_RUN=12.6
+FORUM_HALF=5.53
+OAK=-25
+FLUTES=-26
+def forum(m,x,z):
+    low=FOYER
+    high=LEVELS[3]
+    h=high-low
+    front=z-FORUM_END+FORUM_RUN
+    back=z-FORUM_END
+    lip=FORUM_LIP
+    span=FORUM_RUN
+    mid=(front+back)/2
+    m.extras['forum_index']=len(m.ramps)
+    m.extras['forum_skip']=len(m.ramps)+1
+    m.ramps.append([x,low+.007,mid,2*lip,span,h,0.,.811])
+    center=FORUM_HALF
+    # There are two steps of a walking gait per reading terrace. On the
+    # edges there are three conventional stone treads per terrace.
+    patterns=[[x,low+.007,mid,2*center,span,h,0.,24,2]]
+    for sign in [-1,1]:
+        patterns.append([x+sign*(lip+center)/2,low+.007,mid,lip-center,span,h,0.,36,1])
+    m.extras['forum_steps']=patterns
+    for side in [0,-1,1]:
+        n=36 if side else 12
+        depth=span/n
+        rise=h/n
+        width=lip-center if side else center*2
+        cx=x+side*(lip+center)/2
+        for j in range(1,n+1):
+            z1=front-(j-.5)*depth
+            z2=max(back,front-(j+.5)*depth)
+            y=low+rise*j
+            length=z1-z2
+            zz=(z1+z2)/2
+            if side:
+                m.box(cx,y-.125,zz,width,.246,length+.003,9,'777e85')
+                m.box(cx,y-.035,zz+.003,width,.07,length+.007,9,'8b9194')
+                for dz in (.041,.056):
+                    m.box(cx,y+.0002,z1-dz,width-.027,.001,.007,SOLID,'373b3f')
+                if j%3==1:
+                    m.box(cx+side*(width/2-.273),y-.091,z1+.002,.147,.024,.011,LIGHT,'ffe0a2')
+            else:
+                # Closed risers and a highlighted bullnose. The little
+                # negative reveal under the nosing is modelled, not painted.
+                m.box(cx,y-rise/2-.045,zz,width,rise+.087,length,OAK,'bf8954')
+                m.box(cx,y-.065,z1+.002,width,.018,.008,SOLID,'63421f')
+                m.box(cx,y-.026,zz+.008,width+.014,.052,length+.019,OAK,'e3b278')
+                m.pipe((cx-center,y-.014,z1+.014),(cx+center,y-.014,z1+.014),.014,OAK,'f1c489',7)
+                for k in [-4.17,-2.78,-1.39,0,1.39,2.78,4.17]:
+                    if j<12:seat(m,cx+k,y-.457,z1-.173,0.)
+        if not side:continue
+        # A continuous pale stringer and a rounded rail. Keep the outer
+        # faces connected to the cut in the curved gallery on level 2.
+        rail=x+side*(lip-.097)
+        m.bar((rail,low+.226,front),(rail,high+.226,back),.205,1.064,6,'f6f2e9')
+        m.bar((rail,low+.81,front),(rail,high+.81,back),.22,.049,STONE,'fff6e9')
+        for t in seq(.01,.99,.11):
+            zz=lin(front,back,t)
+            y=lin(low,high,t)
+            m.pipe((rail,y+.733,zz),(rail,y+.941,zz),.014,METAL,'736a50',7)
+        m.pipe((rail,low+.948,front),(rail,high+.948,back),.036,METAL,'968369',12)
+        for j in range(13):
+            t=j/12
+            obstacle(m,rail,lin(low,high,t)+.249,lin(front,back,t),.176,1.32,span/12+.009)
+        curve=z-15.9*cos(5*tau/64)
+        m.box(x+side*(lip+.044),high+.258,(back+curve)/2,.11,1.344,curve-back,OAK,'d0a576')
+        # Structural columns rise from the wide landings to the slab at 3F.
+        xx=x+side*(center-.40)
+        zz=front-7*span/12
+        foot=low+7*h/12
+        m.pipe((xx,foot-.083,zz),(xx,LEVELS[4]-.426,zz),.317,6,'fffcf7',24)
+        m.pipe((xx,foot,zz),(xx,foot+.087,zz),.329,METAL,'bda98a',24)
+        obstacle(m,xx,(foot+LEVELS[4]-.4)/2,zz,.566,LEVELS[4]-foot-.4,.566)
+        light(m,x+side*5.,5.97,mid,8.66,.96,'ffe0af')
+    # Finished underside, fascia above the landing, and a light reveal.
+    m.bar((x,low-.579,front),(x,high-.579,back),2*lip,.543,6,'dedad1')
+    m.bar((x,low-.886,front),(x,high-.886,back),2*center,.034,-19,'e0dbd3')
+    m.box(x,high-.22,back-.172,2*lip,.429,.351,6,'efe5ce')
+    for side in [-1,1]:
+        m.bar((x+side*5.,low-.89,front),(x+side*5.,high-.89,back),.043,.04,LIGHT,'ffdda5')
+    # Original brass inlay in the terrazzo. Abstract swifts and contrails.
+    y=low+.005
+    for i in range(96):
+        a=i*tau/96
+        length=.184 if i%4==0 else .068
+        m.box(x+1.46*sin(a),y,z+1.46*cos(a),.012,.003,length,METAL,'8a6843',a)
+    for s in (-1,1):
+        for i in range(3):
+            pts=[(0.,.74-.26*i),(s*(1.15-i*.29),-.4-.11*i),(0.,.47-.26*i)]
+            if s>0:pts.reverse()
+            m.face([(x+a,y,z-b) for a,b in pts],METAL,'8f6a39')
+    for s in [-1,1]:
+        # Rounded atrium benches face the staircase, leaving the centre free.
+        cx=x+s*10.47
+        cz=z+6.4
+        m.pipe((cx,low,cz),(cx,low+.396,cz),1.94,SOLID,'e7dec5',40)
+        m.pipe((cx,low+.397,cz),(cx,low+.479,cz),1.98,-21,'e3dbc0',40)
+        m.pipe((cx,low+.48,cz),(cx,low+.837,cz),1.405,SOLID,'284d3e',40)
+        m.pipe((cx,low+.831,cz),(cx,low+.848,cz),1.273,18,'7a6a51',40)
+        obstacle(m,cx,low+.357,cz,3.24,.75,3.24)
+        for k in range(10):
+            a=k*tau/10
+            seat(m,cx+1.796*sin(a),low,cz+1.796*cos(a),a)
+        for k in range(3):
+            a=k*tau/3
+            plant(m,cx+.39*sin(a),low+.844,cz+.39*cos(a),1.46 if k else 2.05)
+        light(m,cx,low+4.8,cz,7.,.91,'fff6e8')
+
 def circular_hall(m,x,z,y,r,level):
     start=level==1
     for i in range(64):
         a,b=i*tau/64,(i+1)*tau/64
         def pt(u,r,h):return (x+sin(u)*r,h,z+cos(u)*r)
         mid=(a+b)/2
-        gap=start and abs(sin(mid)*r)<5.81 and cos(mid)<0
+        gap=start and abs(sin(mid)*r)<FORUM_LIP and cos(mid)<0
+        if level==2 and cos(mid)<-cos(pi/4):gap=True
         if not gap:
+            m.bar(pt(a,r-.032,y+.272),pt(b,r-.032,y+.272),.094,1.303,FLUTES,'d1a579')
             m.bar(pt(a,r,y+.92),pt(b,r,y+.92),.077,.086,METAL,'554339')
             m.bar(pt(a,r+.22,y-.492),pt(b,r+.22,y-.492),.105,.069,LIGHT,'ffe4ae')
             m.bar(pt(a,r,y+.144),pt(b,r,y+.144),.072,.129,METAL,'564731')
@@ -317,6 +433,21 @@ def circular_hall(m,x,z,y,r,level):
             for s in [-1,1]:
                 m.pipe(pt(a+s*.103,r+2.1,y+3.93),pt(a+s*.103,r+2.1,y+4.89),.014,METAL,'444b50',5)
         if i%16==5:plant(m,*pt(a,r+1.16,y),1.21)
+
+def overhang(m,x,z,r,y,plate):
+    # The ends of this chord lie exactly on the existing 64-segment ring.
+    half=r/sqrt(2)
+    lip=z-half
+    plate=plate.union(rect(x,(z-r+lip)/2,2*half,r-half))
+    m.box(x,y+.259,lip,2*half,1.345,.136,FLUTES,'cfa273')
+    m.box(x,y+.958,lip,2*half,.053,.143,METAL,'6c5335')
+    m.box(x,y-.461,lip-.13,2*half,.045,.092,LIGHT,'ffe4ad')
+    obstacle(m,x,y+.421,lip,2*half,.99,.147)
+    for s in [-1,1]:
+        for j in [1,2,3]:
+            xx=x+s*j*2.8
+            m.box(xx,y-.457,lip-2.24,.029,.045,4.,LIGHT,'fff7ed')
+    return plate
 
 def interior_walls(m,x,z):
     for k,y in enumerate(LEVELS):
@@ -492,24 +623,14 @@ def fitout(m):
         if k>=3:
             radius=15.9 if k==3 else (13.26 if k==7 else 14.45)
             plate=plate.difference(circle(x,z,radius))
-            if k==3:plate=plate.difference(rect_copy(0,-14.3,11.04,3.84))
+            if k==3:plate=plate.difference(rect_copy(0,-FORUM_END/2,FORUM_LIP*2,FORUM_END))
+            if k==4:plate=overhang(m,x,z,radius,y,plate)
             if k!=7:circular_hall(m,x,z,y,radius,k-2)
         floor_slab(m,plate,y,11 if k==7 else (-21 if k in [4,5,6] else -18),['b9c3c1','e8dfd0','c3c0b8','d0c8ba','a1aaa8','8596a1','8e958a','ead6be'][k],.43 if k>2 else .28)
         if k>=2:decorate_level(m,x,z,k,y)
-    # A single route from the circular hall to the second-floor balcony. 
-    # Wide side terraces retain the character of the terraced reading area.
-    staircase(m,x,z-10.18,FOYER,LEVELS[3]-FOYER,12.12,10.91,0.,True)
-    for sign in [-1,1]:
-        for i in range(10):
-            zrun=5.01+1.121*i
-            height=.506*(i+1)
-            m.box(x+sign*6.57,.123+height/2,z-zrun,2.10,height,1.16,11,'d5b78d',hit=True)
-            m.box(x+sign*6.57,.17+height,z-zrun+.13,2.22,.094,.72,11,'ffe0b2')
-        m.label((x+sign*6.59,1.91,z-4.49),'2F  ↑',.39,.0,'57402d',True)
-        for j in range(6):light(m,x+sign*6.1,.97+j*.814,z-4.5-j*1.92,4.62,.605)
-    m.label((x,1.12,z-14.28),'仰 望 星 空',.64,pi,'e7ab69',True)
+    forum(m,x,z)
     shafts(m)
-    m.extras['step_ramps']=m.ramps.copy()
+    m.extras['step_ramps']=m.extras.pop('forum_steps')+m.ramps[:m.extras.pop('forum_index')]+m.ramps[m.extras.pop('forum_skip'):]
     lifts(m)
     galleries(m,x,z)
     sky_court(m,x,LEVELS[7],z)

@@ -431,6 +431,8 @@ func _input(e):
         KEY_SPACE:player.jump_pending=true
         KEY_C:
             if not course.running:player.change_height(not player.crouching)
+        KEY_Z:
+            if player.mode==0 and not player.water.active and not player.in_seat and not course.running and player.is_on_floor():moments.greet()
         KEY_B:
             if not course.running and player.mode==0 and not player.in_seat and not player.water.active and player.is_on_floor():
                 if not player.crouching or player.change_height(false):player.dancing=not player.dancing

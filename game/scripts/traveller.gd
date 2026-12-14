@@ -65,7 +65,7 @@ var no_auto:=false
 signal notice(message)
 signal moved(mode,metres)
 signal footfall(is_running)
-signal landed
+signal landed(impact:float)
 signal collided
 
 func initialise(root,camera:Camera3D):
@@ -527,7 +527,7 @@ func _physics_process(dt):
             mount.position.y=lerpf(mount.position.y,lift,1.-exp(-dt*28.))
         else:mount.position.y=lerpf(mount.position.y,.0,1.-exp(-dt*18.))
         if not was_floor and is_on_floor():
-            landed.emit()
+            landed.emit(impact)
             world.life.fall(impact)
         if is_on_wall() and mode!=WALK:
             if absf(ground_speed)>4. and collision_timer<=0.:
@@ -547,7 +547,9 @@ func _physics_process(dt):
             if is_on_floor() and anim=="walk" and not steps.ramp.is_empty():
                 steps.sample(global_position)
                 steps.adjust(figure,dt,speed,boost)
-            if is_on_floor() and (steps.footfalls if steps.blend>.3 else figure.movement.foot_hits)>0:footfall.emit(speed>3.2)
+            if is_on_floor() and anim in ["walk","crouch","wave"]:
+                var on_stairs=not steps.ramp.is_empty() and steps.blend>.3 and anim=="walk" and absf(steps.axis.dot(forward(heading)))>.52
+                if (steps.footfalls if on_stairs else figure.movement.foot_hits)>0:footfall.emit(speed>3.2)
         else:
             figure.wheel_turn=steering
             figure.animate(dt,absf(ground_speed),vehicle.pose(),vehicle.pedal)

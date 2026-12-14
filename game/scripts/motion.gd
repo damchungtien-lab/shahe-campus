@@ -208,7 +208,7 @@ func animate(actor,dt:float,rate:float,action:String):
         if actor.gesture_weight>.001 or action=="camera":
             var k=1. if action=="camera" else actor.gesture_weight
             for i in range(5,8):pose[2+i]=pose[2+i].slerp(rig.get_bone_pose_rotation(i),k)
-        if action in ["wave","camera"] or (not actor.carrying.is_empty() and actor.handheld):
+        if action=="camera" or (not actor.carrying.is_empty() and actor.handheld):
             for i in range(11,14):pose[2+i]=rig.get_bone_pose_rotation(i)
     elif next=="jump":
         pose=air_pose(actor,rate,dt)
@@ -234,6 +234,7 @@ func animate(actor,dt:float,rate:float,action:String):
             foot_plant(rig,xf,i,pose[1][i]*ease,actor.joints)
     else:contacts=[false,false]
     actor.torso_pose=rig.get_bone_global_pose(2)
+    if grounded and actor.hello.lift>.0:actor.hello.apply(actor)
 
 func foot_plant(rig:Skeleton3D,xf:Transform3D,which:int,k:float,joints:Array):
     if k<.025:

@@ -106,7 +106,7 @@ def walk_cost(data):
         corners=cv2.boxPoints(((x+HALF,z+HALF),(3.33 if kind==2 else 1.41,5.91 if kind==2 else 3.31),-degrees(a)))
         cv2.fillConvexPoly(static,np.int32(np.rint(corners)),255)
     # The default library and gym routes remain downstairs.
-    for x,y,z,w,l,h,angle in data['ramps']:fill(static,rr(x,z,w+1.,l+1.,angle),255)
+    for x,y,z,w,l,h,angle,*_ in data['ramps']:fill(static,rr(x,z,w+1.,l+1.,angle),255)
     for x,z,w,d in [(119,-17,61,90),(277,313,43,66),(380,285,23,97)]:
         fill(field,rect(x,z,w,d),22)
     for x,z,w,d in [(272,290,53,29),(119,-31,14,16),(328,222,50,27)]:
