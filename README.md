@@ -12,7 +12,7 @@
 
 不想配环境？直接下载 Windows x64 发布包：
 
-**[⬇ v0.1.0 发布页](https://github.com/damchungtien-lab/shahe-campus/releases/latest)** · `Shahe-v0.1.0-win64.zip`（约 166 MiB）
+**[Windows 最新版](https://github.com/damchungtien-lab/shahe-campus/releases/latest)** · 下载版本号结尾为 `win64.zip` 的文件。图书馆开放八层，E 使用电梯，W / S 选层，Enter 确定。[操作和存档](docs/PLAY.txt) · [图书馆版本说明](docs/releases/v0.3.1.md)
 
 解压后双击 `Shahe.exe` 即可游玩。需要 Windows 10 / 11 64 位与支持 Vulkan 的显卡（NVIDIA GTX 900+ / AMD RX 400+ / Intel Iris Xe+）。压缩包内附 `README.txt`（运行方法与操作说明）、`LICENSE` 与 SHA-256 校验值；其他平台请按下方「本地运行」从源码构建。
 
