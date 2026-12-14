@@ -86,7 +86,12 @@ def staircase(m,cx,cz,from_y,height,length,width,yaw=0,wood=False,rail=True):
                 v=j/11
                 x,y,z=point(xx,height*v,length*(.5-v))
                 m.pipe((x,y,z),(x,y+.945,z),.024,METAL,'988764',6)
-                if j%2==0:obstacle(m,x,y+.39,z,.102,.93,length*.192,yaw)
+            # Segment midpoints keep the collider inside the actual sloping
+            # rail, including the half-turn landings of longer flights.
+            for j in range(7):
+                v=(j+.5)/7.
+                x,y,z=point(xx,height*v,length*(.5-v))
+                obstacle(m,x,y+.367,z,.084,.989,length/7+.006,yaw)
 def kit():
     # Polished wood carrel and upholstered shell, four bent metal legs.
     m=Model()

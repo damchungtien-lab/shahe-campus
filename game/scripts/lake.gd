@@ -33,6 +33,7 @@ func initialise(camera:Camera3D, sky):
 func _process(_delta):
     var p:=player.global_position
     var near_enough:=maxf(0.,abs(p.x)-26.)+maxf(0.,abs(p.z-18.)-106.) < 155.
+    if absf(p.x-280.5)<44. and absf(p.z-375.75)<21. and p.y<7.:near_enough=true
     var diving:=p.y<.088
     var should_draw:=preset>0 and near_enough and p.y<82.
     if should_draw!=active:

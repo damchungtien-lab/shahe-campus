@@ -31,7 +31,8 @@ void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
     vec2 q=p.xz;float t=TIME;
     vec2 s=vec2(wave(q,t),wave(q.yx*1.64,t*.82));
-    if(rainfall>.08){
+    bool indoors=q.x>240.&&q.x<317.&&q.y>355.&&q.y<397.;
+    if(rainfall>.08&&!indoors){
         vec2 coord=q*2.3;
         vec2 off=fract(coord)-.5;
         float timer=fract(t*1.46+rand(floor(coord)));
@@ -84,7 +85,7 @@ void fragment(){
         pearl+=.49*wave_amp*wave_amp;
         s+=(q-splash.xy)/max(.03,radial)*wave_amp*4.54;
     }
-    float strength=(q.y>70.?1.3:.70)*(1.+1.2*wetness);
+    float strength=indoors?.73:(q.y>70.?1.3:.70)*(1.+1.2*wetness);
     vec2 distort=strength*vec2(.0035,.0065)*s;
     vec3 n=normalize(vec3(s.x*.032*strength,1.,s.y*.025*strength));
     NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
@@ -96,6 +97,7 @@ void fragment(){
     vec3 reflected=texture(reflection_tex,clamp(uv,.002,.998)).rgb;
     float power=use_reflection?1.-smoothstep(64.,83.,CAMERA_POSITION_WORLD.y):0.;
     power*=1.-smoothstep(105.,155.,max(0.,abs(CAMERA_POSITION_WORLD.x)-26.)+max(0.,abs(CAMERA_POSITION_WORLD.z-18.)-106.));
+    if(indoors) power=use_reflection?1.:0.;
     vec3 deep=mix(vec3(.018,.057,.052),vec3(.017,.038,.055),darkness);
     ALBEDO=deep*(1.-fre)*mix(1.,.76,power);
     EMISSION=reflected*vec3(.81,.89,.91)*fre*power*(1.+darkness*.41);
@@ -109,6 +111,7 @@ void fragment(){
     }
     vec3 through=textureLod(screen,refr_uv,0.).rgb;
     vec3 trans=exp(-min(thick,16.)*(q.y>70.?vec3(1.17,.69,.82):vec3(.76,.41,.39)));
+    if(indoors)trans=exp(-min(thick,16.)*vec3(.295,.119,.091));
     float polar=1.-fre*.92;
     ALBEDO*=1.-trans.y;
     EMISSION+=through*trans*polar;

@@ -3,10 +3,12 @@ extends RefCounted
 ## polyline used to triangulate the lake, independent of the NPC path grid.
 const MIRROR=1
 const LAKE=2
+const NATATORIUM=3
 const CENTER=Vector2(0.,-19.78)
 const PIERS=[Vector2(-11.,-19.78),Vector2(11.,-19.78)]
-const DEPTH=[.0,2.94,5.19]
-const LEVEL=[.0,.085,.066]
+const DEPTH=[.0,2.94,5.19,2.136]
+const LEVEL=[.0,.085,.066,.08]
+const LABELS=['','天空之镜','南湖','游泳馆']
 const DRAFT=1.242
 var pawn
 var world
@@ -30,6 +32,12 @@ var refuge:=Vector3.ZERO
 var heading:=PI
 var strokes:=0
 var nearby:=false
+var lap:=0
+var end_side:=1.
+var seconds:=.0
+var last_time:=.0
+var sprint_armed:=false
+var lap_best:=.0
 
 func initialize(hero,root):
     pawn=hero
@@ -40,6 +48,7 @@ func covered(p:Vector2)->bool:
     return absf(p.y+19.78)<1.524 or p.distance_squared_to(CENTER)<18.06
 
 func basin(p:Vector3,under:=false)->int:
+    if p.x>268. and p.x<293. and p.z>369.5 and p.z<382.0:return NATATORIUM
     if absf(p.x)<16. and p.z> -74.5 and p.z<40.5:
         if not under and covered(Vector2(p.x,p.z)):return 0
         return MIRROR
@@ -49,6 +58,7 @@ func basin(p:Vector3,under:=false)->int:
 
 func valid(p:Vector3,under:bool,radius:=.0)->bool:
     if basin(p,under)!=zone:return false
+    if zone==NATATORIUM and (absf(p.x-280.5)>12.5-radius*.5 or absf(p.z-375.75)>6.25-radius*.7):return false
     if zone==MIRROR:
         var here=Vector2(p.x,p.z)
         for c in PIERS:
@@ -83,6 +93,8 @@ func reset():
     cycle=.0
     since_wave=.0
     zone=0
+    lap=0
+    sprint_armed=false
 
 func maybe_enter(impact:float)->bool:
     if pawn.global_position.y>.21 or pawn.velocity.y>.075:return false
@@ -104,6 +116,7 @@ func maybe_enter(impact:float)->bool:
     pawn.cam.near=.054
     if world.course.running:world.course.cancel(false)
     var pos=pawn.global_position
+    if zone==NATATORIUM and (refuge.distance_to(pos)>47. or basin(refuge)!=0):refuge=Vector3(265.9,.214,375.75)
     if refuge.is_zero_approx() or refuge.distance_to(pos)>35. or basin(refuge)!=0:
         refuge=world.journey.landing(world.nav.safe_point(pos,36.))
     if basin(refuge)!=0:
@@ -118,8 +131,8 @@ func maybe_enter(impact:float)->bool:
     var seen=world.journey.state.swum
     if not seen.has(str(zone)):
         seen[str(zone)]=world.climate.day
-        world.announce(("天空之镜" if zone==1 else "南湖")+"    ·    Q 下潜    E 上浮    向岸边游即可上岸")
-        if seen.size()==2:world.journey.badge("tidal")
+        world.announce(LABELS[zone]+"    ·    Q 下潜    E 上浮    向岸边游即可上岸")
+        if seen.has("1") and seen.has("2"):world.journey.badge("tidal")
         world.journey.pending_save=2.6
     return true
 
@@ -132,13 +145,15 @@ func leave_here():
     world.announce("回到下水处")
 
 func climb(intent:Vector3)->bool:
-    if depth>.50 or cycle<.23 or exit_time>0.:return false
+    if depth>.50 or cycle<.23 or exit_time>0. or lap>0:return false
     var p=pawn.global_position
     for angle in [.0,.44,-.44,.83,-.83,1.31,-1.31]:
         var along=intent.rotated(Vector3.UP,angle)
-        for length in [.87,1.29,1.78]:
+        for length in [.87,1.29,1.78,2.21]:
             var dry=p+along*length
             dry.y=.211
+            if zone==NATATORIUM:
+                if absf(dry.z-375.75)<6.82 and absf(dry.x-280.5)<13.25:continue
             if basin(dry)!=0 or not pawn._can_fit(dry,false,pawn.heading):continue
             # The sloping lake edge sometimes ends next to a planter. Reject
             # positions without walkable support before committing the exit.
@@ -177,6 +192,7 @@ func update(dt:float,input:Vector2,boost:bool):
     if exit_time>0.:
         climb_update(dt)
         return
+    if zone==NATATORIUM and lap>0:track_lap(dt)
     var intent:Vector3=pawn.right(pawn.view_yaw)*input.x+pawn.forward(pawn.view_yaw)*input.y
     var lift=Input.get_axis("ascend","descend")
     var jump=pawn.jump_pending
@@ -224,7 +240,7 @@ func update(dt:float,input:Vector2,boost:bool):
             vel=Vector3.ZERO
             next=p
     if intent.length_squared()>.05 and depth<.34 and lift<=.0:
-        var ahead=next+intent.normalized()*.27
+        var ahead=next+intent.normalized()*(.81 if zone==NATATORIUM else .27)
         if basin(ahead)==0 and climb(intent.normalized()):return
     impulse-=dt*(buoyancy*48.+impulse*7.42)
     buoyancy+=impulse*dt
@@ -252,7 +268,7 @@ func camera_point(eye:Vector3,pivot:Vector3,first_person:bool,photo:bool)->Vecto
         var sub=pawn.global_position.y+DRAFT+.31
         if not first_person:sub+=clampf(-sin(pawn.view_pitch)*1.52,-.61,.49)
         eye.y=lerpf(maxf(eye.y,surface+.27),minf(sub,surface-.13),submerged)
-    eye.y=maxf(eye.y,-4.29 if zone==1 else -6.46)
+    eye.y=maxf(eye.y,-2.92 if zone==NATATORIUM else (-4.29 if zone==1 else -6.46))
     if eye.y<surface+.12 and not valid(eye,true,.19):
         var start=pawn.global_position+Vector3.UP*(DRAFT+.17)
         var low=.0
@@ -265,4 +281,60 @@ func camera_point(eye:Vector3,pivot:Vector3,first_person:bool,photo:bool)->Vecto
     if zone==MIRROR and covered(Vector2(eye.x,eye.z)) and eye.y<surface+.164:
         eye.y=minf(eye.y,-.48)
     return eye
+
+
+func toggle_lap():
+    if zone!=NATATORIUM or exit_time>0.:return
+    if lap>0:
+        lap=0
+        sprint_armed=false
+        world.announce("已离开计时   ·   自由游")
+        return
+    lap=1
+    seconds=.0
+    end_side=1. if pawn.position.x<280.5 else -1.
+    sprint_armed=true
+    var lane=clampi(roundi((pawn.position.z-375.75)/2.5),-2,2)
+    pawn.position=Vector3(280.5-end_side*12.075,LEVEL[3]-DRAFT,375.75+lane*2.5)
+    pawn.velocity=Vector3.ZERO
+    pawn.heading=end_side*PI*.5
+    pawn.view_yaw=pawn.heading
+    pawn.view_pitch=-.139
+    buoyancy=.0
+    impulse=.0
+    depth=.0
+    vertical=.0
+    pawn.reset_physics_interpolation()
+    pawn.update_camera(.01,true)
+    world.sound.emit("ding",.26,1.32)
+    world.announce("50 m 往返   ·   按 W 开始，触壁自动转身")
+
+func track_lap(dt:float):
+    if sprint_armed:
+        if Input.get_action_strength("forward")<.1:return
+        sprint_armed=false
+        world.sound.emit("ding",.28,1.5)
+    seconds+=dt
+    if (pawn.position.x-280.5)*end_side<12.061:return
+    world.tide.splash(pawn.position,1.2)
+    end_side=-end_side
+    pawn.heading=end_side*PI*.5
+    pawn.view_yaw=pawn.heading
+    pawn.velocity=Vector3(end_side*2.37,.0,0.)
+    pawn.view_pitch=-.146
+    pawn.update_camera(.01,true)
+    if lap==1:
+        lap=2
+        world.sound.emit("ding",.22,1.16)
+        world.announce("折返   ·   %.2f 秒"%seconds)
+    else:
+        lap=0
+        var save=world.journey.state
+        var record=save.pool_best<=0. or seconds<save.pool_best
+        if record:save.pool_best=seconds
+        world.journey.badge("lap")
+        last_time=seconds
+        world.journey.pending_save=.91
+        world.announce(("个人最佳   ·   " if record else "50 m   ·   ")+"%.2f 秒"%seconds)
+        world.sound.emit("star",.28,1.24)
 

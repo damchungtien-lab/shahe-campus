@@ -9,6 +9,7 @@ var metadata:Dictionary
 var camera:=Camera3D.new()
 var font:=SystemFont.new()
 var climate=preload("res://scripts/climate.gd").new()
+var wings=preload('res://scripts/wings.gd').new()
 var interiors=preload("res://scripts/interiors.gd").new()
 var furniture=preload("res://scripts/furniture.gd").new()
 var mirror=preload("res://scripts/lake.gd").new()
@@ -118,6 +119,8 @@ func _ready():
     furniture.populate(self)
     add_child(interiors)
     interiors.prepare(self)
+    add_child(wings)
+    wings.setup(self)
     nav.prepare(metadata)
     add_child(traffic)
     traffic.populate(self)
@@ -186,6 +189,7 @@ func inspect(path:String):
     var task=JSON.parse_string(FileAccess.get_file_as_string(path))
     for shot in task:
         camera.global_position=Blocks.position3(shot.eye)
+        wings.ensure(camera.global_position,true)
         camera.look_at(Blocks.position3(shot.target))
         camera.fov=shot.get("fov",60.)
         camera.reset_physics_interpolation()
@@ -419,7 +423,8 @@ func _input(e):
             if player.in_seat:player.stand()
             player.ride(k-KEY_0)
         KEY_H:
-            if player.water.zone==2:tide.shoal.call_fish()
+            if player.water.zone==3:player.water.toggle_lap()
+            elif player.water.zone==2:tide.shoal.call_fish()
             else:sound.ring()
         KEY_V:player.fps_cam=not player.fps_cam
         KEY_E:

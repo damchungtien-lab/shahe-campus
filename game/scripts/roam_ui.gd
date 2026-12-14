@@ -199,7 +199,8 @@ func ambient_ui():
         var swim=player.water
         var info="水深    %.1f m"%swim.depth if swim.depth>.18 else "水面    %.1f m/s"%player.ground_speed
         pen(w-55,h-151,info,23,TEXT,zh,2,-1,true)
-        pen(w-55,h-112,"星光纸飞机     %d / 7"%diary.state.stars.size(),19,GOLD,zh,2,-1,true)
+        if swim.zone==3:pen(w-55,h-112,"游泳馆    /    25 m 泳道",19,GOLD,zh,2,-1,true)
+        else:pen(w-55,h-112,"星光纸飞机     %d / 7"%diary.state.stars.size(),19,GOLD,zh,2,-1,true)
         if swim.rim>.02:pen(mx,h-148,"上浮后向岸边游",23,TEXT,zh,1,-1,true)
         world.tide.draw_signal(self)
     if player.mode or aboard:

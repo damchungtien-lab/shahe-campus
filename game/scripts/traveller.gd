@@ -125,6 +125,7 @@ func right(a:float)->Vector3:return Vector3(-cos(a),0,sin(a))
 func teleport(pos:Vector3,angle:float):
     water.reset()
     steps.reset()
+    world.wings.ensure(pos,true)
     water.refuge=pos
     water.heading=angle
     jump_pending=false

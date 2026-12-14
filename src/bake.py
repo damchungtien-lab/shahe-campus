@@ -2,8 +2,9 @@
 from build_world import build
 import routes
 if __name__=='__main__':
-    import reading
+    import reading, fittings
     reading.kit()
+    fittings.run()
     build()
     routes.build()
     import route_check

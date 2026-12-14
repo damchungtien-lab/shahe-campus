@@ -2,18 +2,37 @@
 Facade frames define local horizontal (u), elevation (y), positive outward depth (v).
 """
 from mesh import *
+import openings
 from ground import survey_poly,pts,join,rect,circle
 import random
 class Face:
     def __init__(self,m,x,z,angle,L):
         self.m=m;self.x=x;self.z=z;self.yaw=angle;self.L=L
+        self.gap=None
         self.n=(sin(angle),0,cos(angle));self.r=(cos(angle),0,-sin(angle))
     def at(self,u,y,v):
         return (self.x+self.r[0]*u+self.n[0]*v,y,self.z+self.r[2]*u+self.n[2]*v)
+    def parts(self,x,y,w,h):
+        if not self.gap or y-h/2>=self.gap[2] or abs(x-self.gap[0])>=(w+self.gap[1])/2:
+            yield (x,y,w,h)
+            return
+        u,l,head=self.gap
+        top=y+h/2
+        if top>head+.0001:yield (x,(top+head)*.5,w,top-head)
+        b=y-h/2;t=min(head,top)
+        for a,e in [(x-w*.5,u-l*.5),(u+l*.5,x+w*.5)]:
+            if e-a>.0001 and t-b>.0001:yield ((a+e)*.5,(b+t)*.5,e-a,t-b)
     def box(self,x,y,v,w,h,d,tex=STONE,c=1,**kw):
-        self.m.box(*self.at(x,y,v),w,h,d,tex,c,self.yaw,**kw)
+        for px,py,pw,ph in self.parts(x,y,w,h):
+            self.m.box(*self.at(px,py,v),pw,ph,d,tex,c,self.yaw,**kw)
     def panel(self,x,y,v,w,h,tex=STONE,c=1,**kw):
-        self.m.quad(self.at(x-w/2,y-h/2,v),mul(self.r,w),mul(Y,h),tex,c,**kw)
+        uv=kw.pop('uv',None)
+        for px,py,pw,ph in self.parts(x,y,w,h):
+            patch=uv
+            if uv and (pw!=w or ph!=h):
+                u1,v1=uv[0];u2,v2=uv[2]
+                patch=[(lin(u1,u2,.5+(px-x+s*pw*.5)/w),lin(v1,v2,.5+(py-y+t*ph*.5)/h)) for s,t in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+            self.m.quad(self.at(px-pw/2,py-ph/2,v),mul(self.r,pw),mul(Y,ph),tex,c,uv=patch,**kw)
     def window(self,x,y,v,w,h,step=1.75,high=3.65,c='7396a5',style=0,seed=0):
         u=w/step;t=h/high
         self.panel(x,y,v,w,h,style,c,uv=[(seed,t),(seed+u,t),(seed+u,0),(seed,0)],param=high,kind=GLASS)
@@ -58,7 +77,9 @@ def tower(m,x,z,w,d,h=60,tag='A',entrance=0):
     # Buff stone pilasters split ten floors of continuous glass. Low two-storey base.
     height=13.2 if h>55 else 11.2
     m.hit(x,h/2,z,w,h,d)
+    room=openings.register(m,x,z,w,d,10,h*.1,'main','主楼 '+tag+' 区',entrance)
     for k,f in enumerate(faces(m,x,z,w,d)):
+        entry=openings.open_face(f,k,room)
         L=f.L;count=max(4,round((L-1.2)/3.15)); span=(L-1.2)/count
         f.panel(0,h/2,-.22,L,h,6,.94)
         f.box(0,h-.43,-.02,L+.14,.86,.5,6,1)
@@ -80,8 +101,8 @@ def tower(m,x,z,w,d,h=60,tag='A',entrance=0):
             u=-L/2+L/n*j;pw=(L/n)*.43
             if j in [0,n]:u+=(pw/4)*(1 if j==0 else -1);pw/=2
             f.box(u,height/2,.02,pw,height,.63,6,1.)
-        if k==entrance:
-            door(f,0,0,8,4,'主楼  '+tag+' 区',False)
+        if entry:
+            openings.front(f,room,False)
             f.box(0,5.5,2,12,.34,4.6,6,.87)
             f.box(0,5.35,3,10,.08,.48,NIGHT,'ffe6ba')
             f.label(tag,8.8,7.8,.38,2.65,'525c61')
@@ -100,6 +121,7 @@ def main_complex(m):
     for x,z,w,d,y,h,name in [(-.72,-145,31.52,20,13.2,23,'主楼'),(-172.25,1,24.55,27,11.2,31,'E')]:
         m.box(x,y-.4,z,w,.8,d,6,1.,hit=True)
         m.hit(x,y+h/2,z,w,h,d)
+        room=openings.register(m,x,z,w,d,5,h/5,'upper','主楼中央连廊' if name=='主楼' else '主楼 E 区',0,y)
         for f in faces(m,x,z,w,d):
             f.window(0,y+h/2,0,f.L,h,2.1,h/5,'afcede',1)
             for j in range(6):
@@ -118,10 +140,14 @@ def main_complex(m):
     m.label((0,12.32,-118.41),'北 京 航 空 航 天 大 学',.67,0,'8c7457',True)
 
 def low_wing(m,x,z,w,d,h):
-    m.box(x,h/2,z,w,h,d,6,1.,hit=True,bottom=False)
-    for f in faces(m,x,z,w,d):
+    m.hit(x,h/2,z,w,h,d)
+    room=openings.register(m,x,z,w,d,3,h/3,'main','',1 if x>0 or x<-160 else 2)
+    for k,f in enumerate(faces(m,x,z,w,d)):
+        valid=openings.open_face(f,k,room)
+        f.panel(0,h/2,0.,f.L,h,6,1.)
         n=max(1,round(f.L/9))
         for j in range(n):f.window((j+.5)*f.L/n-f.L/2,h*.47,.05,f.L/n*.48,h*.82,2.05,h*.41,'59767f',1,j)
+        if valid:openings.front(f,room)
     roof(m,x,z,w,d,h,False)
 
 LIB_X=118; LIB_Z=-18

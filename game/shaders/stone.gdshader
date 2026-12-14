@@ -10,6 +10,8 @@ uniform float wetness = 0.;
 uniform float rainfall = 0.;
 uniform float darkness = 0.;
 uniform float snowfall = 0.;
+uniform vec4 room_xz=vec4(0.,0.,-1.,-1.);
+uniform float floor_top=-8.;
 varying vec3 world;
 varying vec3 n_world;
 float hash(vec2 p) {
@@ -117,6 +119,15 @@ void fragment(){
             color*=1.-max(edge.x,edge.y)*.39;
             rough=.62;
         }
+        if(mat==-24){
+            vec2 q=UV*5.;
+            vec2 edge=smoothstep(vec2(.483)-fwidth(q)*.38,vec2(.5),abs(fract(q)-.5));
+            float ripple=.5+.5*sin(world.x*7.51+world.y*4.65+TIME*2.11+2.43*sin(world.z*2.8-world.y+TIME));
+            float glint=pow(1.-abs(ripple-.58),16.);
+            color*=(1.-max(edge.x,edge.y)*.27)*(.81+.19*hash(floor(q)));
+            EMISSION=color*vec3(.32,.56,.73)*(.73+.37*glint);
+            rough=.51;
+        }
         if(mat==-18){
             vec2 u=world.xz*.83333;
             vec2 d=.5-abs(fract(u)-.5);
@@ -216,6 +227,11 @@ void fragment(){
             color=mix(color,sqrt(max(vec3(0.),color))*vec3(.81,.733,.637),.37);
             rough=max(.318,rough*.77);
         }
+    }
+    vec2 room_dist=room_xz.zw-abs(world.xz-room_xz.xy);
+    if(min(room_dist.x,room_dist.y)>.0 && world.y<floor_top-.027){
+        inside=true;
+        if(mat!=-4&&mat!=-22&&mat!=-5)EMISSION+=color*vec3(.162,.148,.136)*(.411+darkness*.523);
     }
     float wet = inside?0.:wetness*absorb;
     if(inside)puddle=0.;

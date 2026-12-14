@@ -11,7 +11,9 @@ from horizon import context
 from routes import plan
 from streets import streets,portal,water_feature
 def build():
+    import openings
     m=Mesh()
+    m.plans=openings.prepare()
     m.extras['_approach']=[]
     main_complex(m)
     library(m)
@@ -29,6 +31,8 @@ def build():
     plan(g)
     planting(m,g)
     context(m)
+    import wings
+    wings.build(m)
     m.dump('game/world/campus.bin')
     m.meta('game/world/campus.json')
 if __name__=='__main__':build()

@@ -92,19 +92,20 @@ def wing(m,x,z,w,d,n,style='academy',label='',entrance=0,base=0.,blank=(),skip=(
     if base<.22:
         plot(m,x,z,w,d,pad)
     m.hit(x,base+h*.5,z,w,h,d)
+    room=openings.register(m,x,z,w,d,n,STYLES[style][4],style,label,entrance,base)
     # A roof and an underside allow open galleries and vehicle underpasses.
     m.quad((x-w/2,base,z-d/2),(w,0,0),(0,0,d),6,.83)
     fs=faces(m,x,z,w,d)
     for k,f in enumerate(fs):
         if k in skip:continue
+        entry=openings.open_face(f,k,room)
         facade(f,style,n,base,f.L<18,k in blank)
-        if k==entrance and label:
-            threshold=STYLES[style][4]
-            door(f,0,base,min(f.L*.51,7.),threshold*.72,label,True)
+        if entry:
+            openings.front(f,room)
             if base<.1:
                 u,v=xz(f.at(0,0,2.22))
                 m.extras['_approach'].append([u,v,11 if k%2==0 else 6,6 if k%2==0 else 11])
-            if f.L>28 and n>=4:
+            if f.L>28 and n>=4 and label:
                 f.box(f.L*.5-2.46,base+h-3.8,.34,2.91,5.46,.43,8,'b7b9b7')
                 f.label(label.split('·')[0].strip()[:4],f.L*.5-2.46,base+h-3.8,.58,.62,'124778')
     roof(m,x,z,w,d,h+base,True,ac if w>19 and d>13 else 0)
@@ -217,7 +218,11 @@ def western(m):
        (-352,123,43,34,9,'一号楼',0),(-414,148,36,59,9,'二号楼',1),
        (-394,263,54,44,9,'三号楼',2),(-335,237,39,50,9,'四号楼',1)]:
         h=wing(m,x,z,w,d,n,'west',label,side)
-        for a in [-1,1]:m.box(x+a*(w/2-1.4),h/2,z,2.92,h,d+.8,6,1.)
+        for a in [-1,1]:
+            side_yaw=pi/2 if a>0 else -pi/2
+            return_wall=Face(m,x+a*w/2,z,side_yaw,d+.8)
+            if hasattr(m,'plans'):openings.open_face(return_wall,1 if a>0 else 3,m.extras['houses'][-1])
+            return_wall.box(0,h/2,-.46,d+.8,h,.98,6,1.)
     wing(m,-412,209,26,64,5,'west',ac=0)
     bridge(m,-383.5,132,26,7,3,4.54,4.54)
     bridge(m,-361,243,21,8,3,4.54,4.54)
@@ -227,23 +232,31 @@ def western(m):
     for x in [-231,-164]:wing(m,x,-146,11,23,2,'utility',ac=0)
     wing(m,-197,-159,77,10,2,'utility',ac=0)
     bridge(m,-161,-102,9,49,1,5,6.8)
-    # 5–7 topped out in 2026. Unfinished structure, covered slabs, no access.
+    # 5–7 are represented as a fictional public exhibition within the frames.
     for x,z,w,d,j in [(-421,1,29,60,6),(-361,25,44,29,5),(-404,-29,57,35,7)]:
         plot(m,x,z,w,d)
-        m.hit(x,19,z,w,38,d)
+        m.hit(x,20.8,z,w,41.6,d)
+        room=openings.register(m,x,z,w,d,10,4.16,'frame',f'未来展厅 · {j} 号楼',0 if j!=7 else 2)
         for floor in range(10):
             y=floor*4.16
-            m.box(x,y+.3,z,w,.6,d,8,'bdc0c2')
-            for f in faces(m,x,z,w,d):
-                f.panel(0,y+2,-3.4,f.L,4.2,8,'746d65')
+            if floor==9:m.sheet(x,z,w,d,41.6,8,.91)
+            for k,f in enumerate(faces(m,x,z,w,d)):
+                entry=floor==0 and openings.open_face(f,k,room)
+                f.panel(0,y+2,-.59,f.L,4.2,8,'746d65')
+                f.box(0,y+.04,-.08,f.L,.27,.36,8,'bdc0c2')
                 for u in seq(-f.L/2+.37,f.L/2-.37,6.6):f.box(u,y+2,-.33,.72,4.2,.72,8,.81)
+                if entry:openings.front(f,room)
                 if floor>6:
                     f.panel(0,y+1.01,.07,f.L,1.47,0,'40796e')
                     f.box(0,y+1.81,.07,f.L,.07,.13,METAL,'dfb751')
     for f in faces(m,-393,-3,118,110):
+        f.gap=(0.,9.0,3.5)
         f.box(0,1.32,0,f.L,2.62,.2,METAL,'386885',hit=True)
         for u in seq(-f.L/2,f.L/2,7):f.box(u,1.35,.10,.11,2.7,.16,METAL,'b9d4da')
-        f.label('五 至 七 号 楼    ·    建 设 中',0,1.37,.16,.71,'f2ece3')
+        f.gap=None
+        f.label('五 至 七 号 楼    ·    建 设 中',20,1.37,.16,.71,'f2ece3')
+        f.box(0,3.66,0.,9.16,.97,.3,6,.96)
+        f.label('未 来 展 厅    /    游 戏 畅 想',0,3.66,.178,.39,'174265',True)
     m.extras['plots'].append([-393,-3,118,110])
     crane(m,-388,4,53,1.12)
     crane(m,-350,-18,46,-1.01)

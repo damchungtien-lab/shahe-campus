@@ -145,6 +145,7 @@ func interact():
     match command:
         "stand":hero.stand()
         "lift","exhibit":world.interiors.invoke(command,candidate)
+        "hall":world.wings.activities.show(candidate)
         "sit":
             hero.sit(Blocks.position3(candidate),candidate[3])
             world.sound.emit("step0",.09)
@@ -277,6 +278,9 @@ func pick(i:int):
     var npc=talker
     end_talk()
     var state=diary.state
+    if choice.begins_with("wing_"):
+        world.wings.activities.act(choice)
+        return
     match choice:
         "clue":
             var k=diary.suggestion()

@@ -78,7 +78,9 @@ func title_at(pos:Vector3)->String:
     return "图书馆   "+stories[k][1]
 
 func offer(mom,p:Vector3):
-    if not in_stacks(p):return
+    if not in_stacks(p):
+        world.wings.offer(mom,p)
+        return
     for spec in lift_data:
         for k in spec[2].size():
             var a=spec[2][k]
@@ -93,6 +95,7 @@ func offer(mom,p:Vector3):
         if absf(p.y-spot[1])>1.26:continue
         var d=p.distance_to(Blocks.position3(spot))
         if d<closest:
+            if world.wings.seat_taken(spot):continue
             closest=d
             best=spot
     if best:mom.offer("sit","入座阅读",best,.58+closest*.69)
@@ -161,8 +164,8 @@ func _process(dt):
             data.sections["lib_"+area]=world.climate.day
             if data.sections.has("lib_6F") and data.sections.has("lib_B2"):world.journey.badge("archive")
     else:
-        room_name=""
-        area=""
+        room_name=world.wings.location_name
+        area=world.wings.stage
         last_region=""
     changed=maxf(.0,changed-dt)
 

@@ -1,9 +1,9 @@
 extends RefCounted
 ## Read chunk batches from a little-endian mesh archive prepared by src/mesh.py.
 ## Keeping the source arrays separate means Godot can read each in one step.
-static func read_mesh(file: FileAccess) -> ArrayMesh:
-    var vertex_count := file.get_32()
-    var index_count := file.get_32()
+static func read_mesh(file) -> ArrayMesh:
+    var vertex_count: int = file.get_32()
+    var index_count: int = file.get_32()
     var arrays := []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = file.get_buffer(vertex_count * 12).to_vector3_array()
@@ -54,8 +54,11 @@ static func colliders(root:Node3D, metadata:Dictionary):
     water.collision_layer=8
     root.add_child(water)
     var bounds=metadata.get("shore_range",[0,0])
+    var skip={}
+    for h in metadata.get("houses",[]):skip[int(h.collider)]=true
     var columns=metadata.hit+metadata.get("indoor_hits",[])
     for i in columns.size():
+        if skip.has(i):continue
         var row=columns[i]
         var body=water if i>=bounds[0] and i<bounds[1] else solid
         var shape := BoxShape3D.new()

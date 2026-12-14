@@ -35,7 +35,11 @@ const EMBLEMS=[
     ["ramble","校园熟客","走到二十处不同的校园地标"],
     ["tidal","两片天空","在南湖和天空之镜里游泳"],
     ["stars","打捞北斗","潜水寻回全部七架星光纸飞机"],
-    ["archive","一栋书的高度","到过图书馆 B2 和 6F"]]
+    ["archive","一栋书的高度","到过图书馆 B2 和 6F"],
+    ["ten","串楼日记","踏进十个不同的楼翼"],
+    ["visitor","走遍沙河","走进全部新开放的楼翼"],
+    ["lap","蓝色泳道","在游泳馆完成一次往返计时"],
+    ["audit","旁听生","参加五次不同的楼内活动"]]
 var world
 var hero
 var archive
@@ -61,7 +65,7 @@ var last_position:=HOME
 var mark_seen:={}
 
 func empty()->Dictionary:
-    return {"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{},"sections":{}}
+    return {"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{},"sections":{},"houses":{},"sessions":{},"pool_best":0.,"base_camp":[],"meals":0}
 func initialize(root):
     world=root
     hero=root.player
@@ -98,6 +102,7 @@ func begin(restore:bool):
     world.climate.set_weather(int(state.weather),true)
     var here=Blocks.position3(state.where)
     if absf(here.x)>542. or absf(here.z)>526. or (here.y< -1 and not world.interiors.in_stacks(here)) or here.y>115.:here=HOME
+    world.wings.ensure(here,true)
     if not hero._can_fit(here,false,state.yaw):here=landing(here)
     hero.teleport(here,state.yaw)
     last_position=here
@@ -150,6 +155,8 @@ func save_now(notify:=false)->bool:
 func place_of(p:Vector3)->String:
     if p.x>179 and p.x<191 and p.z>103.6 and p.z<116.4:return "树影咖啡"
     if world.interiors.in_stacks(p):return world.interiors.title_at(p)
+    var place=world.wings.title_at(p)
+    if place:return place
     if p.x>244. and p.x<300. and p.z>274. and p.z<356.:return "咏曼剧场" if p.z<304. else "综合体育馆"
     if absf(p.x)<21. and p.z>240 and p.z<280:return "世纪之钟"
     if absf(p.x)<23. and p.z> -80 and p.z<55:return "天空之镜"
