@@ -48,7 +48,7 @@ func loop(id:String):
 func init(root):
     world=root
     random.seed=405
-    for id in ["wind","birds","insects","rain","quiet","courtyard","fountain","letters","airport","nocturne","tires","rotor","engine","bus"]:loop(id)
+    for id in ["wind","birds","insects","rain","quiet","courtyard","fountain","letters","airport","nocturne","tires","rotor","engine","bus","drift"]:loop(id)
     for i in 18:
         var p=AudioStreamPlayer.new()
         add_child(p)
@@ -180,7 +180,9 @@ func _process(dt):
     var indoor=world.climate.inside(eye)
     var playing=world.screen in ["play","photo","bus"]
     var live=(1. if playing else .37)
-    var amb=live*(.21 if indoor else 1.)
+    var dive=world.tide.wet
+    fade("drift",.287*live if dive else .0,dt,6.8)
+    var amb=live*(.21 if indoor else 1.)*(.095 if dive else 1.)
     var active=1. if not world.frozen else .36
     var near_pool=1.-smoothstep(5.,59.,eye.distance_to(Vector3(.0,.38,15.)))
     var close_people=0
@@ -209,6 +211,7 @@ func _process(dt):
     var channel=radio if radio>=0 else (1 if flight or hero.mode==2 else (2 if env.darkness>.54 else 0))
     var mix=score*(.38 if world.screen=="title" else .186)
     if world.screen in ["talk","journal","pause","map","settings"]:mix*=.56
+    if dive:mix*=.44
     if world.screen=="piano" or not music_on:mix=0.
     for i in 3:fade(["letters","airport","nocturne"][i],mix if i==channel else .0,dt,1.25)
     var hr=floori(env.clock)

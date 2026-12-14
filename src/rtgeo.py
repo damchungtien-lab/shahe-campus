@@ -14,7 +14,7 @@ def extract(path):
         count=struct.unpack('<I',f.read(4))[0]
         for i in range(count):
             kind,lim,_,_,v,it=struct.unpack('<IIiiII',f.read(24))
-            if kind not in (0,1,4):
+            if kind not in (0,1,4) or (kind==4 and path.name=='campus.bin'):
                 f.seek(56*v+4*it,1);continue
             pos=np.fromfile(f,'<f4',v*3).reshape(v,3)
             normal=np.fromfile(f,'<f4',v*3).reshape(v,3)

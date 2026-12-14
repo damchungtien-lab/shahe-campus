@@ -160,6 +160,8 @@ func ambient_ui():
     if not world.archive.preference.hud:return
     var a=world.moments
     var route=world.course
+    if world.fauna.camera_time>.0:
+        return
     var camera=world.camera
     var source=player.global_position
     var sky=world.climate
@@ -172,6 +174,11 @@ func ambient_ui():
     if target.is_finite():aim_world(target,source.distance_to(target))
     pen(w-51.,47.,sky.time_label(),34,TEXT,NUM,2,-1,true)
     pen(w-134.,48.,"第 %d 天     %s"%( [int(sky.day),sky.weather_label()] ),20,TEXT,null,2,-1,true)
+    if a.had_coffee>.1:
+        var right_x=w-54.
+        pen(right_x,90.,"手冲咖啡    %d s"%ceili(a.had_coffee),17,GOLD,null,2,-1,true)
+        stroke(right_x-117.,109.,right_x,109.,GHOST,3.)
+        stroke(right_x-117.,109.,right_x-117.+1.17*a.had_coffee,109.,GOLD,2.4)
     if not route.running:
         if target.is_finite():
             diamond(Vector2(55.,48.),8.,GOLD)
@@ -182,6 +189,13 @@ func ambient_ui():
             plane_brand(61.,51.,15.,GOLD)
             pen(95.,47.,diary.guidance(),22,TEXT,zh,0,401,true)
             pen(95.,79.,"风的来信     %d / 8     ·     J   手记"%near,17,TEXT,zh,0,-1,true)
+    if player.water.active:
+        var swim=player.water
+        var info="水深    %.1f m"%swim.depth if swim.depth>.18 else "水面    %.1f m/s"%player.ground_speed
+        pen(w-55,h-151,info,23,TEXT,zh,2,-1,true)
+        pen(w-55,h-112,"星光纸飞机     %d / 7"%diary.state.stars.size(),19,GOLD,zh,2,-1,true)
+        if swim.rim>.02:pen(mx,h-148,"上浮后向岸边游",23,TEXT,zh,1,-1,true)
+        world.tide.draw_signal(self)
     if player.mode or aboard:
         var speed=world.traffic.player_aboard.speed if aboard else absf(player.ground_speed)
         pen(w-124.,h-125.,"%d"%roundi(speed*3.6),62,TEXT,NUM,2,-1,true)
@@ -196,7 +210,7 @@ func ambient_ui():
         var wide=width_of(a.prompt,22)+111.
         wash(mx-wide*.5,h-154,wide,60,Color(NAVY,.87))
         cap(mx-wide*.5+26,h-124,"E",a.prompt)
-    if not route.running and not aboard and player.mode==0:
+    if not route.running and not aboard and player.mode==0 and not player.water.active:
         for agent in world.people.observers.values():
             if not agent.actor or not agent.actor.visible:continue
             var pos=agent.where+Vector3.UP*2.21
@@ -214,6 +228,9 @@ func ambient_ui():
     if player.mode==2:tips="W / S   前进与倒车      SPACE   制动      H   鸣笛      F   下车"
     if flying:tips="A / D   转向      E / Q   升降      SHIFT   加速      F   返航"
     if a.secondary and not player.mode:tips=a.secondary+"       "+tips
+    if player.dancing:tips="B   结束跳舞       N   换一首歌"
+    if player.crouching:tips="C   站起       WASD   蹲行"
+    if player.water.active:tips="Q   下潜      E   上浮      SHIFT   加速      空格   蹬水      F   回岸"
     if aboard:tips="鼠标   环顾      M   地图      F   下车"
     if route.running:tips="X   结束计时      "+("SHIFT   加速" if not flying else "A / D   转向      E / Q   升降")
     pen(w-55.,h-50.,tips,18,TEXT,null,2,855.,true)

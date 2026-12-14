@@ -48,9 +48,9 @@ def context(m):
     u=rng.uniform; pick=rng.choice
     m.surf=CITY
     m.cell=362
-    m.sheet(0,0,5530,5530,-.365,-11,'7a805c')
+    m.flat(rect(0,0,5530,5530).difference(rect(0,0,1180,1180)),-.365,-11,'7a805c')
     rim=campus_edge().buffer(3.1)
-    roads=[((-1566,-466),(1590,-475)),((-1490,498),(1570,463)),((524,-1576),(537,1398)),((-564,-1690),(-441,1444)),((-1334,106),(1360,-10)),((178,-1626),(199,-480)),((260,490),(331,1698))]
+    roads=[((-1566,-466),(1590,-475)),((-1490,498),(1570,463)),((524,-1576),(537,1398)),((-564,-1690),(-441,1444)),((-1334,106),(-493,69.78)),((541,25.27),(1360,-10)),((178,-1626),(199,-480)),((260,490),(331,1698))]
     for p,q in roads:boulevard(m,p,q,24. if p[0]<480 else 28.)
     # Secondary streets and different groups of neighbouring flats, schools,
     # small north-side houses and fields. Batches are larger than on campus.

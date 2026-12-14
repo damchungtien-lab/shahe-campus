@@ -1,0 +1,50 @@
+[
+  {
+    "asset": "cats/orange-tabby",
+    "url": "https://vinish-models.pages.dev/cats/orange-tabby.glb",
+    "source": "https://vinish.dev/free-3d-models/cats",
+    "credit": "\"Orange Tabby\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "sha256": "938b950708fe72e521524b0760951eefc0a0e032d64cb727931d3ab3e4bf8534"
+  },
+  {
+    "asset": "cats/calico",
+    "url": "https://vinish-models.pages.dev/cats/calico.glb",
+    "source": "https://vinish.dev/free-3d-models/cats",
+    "credit": "\"Calico Cat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "sha256": "b480f051435e86422cd5f3f3aa995a8f478100c5deda993687cb5ba8892a0014"
+  },
+  {
+    "asset": "cats/tuxedo",
+    "url": "https://vinish-models.pages.dev/cats/tuxedo.glb",
+    "source": "https://vinish.dev/free-3d-models/cats",
+    "credit": "\"Tuxedo Cat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "sha256": "a340b713d7788cc263a2cde92e8607c5d119e3146720a450303ebfe0ad425391"
+  },
+  {
+    "asset": "birds/pigeon",
+    "url": "https://vinish-models.pages.dev/birds/pigeon.glb",
+    "source": "https://vinish.dev/free-3d-models/birds",
+    "credit": "\"Pigeon\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "sha256": "872acf11c18735c5841f752db0ff09e237e5b227afd84d14f9b86805dd9889d9"
+  },
+  {
+    "asset": "birds/mallard-duck",
+    "url": "https://vinish-models.pages.dev/birds/mallard-duck.glb",
+    "source": "https://vinish.dev/free-3d-models/birds",
+    "credit": "\"Mallard Duck\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "sha256": "687585beb7f2ceb5cfa90b2053731ad33ec8aed21a1530303ac7af557420c68b"
+  },
+  {
+    "asset": "birds/house-sparrow",
+    "url": "https://vinish-models.pages.dev/birds/house-sparrow.glb",
+    "source": "https://vinish.dev/free-3d-models/birds",
+    "credit": "\"House Sparrow\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "sha256": "83108a53abb1b592921b5cb1f4caac05fb20009bc3404d4fea99c8c1d2f60610"
+  }
+]

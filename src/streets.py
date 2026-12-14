@@ -151,6 +151,14 @@ def water_feature(m):
         for x in [-4,-2,0,2,4]:
             m.pipe((x,.0,z),(x,.128,z),.13,METAL,'3d5156',8)
             m.pipe((x,.126,z),(x,.139,z),.096,NIGHT,'99dedf',9)
+    # Service rails under the fountain, suspended clear of the swim route.
+    for x in [-4,-2,0,2,4]:
+        m.pipe((x,-.242,7.71),(x,-.242,22.29),.052,DARKMETAL,'5b6f73',8)
+        for z in [8.,10.,12.,14.,16.,18.,20.,22.]:
+            m.pipe((x,-.294,z),(x,.002,z),.083,METAL,'536d7b',9,.13)
+            m.ring((x,-.18,z),Y,.125,.009,NIGHT,'8fd1de',12,4)
+    for z in [7.71,22.29]:
+        m.pipe((-4.07,-.242,z),(4.07,-.242,z),.068,DARKMETAL,'404e55',9)
     m.extras['jets']=[[x,z] for z in [8.,10.,12.,14.,16.,18.,20.,22.] for x in [-4,-2,0,2,4]]
 
 

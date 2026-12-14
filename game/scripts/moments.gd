@@ -66,6 +66,9 @@ func initialize(root):
     piano_pos=Blocks.position3(world.metadata.piano)
     for i in 9:piano_times.append(.0)
 func use_ride():
+    if hero.water.active:
+        hero.water.leave_here()
+        return
     if hero.in_seat:
         hero.stand()
         return
@@ -93,7 +96,7 @@ func detect():
     secondary=""
     prompt=""
     candidate=null
-    if world.screen!="play" or world.course.running:return
+    if world.screen!="play" or world.course.running or hero.water.active:return
     if hero.mode:
         secondary=["","F   停车","F   停车","F   返回放飞处"][hero.mode]
         return
@@ -300,7 +303,7 @@ func pick(i:int):
             state.drinks+=1
             had_coffee=100.
             diary.badge("brew")
-            hero.perform("wave",1.6,npc.where)
+            hero.perform("drink",2.86,npc.where)
             world.sound.emit("ding",.135,.75)
             world.announce("手冲咖啡   ·   这一百秒里，跑得稍微快些")
         "shower":world.climate.set_weather(2)
@@ -325,6 +328,7 @@ func piano():
     hero.sit(piano_pos,PI)
     hero.figure.visible=true
     hero.figure.backpack.visible=false
+    hero.figure.handheld.visible=false
     note_keys=[]
     tuned=false
     world.change("piano")

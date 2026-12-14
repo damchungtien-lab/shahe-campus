@@ -1,5 +1,6 @@
 """Roads, plazas and planted beds. Survey IDs are stable OSM way ids, never array indices in the engine."""
 from mesh import *
+import basins
 from shapely.ops import unary_union
 from scipy.interpolate import splprep,splev
 from shapely import affinity
@@ -77,8 +78,8 @@ def ground(m):
     # Geometry around central fountain and lake. Water gets a separate draw layer.
     for water,level in [(pool,.085),(lake,.066)]:
         m.flat(water,level,SOLID,1,kind=WATER)
-        m.flat(water,-.52,9,'535f55')
-        m.sides(water,level,-.55,9,'908879')
+    basins.mirror(m,pool)
+    basins.south_lake(m,lake)
     strips(m,pool.buffer(.65,join_style='mitre'),.04,.65,.165,9,'dfdeda')
     strips(m,lake.buffer(.35),.02,.35,.18,17,'aaa69a')
     water_first=len(m.colliders)
@@ -138,7 +139,7 @@ def ground(m):
     m.sides(drive,.035,-.015,8,.96)
     m.sides(walks,-.015,.106,8,.96);m.sides(plaza,-.015,.106,8,1.)
     m.sides(garden,-.015,.073,8,.95)
-    m.sheet(0,0,4800,4800,-.62,14,'8c9375')
+    m.sheet(0,0,4800,4800,-8.72,14,'8c9375')
     m.hit(0,-1.90,0,1280,4.,1260)
     for x,z in [(0,60),(-73,64),(73,56),(164,51),(221,48),(330,44),(425,39),(-169,69),(-315,76)]:
         for i in range(-7,8):

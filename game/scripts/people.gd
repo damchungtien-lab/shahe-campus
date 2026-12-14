@@ -1,6 +1,7 @@
 extends Node3D
 ## All residents keep their destination, job, activity, route and clock beyond
 ## the visible radius. Only nearby residents need a skinned mesh and full IK.
+const Blocks=preload("res://scripts/blocks.gd")
 const Shapes=preload("res://scripts/objects.gd")
 const Person=preload("res://scripts/person.gd")
 const Vehicle=preload("res://scripts/vehicle.gd")
@@ -113,7 +114,7 @@ func populate(root):
     correspondent("hangar","林展","cheng",Vector3(331,.113,85),-1.32,"滑翔机社","",["想看看图书馆的穹顶从天上看是什么样子吗？","试试我做的遥控滑翔机。沿着光圈飞一圈，别忘了在主楼上方看看远山。"])
     correspondent("runner","夏杉","you",Vector3(379.,.126,333.),.71,"校跑团","",["我们最近在给夜跑的人做一张手绘地图。","把西边的蓝道和东边的红跑道连起来，会是一条很漂亮的线。"])
     correspondent("concert","程音","lu",Vector3(268.5,.126,284.),.77,"青年乐团","",["这里有一架一直等着人的钢琴。","坐下试一试。按顺序弹出那五个音，小夜曲就会接着唱下去。"])
-    correspondent("brew","沈禾","an",Vector3(178,.111,114.),-1.2,"咖啡志愿者","latte",["风从湖那边吹过来，连咖啡都凉得比平时快。","我最喜欢雨停的那几分钟。站在图书馆门口，能同时看见两片天空。"])
+    correspondent("brew","沈禾","an",Blocks.position3(world.metadata.brew),-1.57,"咖啡志愿者","latte",["风从湖那边吹过来，连咖啡都凉得比平时快。","我最喜欢雨停的那几分钟。站在图书馆门口，能同时看见两片天空。"])
     for i in 364:
         var p=new_human()
         if i<224:
@@ -171,7 +172,7 @@ func correspondent(id,name_,skin,place,angle,club,item,lines):
     p.full_name=name_
     p.skin=skin
     p.role=id
-    p.where=nav.safe_point(place,5.) if id!="concert" else place
+    p.where=nav.safe_point(place,5.) if not id in ["concert","brew"] else place
     p.initial_heading=angle
     p.travel=Vector3(sin(angle),0,cos(angle))
     p.hand=item
@@ -234,7 +235,7 @@ func wake(p):
         p.bike.assemble(1,"bike",false)
         p.figure.animate(.03,p.pace,"cycle",p.stride)
     elif p.type!="sit":p.shadow=Shapes.drop_shadow(p.actor,.95,1.19,.44)
-    if p.type in ["walker","host"] and p.index%3==0:
+    if p.type in ["walker","host"] and p.index%3==0 and p.role not in ["brew","concert"]:
         p.figure.backpack=Shapes.add(p.figure,"pack")
         p.figure.backpack.visibility_range_end=42.
     if p.hand:
@@ -348,7 +349,7 @@ func _physics_process(dt):
         if (ticks+p.index)%every:continue
         var step=p.tick_time
         p.tick_time=0.
-        var gesture=p.act
+        var gesture="talk" if chatting and p.type!="sit" and p.hand=="" else p.act
         var vel=p.velocity if p.route and not chatting else 0.
         var lean=0.
         if p.type=="bike":gesture="cycle"
@@ -373,7 +374,7 @@ func _physics_process(dt):
         if p.shadow:p.shadow.visible=near<1296.
 
 func under_cover(p):
-    return (p.x>84. and p.x<153. and p.z>-70. and p.z<33.) or (p.x>244.5 and p.x<299.5 and p.z>274. and p.z<356.)
+    return (p.x>182.3 and p.x<190.4 and p.z>104. and p.z<116.) or (p.x>84. and p.x<153. and p.z>-70. and p.z<33.) or (p.x>244.5 and p.x<299.5 and p.z>274. and p.z<356.)
 
 func advance(p,dt:float,present:bool):
     if p.pause>0.:

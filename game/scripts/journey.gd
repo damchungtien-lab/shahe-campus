@@ -32,7 +32,9 @@ const EMBLEMS=[
     ["run","追上昨天","完成一圈田径场计时"],
     ["bike","沙河环游","完成骑行之约"],
     ["flight","从鸟的眼睛看","完成航模社穿环挑战"],
-    ["ramble","校园熟客","走到二十处不同的校园地标"]]
+    ["ramble","校园熟客","走到二十处不同的校园地标"],
+    ["tidal","两片天空","在南湖和天空之镜里游泳"],
+    ["stars","打捞北斗","潜水寻回全部七架星光纸飞机"]]
 var world
 var hero
 var archive
@@ -58,7 +60,7 @@ var last_position:=HOME
 var mark_seen:={}
 
 func empty()->Dictionary:
-    return {"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false}
+    return {"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{}}
 func initialize(root):
     world=root
     hero=root.player
@@ -130,6 +132,7 @@ func save_now(notify:=false)->bool:
     state.area=current_place
     var p=last_position
     if hero.mode==3:p=hero.return_location
+    if hero.water.active:p=hero.water.refuge
     if hero.in_seat:p=hero.seat_return
     if world.traffic.player_aboard:p=nav.safe_point(world.traffic.player_aboard.origin)
     state.where=[p.x,p.y,p.z]
@@ -144,6 +147,7 @@ func save_now(notify:=false)->bool:
         world.sound.emit("mail" if ok else "click",.17)
     return ok
 func place_of(p:Vector3)->String:
+    if p.x>179 and p.x<191 and p.z>103.6 and p.z<116.4:return "树影咖啡"
     if p.x>83 and p.x<153 and p.z> -70 and p.z<34:return "图书馆"
     if p.x>244. and p.x<300. and p.z>274. and p.z<356.:return "咏曼剧场" if p.z<304. else "综合体育馆"
     if absf(p.x)<21. and p.z>240 and p.z<280:return "世纪之钟"
@@ -295,7 +299,7 @@ func update(dt:float):
     if last_check<=0.:
         last_check=.269
         refresh_place()
-    if hero.is_on_floor() and hero.mode!=3 and not hero.in_seat and not world.traffic.player_aboard:last_position=hero.global_position
+    if hero.is_on_floor() and not hero.water.active and hero.mode!=3 and not hero.in_seat and not world.traffic.player_aboard:last_position=hero.global_position
     if pending_save>0.:
         pending_save-=dt
         if pending_save<=0.:save_now()

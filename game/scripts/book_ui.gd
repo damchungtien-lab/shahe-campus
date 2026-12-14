@@ -204,10 +204,12 @@ func album():
     footer([["Q / E","分类"],["A / D","翻看照片"],["ENTER","看大图"],["O","打开目录"]])
 func stamps():
     var table=diary.EMBLEMS
-    for i in table.size():
+    var page=floori(selection/12.)
+    var count=ceili(table.size()/12.)
+    for i in range(page*12,mini(table.size(),page*12+12)):
         var item=table[i]
         var x=mx-707.+(i%3)*480.
-        var y=my-286.+floori(i/3.)*147.
+        var y=my-286.+floori((i%12)/3.)*147.
         var earned=diary.state.badges.has(item[0])
         var hot=i==selection
         wash(x,y,452.,127.,Color(GOLD,.11 if hot else .043))
@@ -221,7 +223,7 @@ func stamps():
         pen(x+122,y+40,item[1],25,GOLD if earned else TEXT,WEN)
         pen(x+122,y+84,item[2],17,SOFT,zh,0,314.)
         button(x,y,452,127,"focus",i)
-    pen(mx,my+313,"已收集 %d / %d 枚纪念章"%[diary.state.badges.size(),diary.EMBLEMS.size()],20,CELADON,zh,1)
+    pen(mx,my+313,"已收集 %d / %d 枚纪念章          第 %d / %d 页"%[diary.state.badges.size(),diary.EMBLEMS.size(),page+1,count],20,CELADON,zh,1)
     footer([["Q / E","分类"],["WASD","选择"]])
 func statistics():
     var s=diary.state
@@ -230,10 +232,11 @@ func statistics():
     pen(x,my-156,"遇见了 %d 位朋友，去过 %d 处地标，听了 %d 分钟的风。"%[s.friends.size(),s.places.size(),floori(s.seconds/60.)],22,TEXT,WEN)
     var total=.0
     for n in s.walk:total+=n
-    for i in 4:
-        var y=my-43.+i*92.
-        var v=s.walk[i]
-        pen(x,y,["步行与奔跑","自行车","电动车","遥控滑翔机"][i],21,TEXT)
+    total+=s.swim
+    for i in 5:
+        var y=my-68.+i*78.
+        var v=s.walk[i] if i<4 else s.swim
+        pen(x,y,["步行与奔跑","自行车","电动车","遥控滑翔机","游泳与潜水"][i],21,TEXT)
         pen(x+654.,y,dlabel(v),26,CELADON,NUM,2)
         wash(x,y+30.,654.,4.,FAINT)
         wash(x,y+30.,654.*v/maxf(.01,total),4.,GOLD)

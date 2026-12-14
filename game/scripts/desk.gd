@@ -13,7 +13,7 @@ const PINS=[
     ["咏曼剧场",272,288,180],["南门",10,472,180]]
 const FRIENDS=["post","shelf","lake","hangar","runner","concert","brew"]
 const LIVING=[
-    ["树影咖啡",179,113,-32],["综合体育馆",272,312,0],["东篮球场",278,142,0],["西区蓝道",-243,205,-54],
+    ["树影咖啡",181.5,110.2,90],["综合体育馆",272,312,0],["东篮球场",278,142,0],["西区蓝道",-243,205,-54],
     ["实验区站",-156,79,175],["图书馆站",94,64,174],["体育馆站",229,264,-90],["东门站",399,30,0],["学生公寓站",209,-121,90]]
 const DISTRICT=["east","west","north","teaching1","teaching3","lab1","resort","conference","westhall","eastfood"]
 var previous_tab:=0
@@ -41,6 +41,7 @@ func init(root):
     for id in FRIENDS:
         var p=root.people.observers[id]
         var point=diary.nav.safe_point(p.where+p.travel*2.11,4.) if id!="concert" else p.where+p.travel*2.11
+        if id=="brew":point=Vector3(186.16,.14,110.8)
         if point.distance_to(p.where)>4.:point=p.where+p.travel*2.11
         map_filters[1].append([p.full_name+"   ·   "+p.interest,point,diary.face(point,p.where)])
     for id in DISTRICT:map_filters[3].append([diary.nav.title(id),diary.nav.pos(id),PI])
@@ -169,7 +170,7 @@ func page_count()->int:
         "journal":return [diary.LETTERS.size(),maxi(1,diary.state.photos.size()),diary.EMBLEMS.size(),1][tab]
     return 1
 func cycle_tab(delta:int,exact:=-1):
-    var maximum=4 if world.screen in ["journal","map"] else 3
+    var maximum=4 if world.screen in ["journal","map","guide"] else 3
     tab=posmod(tab+delta,maximum) if exact<0 else exact
     selection=0
     show_detail=false

@@ -163,6 +163,17 @@ def foley():
         if not isinstance(q,np.ndarray):q=np.zeros(len(s))
         put(q,short,.27*i,.8)
     save('duck',q,.78)
+def wings():
+    # Rustle / pressure pulses, separated in time like a small flock.
+    t=sec(1.71)
+    buf=np.zeros(len(t),np.float32)
+    for j in range(5):
+        for i in range(6):
+            u=t-(j*.085+i*.155)+.047
+            pulse=np.exp(-((u-.052)/.036)**2)
+            buf+=pulse*band(len(t),180+j*31,680+i*139)*np.exp(-i/3)
+            buf+=band(len(t),1750,5410)*.19*np.exp(-((u-.07)/.024)**2)*np.exp(-i/5)
+    save('wings',buf,.68)
 def ambient():
     for name in ['wind','insects','rain','fountain','birds','courtyard','quiet']:
         t=sec(29.3)
@@ -285,7 +296,7 @@ def compose(section):
 if __name__=='__main__':
     import sys
     if '--music' not in sys.argv:
-        bells();foley();ambient()
+        bells();foley();ambient();wings()
     if '--fx' not in sys.argv:
         for i in range(3):compose(i)
 

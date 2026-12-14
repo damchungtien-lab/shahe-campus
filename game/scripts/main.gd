@@ -42,6 +42,8 @@ func enable_rt(value:bool)->bool:
 func _exit_tree():
     if is_instance_valid(camera):camera.compositor=null
     if ray:ray.shutdown()
+    for optional in [sound,course]:
+        if is_instance_valid(optional) and not optional.get_parent():optional.free()
 
 var rides=[]
 var nav=preload("res://scripts/network.gd").new()
@@ -56,7 +58,8 @@ var course=preload("res://scripts/course.gd").new()
 var sound=preload("res://scripts/sound.gd").new()
 var moments=preload("res://scripts/moments.gd").new()
 var ui
-var fauna
+var fauna=preload("res://scripts/fauna.gd").new()
+var tide=preload("res://scripts/tide.gd").new()
 var projection
 var screen:="loading"
 var clean:=false
@@ -123,6 +126,10 @@ func _ready():
     grove.initialise(camera,atmosphere,metadata)
     add_child(climate)
     climate.initialise(self)
+    add_child(fauna)
+    fauna.initialise(self)
+    add_child(tide)
+    tide.initialize(self)
     camera.position=Vector3(-5,2.15,43)
     camera.look_at(Vector3(0,13,-145))
     var args=OS.get_cmdline_user_args()
@@ -180,6 +187,7 @@ func inspect(path:String):
         camera.fov=shot.get("fov",60.)
         camera.reset_physics_interpolation()
         climate.inspect(shot)
+        atmosphere.materials[2].set_shader_parameter("debug_water",int(shot.get("water",0)))
         rayview=int(shot.get("rtdebug",0))
         if shot.has("rt"):enable_rt(shot.rt)
         for i in shot.get("frames",28):await RenderingServer.frame_post_draw
@@ -318,7 +326,7 @@ func finish(code:int):
     quit_pending=true
     sound.shutdown()
     # Let the mixer consume its final stop commands before tearing down the tree.
-    await get_tree().create_timer(.19,true,false,true).timeout
+    await get_tree().create_timer(.49,true,false,true).timeout
     get_tree().quit(code)
 
 func _input(e):
@@ -398,14 +406,21 @@ func _input(e):
     if screen!="play":return
     match k:
         KEY_SPACE:player.jump_pending=true
+        KEY_C:
+            if not course.running:player.change_height(not player.crouching)
+        KEY_B:
+            if not course.running and player.mode==0 and not player.in_seat and not player.water.active and player.is_on_floor():
+                if not player.crouching or player.change_height(false):player.dancing=not player.dancing
         KEY_1,KEY_2,KEY_3:
             if course.running:course.cancel(false)
             if player.in_seat:player.stand()
             player.ride(k-KEY_0)
-        KEY_H:sound.ring()
+        KEY_H:
+            if player.water.zone==2:tide.shoal.call_fish()
+            else:sound.ring()
         KEY_V:player.fps_cam=not player.fps_cam
         KEY_E:
-            if player.mode==0:moments.interact()
+            if player.mode==0 and not player.water.active:moments.interact()
         KEY_P:photo_toggle()
 
 func _process(dt):

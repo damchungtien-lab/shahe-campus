@@ -3,6 +3,8 @@ extends Node3D
 ## analytic two-link chains so they can meet pedals, ground and handlebars.
 const STYLES=["lin","lu","cheng","an","shu","you"]
 const ID=Quaternion.IDENTITY
+const Motion=preload("res://scripts/motion.gd")
+var movement=Motion.new()
 static var wardrobe: Dictionary={}
 var rig:=Skeleton3D.new()
 var figure:=MeshInstance3D.new()
@@ -32,6 +34,11 @@ var handheld:MeshInstance3D
 var carrying:=""
 var holding_umbrella:=false
 var gesture_weight:=0.
+var bend_amount:=0.
+var stroke_time:=0.
+var sip_time:=0.
+var grasp=[-1.,-1.]
+var relaxed=[-1.,-1.]
 
 static func bake(id:String):
     var path="res://cast/"+id
@@ -75,6 +82,7 @@ func wear(id:String, outfit:=0):
     geometry=data[2]
     stature=data[4]
     model_name=id
+    movement.prepare(id)
     clothing=data[6]
     variant=outfit
     rig.name="Skeleton"
@@ -130,12 +138,12 @@ func solve(bone:int,root:Vector3,goal:Vector3,hint:Vector3,parent_rotation:Quate
 
 func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
     elapsed+=dt
+    if action=="drink":sip_time=sip_time+dt if expression=="drink" else .0
+    else:sip_time=0.
     expression=action
     speed=lerpf(speed,velocity,1.-exp(-dt*14.))
     gait=smoothstep(.02,1.22,speed)
     run=smoothstep(2.42,5.65,speed)
-    var stride:=lerpf(1.47,3.62,run)
-    phase=fposmod(phase+dt*speed/stride*TAU,TAU)
     if action=="cycle":phase=pedal
     var u=phase
     var walking:=action=="walk" or action=="wave"
@@ -148,10 +156,24 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
         if parasol.visible:
             parasol.position=Vector3(.21+lean_offset(),stature-.47+.014*sin(phase),.18)
             parasol.rotation.z=.138
-    if is_instance_valid(handheld):handheld.visible=walking and carrying!=""
+    if is_instance_valid(handheld):handheld.visible=(walking or action=="drink") and carrying!=""
+    shape_hands(dt,action)
     var leap:=action=="jump"
-    var bend:=action=="pet" or action=="pickup"
+    var petting:=action=="pet" or action=="pickup"
+    if petting:
+        stroke_time+=dt
+        bend_amount=move_toward(bend_amount,1.,dt*2.94)
+    else:
+        bend_amount=move_toward(bend_amount,0.,dt*4.06)
+        if bend_amount<=0.:stroke_time=.0
+    var bend:=bend_amount>.001 and not cycling and not seated
+    var ease:=smoothstep(0.,1.,bend_amount)
     var wt:float=gait if walking else 0.
+    # No procedural pose is needed for unburdened locomotion.
+    if not movement.library.is_empty() and not bend and not cycling and not seated and action in ["walk","jump","swim","dance","crouch","talk"] and carrying=="" and gesture_weight<.001:
+        movement.animate(self,dt,velocity,action)
+        if backpack:backpack.transform=torso_pose
+        return
     var hip:Vector3=joints[0]
     var breath:=sin(elapsed*2.48+variant*.7)
     var twist:=wt*.115*cos(u)
@@ -168,8 +190,8 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
         hip=Vector3(0,.628,-.14)
         pitch=.103
     elif bend:
-        hip+=Vector3(0,-.36,-.13)
-        pitch=.81
+        hip+=Vector3(-.044,-.44,-.052)*ease
+        pitch=lerpf(pitch,.96,ease)
     elif leap:
         hip.y-=.061
         pitch=.23
@@ -209,7 +231,7 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
             standing=Vector3(.172*side,.091,.304)
             sole=ID
         elif bend:
-            standing=Vector3(.155*side,.09,.12*side)
+            standing=standing.lerp(Vector3(.18*side,.09,.148*side),ease)
         elif leap:
             standing.y+=.14+.081*side
             standing.z=side*.23
@@ -227,12 +249,25 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
         elif seated:
             goal=Vector3(.178*side,.764,.245)
         elif bend:
-            goal+=Vector3(.028*side,.031,.21+.026*breath)
+            var lift_hand=.018*cos(stroke_time*8.)
+            if side<0.:
+                goal=goal.lerp(Vector3(-.015,.439+lift_hand,.436+.053*sin(stroke_time*8.)),ease)
+                hint=hint.lerp(Vector3(-.41,-.1,-1.),ease)
+            else:goal=goal.lerp(Vector3(.253,.61,.254),ease)
         elif leap:
             goal+=Vector3(.14*side,.14,.14+side*.25)
         elif action=="wave" and side<0:
             goal=shoulder+Vector3(-.35+.092*sin(elapsed*8.),.268,.207)
             hint=Vector3(-1.,-.8,-.24)
+        elif action=="drink" and side<0. and handheld:
+            var k=smoothstep(.08,.81,sip_time)*(1.-smoothstep(1.86,2.71,sip_time))
+            var tip=smoothstep(.76,1.59,sip_time)*(1.-smoothstep(1.81,2.31,sip_time))
+            var cup=Vector3(-.18,1.18,.36).lerp(Vector3(-.007,stature-.246,.218),k)
+            cup+=Vector3(.0,.042*tip,.054*sin(k*PI))
+            goal=cup+Vector3(-.078,-.038,-.054)
+            hint=Vector3(-.85,-1.,.54)
+            handheld.position=cup
+            handheld.rotation.x=-.49*tip
         elif action=="camera":
             goal=Vector3(.087*side,stature-.18,.263)
         if walking and side>0. and gesture_weight>.002:
@@ -247,6 +282,7 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
                     handheld.position=goal+Vector3(.015,.066,.057)
                     handheld.rotation.x=.67
                 "latte":
+                    handheld.rotation.x=0.
                     goal=Vector3(-.257,.984+breath*.027,.312)
                     handheld.position=goal+Vector3(.016,.055,.089)
                 "book":
@@ -254,10 +290,42 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
                     handheld.position=goal+Vector3(.02,0.,.117)
                     handheld.rotation.z=1.21
         solve(b,shoulder,goal,hint,spin,Quaternion(Vector3.RIGHT,.14 if cycling else .40),true)
+    movement.animate(self,dt,velocity,action)
     if backpack:
         backpack.transform=torso_pose
 
 
 func lean_offset()->float:
     return .021*gait*sin(phase)
+
+
+func shape_hands(dt:float,action:String):
+    if joints.size()<47:return
+    # Thumb opposition plus a graded curve from index finger to little finger.
+    for s in 2:
+        var w=.18+.44*run
+        if action=="cycle" or action=="camera":w=.86
+        if action=="piano":w=.19+.06*sin(elapsed*15.+s*PI)
+        if action=="swim":w=.044
+        if action=="wave" and s==1:w=.03
+        if gesture_weight>.51 and s==0:w=.82
+        if carrying!="" and s==1:w=.55 if carrying!="book" else .32
+        if action=="drink" and s==1:w=.54
+        if action=="pet":w=.11
+        grasp[s]=lerpf(grasp[s],w,1.-exp(-dt*13.)) if grasp[s]>=0 else w
+        if absf(relaxed[s]-grasp[s])<(.009 if lod==0 else .158):continue
+        relaxed[s]=grasp[s]
+        var sign_side=1. if s==0 else -1.
+        var axis=Vector3(.484,-.582*sign_side,-.654*sign_side)
+        var opp=Vector3(-.308,-.59*sign_side,.745*sign_side)
+        var base=17+s*15
+        for finger in 5:
+            var q=grasp[s]
+            for knuckle in 3:
+                var t=[1.16,1.40,.81][knuckle]
+                var ang=minf(1.22,t*q*(.80+.052*finger))
+                if finger==0:
+                    ang=ang*[.55,.62,.45][knuckle]
+                    joint_rot(base+knuckle,opp.normalized(),ang)
+                else:joint_rot(base+finger*3+knuckle,axis.normalized(),ang)
 

@@ -8,6 +8,7 @@ const CAR:=2
 const PLANE:=3
 const HOME=Vector3(2.65,.145,268.8)
 var world
+var water=preload("res://scripts/swimmer.gd").new()
 var cam:Camera3D
 var figure=Person.new()
 var cast_shadow:MeshInstance3D
@@ -42,7 +43,8 @@ var free_mouse:=false
 var fps_cam:=false
 var photo_offset:=Vector3.ZERO
 var photo_fov:=49.
-var step_dist:=0.
+var crouching:=false
+var dancing:=false
 var last_speed:=0.
 var seat_return:=HOME
 var initialised:=false
@@ -61,6 +63,7 @@ signal collided
 
 func initialise(root,camera:Camera3D):
     world=root
+    water.initialize(self,root)
     cam=camera
     name="Traveller"
     collision_mask=1|8
@@ -75,6 +78,8 @@ func initialise(root,camera:Camera3D):
     mount.add_child(figure)
     figure.wear("lin",0)
     figure.backpack=Shapes.add(figure,"pack")
+    figure.handheld=Shapes.add(figure,"latte")
+    figure.handheld.hide()
     cast_shadow=Shapes.drop_shadow(mount,1.21,1.13,.59)
     cam.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
     cam.near=.093
@@ -84,6 +89,7 @@ func initialise(root,camera:Camera3D):
     teleport(HOME,PI)
 
 func _shape():
+    collision_mask=1 if mode==WALK else 1|8
     if mode==CAR:
         var box=BoxShape3D.new()
         box.size=Vector3(1.88,1.4,4.28)
@@ -97,7 +103,7 @@ func _shape():
     else:
         var cap=CapsuleShape3D.new()
         cap.radius=.32 if mode==WALK else .49
-        cap.height=1.78 if mode==WALK else 1.84
+        cap.height=(1.015 if crouching else 1.78) if mode==WALK else 1.84
         collider.shape=cap
         collider.position=Vector3(0,cap.height*.5,0)
 
@@ -115,6 +121,14 @@ func forward(a:float)->Vector3:return Vector3(sin(a),0,cos(a))
 func right(a:float)->Vector3:return Vector3(-cos(a),0,sin(a))
 
 func teleport(pos:Vector3,angle:float):
+    water.reset()
+    water.refuge=pos
+    water.heading=angle
+    jump_pending=false
+    if crouching:
+        crouching=false
+        _shape()
+    dancing=false
     if mode!=WALK:_remove_vehicle()
     if in_seat:stand()
     gesture=""
@@ -127,6 +141,10 @@ func teleport(pos:Vector3,angle:float):
     view_pitch=-.145
     global_position=pos
     previous_location=pos
+    figure.movement.clear()
+    figure.speed=0.
+    figure.phase=.0
+    figure.animate(0.,0.)
     rotation=Vector3(0,angle,0)
     mount.rotation=Vector3.ZERO
     mount.position=Vector3.ZERO
@@ -148,6 +166,11 @@ func _remove_vehicle():
 
 func ride(kind:int,model:String="",quiet:=false)->bool:
     if not initialised or in_seat:return false
+    if water.active:
+        notice.emit("先游上岸，或按 F 回到入水处")
+        return false
+    if crouching and not change_height(false):return false
+    dancing=false
     if mode==kind and mode!=WALK:
         return dismount()
     if mode!=WALK:
@@ -250,6 +273,8 @@ func under_roof()->bool:
     return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 func sit(where:Vector3,angle:float):
+    if crouching and not change_height(false):return
+    dancing=false
     seat_return=global_position
     in_seat=true
     velocity=Vector3.ZERO
@@ -271,6 +296,7 @@ func stand():
     view_yaw=heading
 
 func perform(key:String,duration:float,target:Vector3):
+    dancing=false
     gesture=key
     gesture_time=duration
     action_focus=target
@@ -287,6 +313,16 @@ func scroll(amount:float):
     if photo:photo_fov=clampf(photo_fov+amount*3.,16.,84.)
     else:zoom=clampf(zoom+amount*.11,.54,1.82)
 
+func change_height(low:bool)->bool:
+    if mode!=WALK or in_seat or water.active:return false
+    if not low and not _can_fit(global_position,false,heading):
+        notice.emit("头顶空间不足")
+        return false
+    crouching=low
+    dancing=false
+    _shape()
+    return true
+
 func _physics_process(dt):
     if not active or not initialised or photo:return
     var start=global_position
@@ -302,24 +338,34 @@ func _physics_process(dt):
         if direction.length()>.12 or jump_pending:stand()
         jump_pending=false
         return
+    if direction.length()>.12 or jump_pending:dancing=false
     if gesture_time>0:
         gesture_time-=dt
         if direction.length()>.12:gesture_time=0.
+    if water.active:
+        water.update(dt,direction,boost)
+        var ds=Vector2(global_position.x-start.x,global_position.z-start.z).length()
+        world.journey.state.swim+=ds
+        if ds>.0001:distance_moved+=ds
+        return
     if mode==PLANE:
         _fly(dt,turn,throttle,boost,handbrake)
     else:
         if mode==WALK:
             var intent=right(view_yaw)*direction.x+forward(view_yaw)*direction.y
-            var desired=intent*(6.7 if boost else 2.43)
+            var desired=intent*(6.7 if boost else 2.09)
             if world.moments.had_coffee>0. and boost and not world.course.running:desired*=1.16
-            if Input.is_action_pressed("stroll"):desired=intent*1.46
+            if Input.is_action_pressed("stroll"):desired=intent*1.26
+            if crouching:desired=intent*1.21
             var hvel=Vector3(velocity.x,0,velocity.z)
             hvel=hvel.move_toward(desired,dt*(24. if is_on_floor() else 7.5))
             velocity.x=hvel.x
             velocity.z=hvel.z
             ground_speed=hvel.length()
             if intent.length_squared()>.015:
-                heading=lerp_angle(heading,atan2(intent.x,intent.z),1.-exp(-dt*15.))
+                var target_angle=atan2(intent.x,intent.z)
+                if hvel.length()>1.02 and hvel.dot(intent)>.012:target_angle=lerp_angle(atan2(hvel.x,hvel.z),target_angle,.35)
+                heading=rotate_toward(heading,target_angle,dt*(8.86 if crouching else 12.8))
             elif gesture_time>0:
                 var d=action_focus-global_position
                 heading=lerp_angle(heading,atan2(d.x,d.z),1.-exp(-dt*13.))
@@ -349,12 +395,16 @@ func _physics_process(dt):
             vehicle.travel(dt,ground_speed,steering,world.atmosphere.darkness,throttle>0.)
         rotation.y=heading
         var jump=jump_pending and is_on_floor() and mode==WALK
+        if jump and crouching:jump=change_height(false)
         if jump:velocity.y=5.5
         elif not is_on_floor():velocity.y-=dt*18.7
         else:velocity.y=-.19
         jump_pending=false
         var was_floor=is_on_floor()
+        var impact=-velocity.y
         move_and_slide()
+        if mode==WALK and water.maybe_enter(impact):return
+        if mode==WALK and is_on_floor():water.dry_at(global_position)
         if is_on_floor() and global_position.y<.17:
             var lift=world.nav.floor_height(global_position)-global_position.y+.006
             mount.position.y=lerpf(mount.position.y,lift,1.-exp(-dt*28.))
@@ -368,12 +418,12 @@ func _physics_process(dt):
         if mode==WALK:
             var speed=Vector2(velocity.x,velocity.z).length()
             var anim="walk" if is_on_floor() else "jump"
-            if gesture_time>0:anim=gesture
+            if dancing and is_on_floor():anim="dance"
+            if crouching and is_on_floor():anim="crouch"
+            if gesture_time>0 and is_on_floor() and not crouching:anim=gesture
+            figure.carrying="latte" if world.moments.had_coffee>74. and speed<3. else ""
             figure.animate(dt,speed,anim)
-            step_dist+=speed*dt
-            if is_on_floor() and step_dist>lerpf(.73,1.78,smoothstep(2.43,5.9,speed)):
-                step_dist=0.
-                footfall.emit(speed>3.2)
+            if is_on_floor() and figure.movement.foot_hits>0:footfall.emit(speed>3.2)
         elif mode==BIKE:figure.animate(dt,absf(ground_speed),"cycle",vehicle.pedal)
     var travel:=global_position.distance_to(start)
     if travel<5. and travel>.0001:
@@ -428,10 +478,16 @@ func update_camera(dt:float,snap:=false):
     var dir=forward(view_yaw)*cos(tilt)+Vector3.UP*sin(tilt)
     var pivot_y:float=[1.39,1.56,1.59,.63][mode]
     if in_seat:pivot_y=1.02
+    if water.active:pivot_y=lerpf(1.70,1.32,water.submerged)
+    pose_height=lerpf(pose_height,.77 if crouching else .0,1.-exp(-dt*11.))
+    pivot_y-=pose_height
     var basepos=global_position if snap else get_global_transform_interpolated().origin
     var pivot=basepos+Vector3.UP*pivot_y
     var boom:float=[3.94,4.85,6.58,7.76][mode]*zoom
     var side:float=[.37,.22,.0,.0][mode]
+    if water.active:
+        boom=3.79*zoom
+        side=.17
     if fps_cam and mode==WALK:
         pivot.y+=.24
         boom=.05
@@ -443,20 +499,21 @@ func update_camera(dt:float,snap:=false):
     var ray=-dir*boom+right(view_yaw)*side
     var length=ray.length()
     var hit:Dictionary={}
-    if not photo:
+    if not photo and not water.active:
         var q=PhysicsRayQueryParameters3D.create(pivot,pivot+ray,1,[get_rid()])
         hit=get_world_3d().direct_space_state.intersect_ray(q)
     var safe=length if hit.is_empty() else maxf(.052,pivot.distance_to(hit.position)-.25)
     if snap or safe<follow_length:follow_length=safe
     else:follow_length=lerpf(follow_length,safe,1.-exp(-dt*6.2))
     var eye=pivot+ray.normalized()*minf(length,follow_length)
-    eye.y=maxf(eye.y,.29)
+    if water.active:eye=water.camera_point(eye,pivot,fps_cam,photo)
+    else:eye.y=maxf(eye.y,.29)
     cam.global_position=eye
     cam.look_at(eye+dir,Vector3.UP)
     if mode==PLANE and world.archive.preference.motion:cam.rotate_object_local(Vector3.BACK,-bank*.115)
     var goal_fov=photo_fov if photo else (59.+3.8*smoothstep(2.,7.,absf(ground_speed))+6.*smoothstep(8.,29.,absf(ground_speed)))
     cam.fov=goal_fov if snap else lerpf(cam.fov,goal_fov,1.-exp(-dt*5.))
-    var close=follow_length<.69
+    var close=follow_length<.69 or (water.active and eye.distance_to(pivot)<.69)
     figure.visible=mode in [BIKE,WALK] and not close
     if vehicle:vehicle.visible=not close
 

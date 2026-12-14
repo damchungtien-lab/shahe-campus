@@ -36,6 +36,13 @@ def skin(vertices,rig):
     # posed by a two-link IK solver at runtime; paired twist bones collapse here.
     names=['root','spine04','spine02','neck01','head']+[b+'.'+s for s in ['L','R'] for b in ('upperarm01','lowerarm01','wrist','upperleg01','lowerleg01','foot')]
     parent=[-1,0,1,2,3,2,5,6,0,8,9,2,11,12,0,14,15]
+    # Retain the phalanges so running, waving and holding handlebars use
+    # recognisably different hand shapes even with a close third-person lens.
+    for suffix,base in [('L',7),('R',13)]:
+        for digit in range(1,6):
+            for section in range(1,4):
+                parent.append(base if section==1 else len(names)-1)
+                names.append(f"finger{digit}-{section}.{suffix}")
     joints=np.array([vertices[rig['joints'][rig['bones'][k]['head']]].mean(0) for k in names])
     joints[0]=(joints[8]+joints[14])*.5
     weights=np.zeros((len(vertices),len(names)))

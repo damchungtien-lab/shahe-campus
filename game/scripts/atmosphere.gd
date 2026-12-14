@@ -17,7 +17,7 @@ var lamps := []
 var quality := 2
 
 func setup(metadata: Dictionary):
-    for path in ["stone","glass","water","context"]:
+    for path in ["stone","glass","water","context","pane"]:
         var mat := ShaderMaterial.new()
         mat.shader=load("res://shaders/"+path+".gdshader")
         materials.append(mat)

@@ -25,9 +25,11 @@
 
 ## 人物模型
 
-- **MakeHuman 社区版**：基础网格、骨架、权重、步行动画与系统资产，CC0。
+- **MakeHuman 社区版**：基础网格、骨架、权重与系统资产，CC0。
   - 来源：<http://www.makehumancommunity.org/>；获取脚本：`src/people_sources.py`。
   - `game/cast/*` 为基于 CC0 基础网格重新塑形与绘制的虚构角色（六人，无现实原型）。
+
+- [Quaternius, Universal Animation Library，标准版](https://store.godotengine.org/asset/quaternius/universal-animation-library/) 采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。从标准版提取 13 段骨骼动画，对六个身形进行关节重定向，调整躯干、手臂和脚步曲线。来源校验及处理脚本为 `src/locomotion_source.py`、`src/motion.py`。纸飞机、鱼、鱼群动画和水下景物为项目自制。
 
 ## 引擎与工具
 
@@ -42,3 +44,10 @@
 - 未公开的建筑内部、施工记录与人物形象不在重建范围内，游戏内均为艺术化虚构重建。
 
 如权利人认为某项使用不当，请开 Issue 联系，我们会在核实后移除。
+## 动物与字体增补
+
+- “Orange Tabby”, “Calico Cat” and “Tuxedo Cat” by [vinish.dev](https://vinish.dev/free-3d-models/cats), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- “Pigeon”, “House Sparrow” and “Mallard Duck” by [vinish.dev](https://vinish.dev/free-3d-models/birds), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- 这些 GLB 在导入 Godot 时进行网格压缩、采样和细节分级，游戏中另行调整比例、动作混合与步速。原文件保留作者信息，逐项来源和 SHA-256 见 data/animals.json。角色名字和剧情为游戏创作。作者与本项目无从属关系。
+- Ma Shan Zheng Regular 来自 [Google Fonts](https://github.com/google/fonts/tree/main/ofl/mashanzheng)，采用 SIL Open Font License 1.1，许可全文随附于游戏工程的 game/art/fonts/MaShanZheng-OFL.txt。
+

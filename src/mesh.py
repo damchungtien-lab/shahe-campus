@@ -5,7 +5,7 @@ from collections import defaultdict
 from pathlib import Path
 from math import *
 from functools import lru_cache
-import struct, zlib, json
+import struct, zlib, json, time
 import numpy as np
 import shapely as shp
 import random
@@ -64,6 +64,16 @@ class Batch:
         f.write(struct.pack('<II',len(self.p),len(self.idx)))
         for a in (self.p,self.n,self.uv,self.params,self.col):f.write(np.array(a,dtype='<f4').tobytes())
         f.write(np.array(self.idx,dtype='<i4').tobytes())
+
+def publish(temporary, dest):
+    # On Windows a concurrent resource scan can hold a short-lived read lock.
+    for delay in (.12,.24,.48,.96,1.5,2.9,4.):
+        try:
+            temporary.replace(dest)
+            return
+        except OSError:
+            time.sleep(delay)
+    temporary.replace(dest)
 
 class Mesh:
     def __init__(self,cell=88):
@@ -177,11 +187,16 @@ class Mesh:
         path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
         tri_count=sum(len(b.idx)//3 for b in self.groups.values())
         print(path,len(self.groups),'batches',tri_count,'triangles',len(self.colliders),'colliders')
-        with path.open('wb') as f:
+        pending=path.with_suffix(path.suffix+'.tmp')
+        with pending.open('wb') as f:
             f.write(struct.pack('<4sI',b'SH02',len(self.groups)))
             for (kind,limit,cx,cz),group in self.groups.items():
                 f.write(struct.pack('<IIii',kind,limit,cx,cz))
                 group.dump(f)
+        publish(pending,path)
         print(round(path.stat().st_size/2**20,1),'MiB')
     def meta(self,path):
-        Path(path).write_text(json.dumps(dict(hit=self.colliders,ramps=self.ramps,lights=self.lights,signs=self.signs,**self.extras),ensure_ascii=False,separators=(',',':'),default=float),encoding='utf8')
+        path=Path(path)
+        pending=path.with_suffix(path.suffix+'.tmp')
+        pending.write_text(json.dumps(dict(hit=self.colliders,ramps=self.ramps,lights=self.lights,signs=self.signs,**self.extras),ensure_ascii=False,separators=(',',':'),default=float),encoding='utf8')
+        publish(pending,path)

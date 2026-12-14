@@ -32,7 +32,7 @@ static func read_into(root: Node3D, path: String, materials: Array) -> Array:
         chunk.mesh = read_mesh(file)
         chunk.material_override = materials[surface]
         chunk.layers = 1 if surface != 2 else 2
-        if surface == 2 or surface==3:
+        if surface in [2,3,4]:
             chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         if distance:
             chunk.visibility_range_end = distance
@@ -48,7 +48,7 @@ static func colliders(root:Node3D, metadata:Dictionary):
     var solid := StaticBody3D.new()
     solid.name = "Solids"
     root.add_child(solid)
-    # Keep water boundaries solid to players, transparent to camera rays.
+    # Water barriers only stop vehicles. Walkers use the basin geometry.
     var water := StaticBody3D.new()
     water.name="Shore"
     water.collision_layer=8

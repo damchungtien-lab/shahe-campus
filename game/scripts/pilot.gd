@@ -7,6 +7,10 @@ var p
 var results=[]
 var keys=[]
 var failures=0
+var camera_pass={}
+var frame_counter=0
+var recording_dir=""
+var csv=[]
 
 func key(name_:String,down:bool):
     var code=OS.find_keycode_from_string(name_)
@@ -22,9 +26,15 @@ func key(name_:String,down:bool):
 func run(root,path):
     world=root
     p=world.player
+    process_priority=45
+    if "--film" in OS.get_cmdline_user_args():
+        recording_dir=path.get_basename()+"_frames/"
+        DirAccess.make_dir_recursive_absolute(recording_dir)
+        RenderingServer.frame_post_draw.connect(record_frame)
     var job=JSON.parse_string(FileAccess.get_file_as_string(path))
     for i in 12:await get_tree().physics_frame
     for item in job:
+        camera_pass=item.get("lens",{})
         if item.has("weather"):world.climate.set_weather(int(item.weather),true)
         if item.has("fast"):
             Engine.time_scale=clampf(item.fast,.05,10.)
@@ -74,6 +84,7 @@ func run(root,path):
             keys=item.keys
             for k in keys:key(k,true)
         if item.has("follow"):await follow_course(item.follow)
+        if item.has("swimto"):await follow_swim(int(item.swimto))
         var start=p.position
         var ms=Time.get_ticks_msec()
         var frames=Engine.get_frames_drawn()
@@ -83,7 +94,11 @@ func run(root,path):
         var row={"id":item.get("id",""),"pos":[p.position.x,p.position.y,p.position.z],"mode":p.mode,"speed":p.ground_speed,"move":start.distance_to(p.position),"yaw":rad_to_deg(p.heading),"game_fps":fps,"ground":p.is_on_floor(),"photo":p.photo,"ok":true}
         var diary=world.journey
         var album=diary.state
-        row.merge({"screen":world.screen,"action":world.moments.command,"person":world.moments.person,"time":world.climate.time_label(),"weather":world.climate.mode,"saved":world.archive.current.size()>0,"recovered":world.archive.recovered,"slot":world.archive.slot,"letters":album.letters.size(),"subjects":diary.subject,"photos":album.album_count,"route":album.delivery,"badges":album.badges.size(),"choice":world.ui.selection,"tab":world.ui.tab,"sit":p.in_seat,"race":world.course.running,"event":world.course.event,"trial_time":world.course.elapsed,"record":world.course.old_record,"segment":world.course.segment,"music":world.moments.tuned,"pin":diary.pin.is_finite(),"badge":album.badges.has(item.get("badge","")),"rt":world.ray_on and world.ray.loaded,"rt_count":world.ray.trace_count,"clean":world.clean,"quality":world.prefs.prefs.quality,"sound":world.sound.measured})
+        row.merge({"screen":world.screen,"action":world.moments.command,"person":world.moments.person,"time":world.climate.time_label(),"weather":world.climate.mode,"cat":world.fauna.follower!=null,"called":world.fauna.call_time>0.,"saved":world.archive.current.size()>0,"recovered":world.archive.recovered,"slot":world.archive.slot,"letters":album.letters.size(),"subjects":diary.subject,"photos":album.album_count,"route":album.delivery,"badges":album.badges.size(),"choice":world.ui.selection,"tab":world.ui.tab,"sit":p.in_seat,"race":world.course.running,"event":world.course.event,"trial_time":world.course.elapsed,"record":world.course.old_record,"segment":world.course.segment,"music":world.moments.tuned,"pin":diary.pin.is_finite(),"badge":album.badges.has(item.get("badge","")),"rt":world.ray_on and world.ray.loaded,"rt_count":world.ray.trace_count,"clean":world.clean,"quality":world.prefs.prefs.quality,"sound":world.sound.measured})
+        row.merge({"swim":p.water.active,"depth":p.water.depth,"zone":p.water.zone,"strokes":p.water.strokes,"sub":world.tide.wet,"stars":diary.state.stars.size(),"anim":p.figure.expression,"eye":[world.camera.position.x,world.camera.position.y,world.camera.position.z],"swam":diary.state.swim})
+        row.merge({"fish":world.tide.shoal.left>0.,"startled":world.tide.shoal.startled})
+        if item.has("buses"):
+            row.buses=world.traffic.buses.map(func(b):return [b.current_stop,b.target_stop,int(b.delay*10),snappedf(b.stop_in,.01),snappedf(b.origin.distance_to(p.position),.01)])
         if item.has("expect"):
             for k in item.expect:
                 var expected=item.expect[k]
@@ -102,6 +117,11 @@ func run(root,path):
     out.close()
     print("INPUT TEST ",results.size()," phases, ",failures," failures")
     print("MIXED frames=",world.sound.sample_frames," peak=",world.sound.measured," cues=",world.sound.sound_ids," footfalls=",world.sound.footsteps)
+    if not recording_dir.is_empty():
+        RenderingServer.frame_post_draw.disconnect(record_frame)
+        var frames=FileAccess.open(path+".frames.json",FileAccess.WRITE)
+        frames.store_string(JSON.stringify(csv))
+        frames.close()
     world.finish(1 if failures else 0)
 
 # Route-following test input. The ordinary controller moves the body. No
@@ -152,4 +172,54 @@ func follow_course(limit:float):
         elapsed+=1./Engine.physics_ticks_per_second
     for id in controls:send_control(id,0.)
     Input.flush_buffered_events()
+
+
+func follow_swim(index:int):
+    # Swim using ordinary controller inputs. The shore and depth state
+    # machine can block this test just as they can block a real traversal.
+    var t=0
+    while p.water.active and t<1500 and not world.journey.state.stars.has(str(index)):
+        var vector=world.tide.STARS[index]-p.global_position-Vector3.UP*1.32
+        var d=Vector2(vector.x,vector.z).length()
+        var angle=atan2(vector.x,vector.z)
+        var step=clampf(angle_difference(p.view_yaw,angle),-.12,.12)
+        p.mouse_motion(Vector2(-step/.00245/world.sensitivity,0.))
+        send_control("sprint",1. if d>3. else .0)
+        send_control("forward",smoothstep(.3,2.35,d))
+        var lift=clampf((vector.y+p.water.vertical*.14)*1.4,-1.,1.)
+        send_control("ascend",lift)
+        send_control("descend",-lift)
+        Input.flush_buffered_events()
+        await get_tree().physics_frame
+        t+=1
+    for id in controls:send_control(id,.0)
+    Input.flush_buffered_events()
+
+func record_frame():
+    if not camera_pass.get("record",false):return
+    var save=get_viewport().get_texture().get_image().save_jpg(recording_dir+"%06d.jpg"%frame_counter,.965)
+    if save!=OK:push_error("Recording write error")
+    var person=p.figure
+    var joints=[]
+    for i in [0,4,7,10,13,16]:
+        var tip=person.rig.global_transform*person.rig.get_bone_global_pose(i)
+        var pos=tip.origin
+        joints.append([pos.x,pos.y,pos.z])
+    for i in [10,16]:
+        var tf=person.rig.global_transform*person.rig.get_bone_global_pose(i)
+        for dz in [-.058,.115,.181]:
+            var pt=tf*Vector3(0.,-person.joints[i].y+.012,dz)
+            joints.append([pt.x,pt.y,pt.z])
+    csv.append([frame_counter,p.position.x,p.position.y,p.position.z,p.ground_speed,p.heading,person.phase,person.expression,joints])
+    frame_counter+=1
+func _process(_dt):
+    if not world or camera_pass.is_empty() or world.quit_pending:return
+    var cam=world.camera
+    if not camera_pass.has("angle"):return
+    var pivot=p.get_global_transform_interpolated().origin
+    var az=deg_to_rad(camera_pass.get("angle",0.))+camera_pass.get("rate",0.)*frame_counter
+    var range_m=camera_pass.get("range",3.9)
+    cam.position=pivot+p.forward(az)*range_m+Vector3.UP*camera_pass.get("height",1.22)
+    cam.look_at(pivot+Vector3.UP*camera_pass.get("aim",.99))
+    cam.fov=camera_pass.get("fov",37.)
 

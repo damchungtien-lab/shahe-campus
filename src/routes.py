@@ -40,7 +40,8 @@ def grade_map(data):
     t=LineString(data['track']+data['track'][:1]).buffer(10.9)
     fill(p,Polygon(t.exterior.coords),127)
     fill(p,Polygon(t.interiors[0].coords).buffer(10.04),142)
-    fill(p,rect(10.,443.,68.,31.),127)
+    fill(p,rect(10.,452.,70.,49.),127)
+    fill(p,rect(185.,110.,11.58,12.44),127)
     for x,z,a,_,_ in data['gates']:fill(p,rr(x,z,16,18,a),117)
     cv2.imwrite(str(ART/'grades.png'),p)
     mask=np.zeros_like(p)
@@ -64,7 +65,7 @@ def map_art(data):
     t=LineString(data['track']+data['track'][:1]).buffer(7.3)
     fill(p,Polygon(t.exterior.coords),(168,99,75),(199,147,116),3)
     fill(p,Polygon(t.interiors[0].coords).buffer(6.5),(61,120,87),(218,163,130),2)
-    buildings=[]
+    buildings=[rect(186.58,110.,8.,12.)]
     for x,y,z,w,h,d,yaw in data['hit']:
         if min(w,d)<1.75 or w>550 or y-h*.5>16 or h<3.3 or y<1.:continue
         buildings.append(rr(x,z,w,d,yaw))
@@ -120,7 +121,7 @@ ANCHORS=[
 ('A','主楼 A 区',62,-128),('B','主楼 B 区',-64,-128),('C','主楼 C 区',-79,-49),('F','主楼 F 区',-227,24),('library','图书馆西门',80,-17),('read','图书馆中庭',116,-8),
 ('mail','钟畔公告栏',23,250),('green','实验区蓝道',-245,208),('conference','学术会议中心',-198,-294),('westhall','西区食堂',-262,-280),('west9','学生九公寓',-401,-180),('west6','学生六公寓',-387,-351),('west11','学生十一公寓',-281,-300),
 ('east1','学生一公寓',414,-6),('east2','学生二公寓',277,-3),('east3','学生三公寓',243,-130),('east4','学生四公寓',423,-136),('eastfood','东区食堂',434,-130),('shop','生活服务区',-300,-163),('express','快递服务中心',462,-230),
-('east','东门',472,38),('plane','航空展坪',325,85),('school','老校机',444,9),('gym','综合体育馆',238,315),('arts','咏曼剧场',257,310),('track','田径场',377,340),('court','东篮球场',276,141),('north','北门',-154,-418),('west','西门',-427,81),('wind','风洞实验室',-265,-104),('west1','一号楼',-348,141),('resort','北区花园',22,-201),('cafe','树影咖啡',179,113),('corridor','沙航中路',-56,71)]
+('east','东门',472,38),('plane','航空展坪',325,85),('school','老校机',444,9),('gym','综合体育馆',238,315),('arts','咏曼剧场',257,310),('track','田径场',377,340),('court','东篮球场',276,141),('north','北门',-154,-418),('west','西门',-427,81),('wind','风洞实验室',-265,-104),('west1','一号楼',-348,141),('resort','北区花园',22,-201),('cafe','树影咖啡',181,110),('corridor','沙航中路',-56,71)]
 def matrix(w):
     n=w.shape[0]
     offsets=[(1,0),(0,1),(-1,1),(1,1)]
@@ -160,7 +161,7 @@ def network(data):
         centres.append([key,title,px-HALF,pz-HALF])
     links={}
     inside=[]
-    roofs=join([rect(118,-18,70.3,104.5),rect(272,315,55.5,82.5)])
+    roofs=join([rect(118,-18,70.3,104.5),rect(272,315,55.5,82.5),rect(186.58,110.,8.,12.)])
     for i,index in enumerate(node[:-1]):
         ds,parent=dijkstra(grid,indices=index,return_predecessors=True)
         for j in range(i+1,len(node)):

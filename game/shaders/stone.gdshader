@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2DArray albedo_maps : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray surface_maps : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ground_ao : filter_linear, repeat_disable;
+uniform bool diving=false;
 uniform float wetness = 0.;
 uniform float rainfall = 0.;
 uniform float darkness = 0.;
@@ -23,9 +24,13 @@ float noise(vec2 p){
 void vertex(){
     world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
     n_world = MODEL_NORMAL_MATRIX * NORMAL;
+    if(UV2.x< -15.5){
+        VERTEX.x += .138*sin(world.z*.84+TIME*1.27+world.y*.59)*UV.y*UV.y;
+        VERTEX.z += .087*cos(world.x+world.y-.74*TIME)*UV.y*UV.y;
+    }
 }
 void fragment(){
-    if(CAMERA_POSITION_WORLD.y<-.01 && world.y<.075)discard;
+    if(!diving && CAMERA_POSITION_WORLD.y<-.01 && world.y<.075)discard;
     int mat = int(round(UV2.x));
     vec3 color = pow(max(COLOR.rgb,vec3(.001)),vec3(2.2));
     float rough = .68;
@@ -129,7 +134,7 @@ void fragment(){
     color *= 1.-.34*wet;
     rough = mix(rough,.21,wet*.68);
     rough = mix(rough,.065,puddle);
-    if (snowfall>.001 && !inside){
+    if (snowfall>.001 && !inside && world.y> -0.01){
         float coverage = smoothstep(.4,.85,n_world.y)*snowfall*(mat==2?.35:1.);
         color=mix(color,vec3(.79,.85,.91),coverage);
         rough=mix(rough,.80,coverage);
@@ -139,6 +144,22 @@ void fragment(){
         float visibility=mix(1.,baked,1.-smoothstep(.08,3.1,world.y));
         ao*=visibility;
         color*=mix(.51,1.,visibility);
+    }
+    if(world.y<-.20 && world.y> -7.3 && abs(world.x)<63. && world.z> -76. && world.z<147.){
+        vec2 p=world.xz*3.87+world.y*vec2(.87,1.24);
+        p+=.51*sin(p.yx*.87+TIME*.81)+.18*sin(p.xy*2.66+TIME*.71);
+        vec2 st=p+.53*vec2(sin(p.y*1.23+.93*TIME),cos(p.x*1.14-TIME*.76));
+        vec3 light=vec3(cos(st.x+TIME*.74),sin(st.y+TIME*.37),cos(dot(st,vec2(.89,.68))-TIME*.69));
+        float arcs=abs(dot(light,vec3(.75,1.,.86)));
+        float spark=pow(1.-smoothstep(.0,.245,arcs),3.);
+        float shimmer=(.37+.91*noise(p*.11))*spark+.14*(.5+.5*sin(st.x+st.y+TIME));
+        float day=1.-darkness*.84;
+        color*=vec3(.58,.92,.91)*(.92+.48*day);
+        if(mat!=-4){
+            EMISSION+=color*vec3(.39,.85,.94)*(.28+shimmer)*day;
+            rough=.53;
+        }
+        if(mat==-16) BACKLIGHT=color*.32;
     }
     ALBEDO = color;
     AO=ao;

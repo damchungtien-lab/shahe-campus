@@ -193,6 +193,12 @@ func nearby_bus(p:Vector3,range_m:=9.):
     for bus in buses:
         if bus.delay<=0.25:continue
         var actual=p.distance_to(bus.origin)
+        # A shelter can serve both directions. Distance to the opposite lane is
+        # larger than the generic interaction radius on 沙航中路.
+        if bus.current_stop>=0:
+            var stop=Blocks.position3(world.metadata.stops[bus.current_stop])
+            var waiting_here=stop.distance_to(p)
+            if waiting_here<5.7 and actual<17.:actual=waiting_here+actual*.16
         if actual<d:
             d=actual
             out=bus
