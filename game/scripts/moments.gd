@@ -52,6 +52,7 @@ var finale:=0.
 var show_time:=0.
 var music_cooldown:=0.
 var had_coffee:=0.
+var meal_time:=.0
 var event_clock:=0.
 var landmark:=""
 var prev_key:=""
@@ -286,6 +287,7 @@ func pick(i:int):
                 if choice=="locate_ride":diary.mark(car.global_position,car.label()+"  "+car.registration)
                 else:
                     car.owned_by=""
+                    world.life.incident(-1,"归还车辆")
                     npc.missing=""
                     npc.protest=.0
                     npc.greeting=2.53
@@ -355,6 +357,7 @@ func piano():
     cam.reset_physics_interpolation()
 func play_note(k:int):
     if k<0 or k>8:return
+    hero.figure.keydown(k)
     world.sound.note(k)
     piano_times[k]=.46
     note_keys.append(k)
@@ -484,6 +487,7 @@ func update(dt:float):
         detect()
     until_ring=maxf(.0,until_ring-dt)
     had_coffee=maxf(0.,had_coffee-dt)
+    meal_time=maxf(.0,meal_time-dt)
     finale=maxf(.0,finale-dt)
     if waiting>=0:
         waiting_time+=dt

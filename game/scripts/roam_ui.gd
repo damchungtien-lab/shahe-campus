@@ -82,6 +82,12 @@ func minimap():
         for bus in world.traffic.buses:
             var offset=(Vector2(bus.origin.x,bus.origin.z)-map_at)*unit
             if offset.length()<radius-7.:diamond(center+offset,4.7,CELADON)
+    for officer in world.life.patrol.team:
+        var at=officer.body.position
+        var offset=(Vector2(at.x,at.z)-map_at)*unit
+        if offset.length()<radius-7.:
+            disc(center+offset,6.35,Color(NAVY,.92))
+            diamond(center+offset,5.1,Color("ff805d"))
     var look=-world.camera.global_basis.z
     var phi=Vector2(look.x,look.z).angle()+PI*.5
     var slice=PackedVector2Array([center])
@@ -180,11 +186,14 @@ func ambient_ui():
     if target.is_finite():aim_world(target,source.distance_to(target))
     pen(w-51.,47.,sky.time_label(),34,TEXT,NUM,2,-1,true)
     pen(w-134.,48.,"第 %d 天     %s"%( [int(sky.day),sky.weather_label()] ),20,TEXT,null,2,-1,true)
-    if a.had_coffee>.1:
+    if maxf(a.had_coffee,a.meal_time)>.1:
         var right_x=w-54.
-        pen(right_x,90.,"手冲咖啡    %d s"%ceili(a.had_coffee),17,GOLD,null,2,-1,true)
-        stroke(right_x-117.,109.,right_x,109.,GHOST,3.)
-        stroke(right_x-117.,109.,right_x-117.+1.17*a.had_coffee,109.,GOLD,2.4)
+        var meal=a.meal_time>a.had_coffee
+        var value=maxf(a.meal_time,a.had_coffee)
+        var y=163 if world.life.stars else 90
+        pen(right_x,y,("饭后体力" if meal else "手冲咖啡")+"    %d s"%ceili(value),17,GOLD,null,2,-1,true)
+        stroke(right_x-117.,y+19.,right_x,y+19.,GHOST,3.)
+        stroke(right_x-117.,y+19.,right_x-117.+117.*value/(120. if meal else 100.),y+19.,GOLD,2.4)
     if not route.running:
         if target.is_finite():
             diamond(Vector2(55.,48.),8.,GOLD)
@@ -252,6 +261,7 @@ func ambient_ui():
     if route.running:tips="X   结束计时      "+("SHIFT   加速" if not flying else "A / D   转向      E / Q   升降")
     pen(w-55.,h-50.,tips,18,TEXT,null,2,855.,true)
     race_time()
+    status()
     popups()
 func dialogue():
     var msg=world.moments
@@ -295,4 +305,80 @@ func keys_screen():
     pen(w-56,h-49,"Esc    离开钢琴",20,TEXT,zh,2)
     button(w-265.,h-85.,246,71.,"leave")
     popups()
+
+
+func wanted_star(at:Vector2,r:float,ink:Color):
+    var points=PackedVector2Array()
+    for j in range(10):
+        var angle=PI*(j*.2-.5)
+        points.append(at+Vector2.from_angle(angle)*r*(1. if j%2==0 else .46))
+    draw_colored_polygon(points,ink)
+    points.append(points[0])
+    draw_polyline(points,ink,1.,true)
+
+func status():
+    var life=world.life
+    var pos=Vector2(51,h-280)
+    var danger=Color("ff8364")
+    var health_color=CELADON if life.hp>=51 else (GOLD if life.hp>23 else danger)
+    var driving=player.mode in [1,2] and player.vehicle
+    var y=pos.y
+    var x=pos.x
+    # Two compact bars above the radar stay legible against snow or sky.
+    var bg=Color("041727a7")
+    wash(x-4,y-4,194,23,bg)
+    stroke(x+5,y+7.5,x+15,y+7.5,health_color,3.)
+    stroke(x+10,y+2.5,x+10,y+12.5,health_color,3.)
+    wash(x+24,y+5,122.,5,FAINT)
+    wash(x+24,y+5,122.*life.hp*.01,5.,health_color)
+    pen(x+182,y+6,"%d"%ceili(life.hp),20,TEXT,NUM,2)
+    if driving:
+        var value=player.vehicle.integrity
+        wash(x-4,y+21,194,22,bg)
+        var tint=GOLD if value>32. else danger
+        ring(Vector2(x+10,y+32),5.,tint,2.)
+        wash(x+24,y+29,122,5,FAINT)
+        wash(x+24,y+29,122.*value*.01,5,tint)
+        pen(x+182,y+30,"%d"%ceili(value),20,TEXT,NUM,2)
+        if value<90:pen(x+1,y-23,"Y   停车检修",16,TEXT,zh,0,-1,true)
+    if life.stars>0:
+        var top=Vector2(w-65,91)
+        fade(w-320.,68.,284.,75.,Color(NAVY,0.),Color(NAVY,.6))
+        pen(top.x-151,top.y,"通缉",19,TEXT,zh,2,-1,true)
+        for i in range(5):
+            var center=top-Vector2((4-i)*31.,0.)
+            wanted_star(center,13.9,Color(NAVY,.76))
+            wanted_star(center,11.47,(danger if life.stars>=4 else GOLD) if i<life.stars else Color(TEXT,.27))
+        var label=life.last_reason if life.notice_time>0 else ("巡逻队正在赶来" if life.patrol.team.is_empty() else "校园巡查    /    %d 人"%life.patrol.team.size())
+        pen(w-53.,top.y+33.,label,18,TEXT,zh,2,261.,true)
+        if life.patrol.pinch>.001:
+            wash(mx-107,h-227,214,54,Color(OIL,.88))
+            pen(mx,h-206,"正在被拦停",20,CREAM,zh,1)
+            wash(mx-86,h-188,172.,4.,FAINT)
+            wash(mx-86,h-188,172.*life.patrol.pinch,4.,danger)
+    var cam=world.camera
+    for p in world.people.live:
+        if p.hurt<=.0 or not p.actor or not p.actor.visible:continue
+        var source=p.actor.position+Vector3.UP*2.04
+        if cam.global_position.distance_squared_to(source)>760. or cam.is_position_behind(source):continue
+        var spot=cam.unproject_position(source)
+        if not Rect2(44,105,w-88,h-175).has_point(spot):continue
+        wash(spot.x-33,spot.y-4,66,9,Color(NAVY,.91))
+        wash(spot.x-31,spot.y-2,62.*p.health*.01,5.,danger if p.health<=45 else GOLD)
+    if life.flash>0.:
+        var tint=Color(.67,.099,.06,snappedf(life.flash*.58,.044))
+        fade(0.,0.,w,157,tint,Color(tint,0.),true)
+        fade(0.,h-149.,w,149.,Color(tint,0.),tint,true)
+        fade(0.,0.,151.,h,tint,Color(tint,0.))
+        fade(w-151.,0.,151.,h,Color(tint,0.),tint)
+
+func aftermath():
+    var life=world.life
+    var caught=life.recovery=="caught"
+    var f=clampf((3.35-life.timer)*3.,.0,1.)*smoothstep(.05,.56,life.timer)
+    wash(0.,0.,w,h,Color(NAVY,.49*f))
+    var color=Color(CORAL if caught else GOLD,f)
+    pen(mx,my-44.,"被巡逻队拦下" if caught else "暂时失去意识",65,color,WEN,1)
+    stroke(mx-105,my+18.,mx+105,my+18.,color,2.)
+    pen(mx,my+65.,"通缉解除    ·    返回世纪之钟" if caught else "送往沙河门诊部    ·    生命恢复",23,Color(TEXT,f),zh,1)
 

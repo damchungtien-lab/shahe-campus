@@ -40,6 +40,7 @@ var saved_heading:=PI
 var distance_moved:=0.
 var active:=true
 var photo:=false
+var filming:=false
 var in_seat:=false
 var gesture:=""
 var gesture_time:=0.
@@ -130,6 +131,9 @@ func right(a:float)->Vector3:return Vector3(-cos(a),0,sin(a))
 
 func teleport(pos:Vector3,angle:float):
     if street.active:street.cancel()
+    if world.life:
+        world.life.stun=.0
+        world.life.kick=Vector3.ZERO
     park_time=.0
     water.reset()
     steps.reset()
@@ -416,6 +420,9 @@ func _physics_process(dt):
     var boost=Input.is_action_pressed("sprint")
     var handbrake=Input.is_action_pressed("jump")
     var direction=Vector2(turn,throttle).limit_length()
+    if world.life.stun>0.:
+        direction=Vector2.ZERO
+        jump_pending=false
     collision_timer=maxf(0.,collision_timer-dt)
     since_look+=dt
     if in_seat:
@@ -439,9 +446,12 @@ func _physics_process(dt):
         if mode==WALK:
             var intent=right(view_yaw)*direction.x+forward(view_yaw)*direction.y
             var desired=intent*(6.7 if boost else 2.09)
-            if world.moments.had_coffee>0. and boost and not world.course.running:desired*=1.16
+            if maxf(world.moments.had_coffee,world.moments.meal_time)>0. and boost and not world.course.running:desired*=1.16
             if Input.is_action_pressed("stroll"):desired=intent*1.26
             if crouching:desired=intent*1.21
+            if world.life.kick.length_squared()>.0001:
+                desired+=world.life.kick
+                world.life.kick=world.life.kick.move_toward(Vector3.ZERO,dt*10.)
             if is_on_floor():
                 steps.sample(global_position)
                 if not crouching:desired*=steps.limit_speed(intent,boost)
@@ -468,6 +478,10 @@ func _physics_process(dt):
             if vehicle.is_bus:
                 top=16.5 if boost else 11.79
                 accel=4.39
+            if not world.course.running:
+                var efficiency=lerpf(.18,1.,smoothstep(0.,57.,vehicle.integrity))
+                top*=efficiency
+                accel*=efficiency
             vehicle.signal_brake(handbrake or (throttle<-.1 and ground_speed>.32))
             if handbrake:ground_speed=move_toward(ground_speed,0.,dt*17.)
             elif absf(throttle)>.02:
@@ -498,14 +512,22 @@ func _physics_process(dt):
         jump_pending=false
         var was_floor=is_on_floor()
         var impact=-velocity.y
+        var before_hit=velocity
         move_and_slide()
         if mode==WALK and water.maybe_enter(impact):return
+        if is_on_wall():
+            for i in get_slide_collision_count():
+                var hit=get_slide_collision(i)
+                if absf(hit.get_normal().y)<.55:
+                    world.life.contact(hit.get_collider(),before_hit,hit.get_normal())
         if mode==WALK and is_on_floor():water.dry_at(global_position)
         if is_on_floor() and global_position.y<.17 and global_position.y>.05:
             var lift=world.nav.floor_height(global_position)-global_position.y+.006
             mount.position.y=lerpf(mount.position.y,lift,1.-exp(-dt*28.))
         else:mount.position.y=lerpf(mount.position.y,.0,1.-exp(-dt*18.))
-        if not was_floor and is_on_floor():landed.emit()
+        if not was_floor and is_on_floor():
+            landed.emit()
+            world.life.fall(impact)
         if is_on_wall() and mode!=WALK:
             if absf(ground_speed)>4. and collision_timer<=0.:
                 collided.emit()
@@ -566,7 +588,7 @@ func _fly(dt:float,turn:float,thrust:float,boost:bool,brake:bool):
         view_pitch=lerpf(view_pitch,flight_pitch*.47-.175,1.-exp(-dt*3.8))
 
 func _process(dt):
-    if not initialised or not active:return
+    if filming or not initialised or not active:return
     if street.active:
         street.camera(dt)
         return
@@ -617,6 +639,9 @@ func update_camera(dt:float,snap:=false):
     if water.active:eye=water.camera_point(eye,pivot,fps_cam,photo)
     elif world.interiors.in_stacks(basepos):eye.y=maxf(eye.y,-8.82)
     else:eye.y=maxf(eye.y,.29)
+    if world.life.shake>.0 and world.archive.preference.motion and not photo:
+        var j=world.life.clock
+        eye+=Vector3(.72*sin(j*58.),sin(j*74.),.38*cos(j*97.))*world.life.shake
     cam.global_position=eye
     cam.look_at(eye+dir,Vector3.UP)
     if mode==PLANE and world.archive.preference.motion:cam.rotate_object_local(Vector3.BACK,-bank*.115)

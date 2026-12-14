@@ -32,6 +32,11 @@ func run(root,path):
         DirAccess.make_dir_recursive_absolute(recording_dir)
         RenderingServer.frame_post_draw.connect(record_frame)
     var job=JSON.parse_string(FileAccess.get_file_as_string(path))
+    if job is Dictionary and job.has("clips"):
+        var director=preload("res://scripts/director.gd").new()
+        add_child(director)
+        await director.begin(self,job,path.get_base_dir())
+        return
     for i in 12:await get_tree().physics_frame
     for item in job:
         camera_pass=item.get("lens",{})
@@ -109,6 +114,10 @@ func run(root,path):
         var selected=road.options(Input.is_action_pressed("sprint")) if world.screen=="play" else []
         var car=p.vehicle if p.vehicle else (road.rig if road.active else null)
         row.merge({"model":car.source if car else "","plate":car.registration if car else "","ride":car.source_id if car else "","door":car.opening if car else .0,"drive":road.active,"phase":road.phase,"grip":road.last_contact,"transfer":road.transfers,"track_plate":road.last_plate,"took_moving":road.was_moving,"available":selected[0] if selected else "","vehicles":world.rides.size(),"drivers":world.traffic.cars.size(),"owner":road.last_owner,"poses":p.figure.expression,"pending":world.moments.secondary})
+        var life=world.life
+        row.merge({"health":life.hp,"wanted":life.stars,"reason":life.last_reason,"cause":life.last_cause,"arrests":album.caught,"injured":album.fainted,"recovery":life.recovery,"wardens":life.patrol.team.size(),"runners":life.patrol.team.filter(func(a):return a.on_bike).size(),"pressure":life.patrol.pinch,"distance":minf(1000.,life.patrol.nearest),"body_hits":life.walker_contacts,"bump":life.crowd_contacts,"collision":life.car_contacts,"traffic_hits":life.traffic_contacts,"integrity":car.integrity if car else 0.,"hurt":world.people.live.filter(func(x):return x.hurt>.0).size()})
+        if item.has("patrol"):
+            row.unit=life.patrol.team.map(func(a):return [a.body.position.x,a.body.position.y,a.body.position.z,a.jogging])
         if item.has("traffic"):
             row.fleet=world.traffic.cars.map(func(d):return [d.id,d.rig.source,d.rig.registration,roundi(d.speed*10)])
             row.locals=world.people.live.filter(func(a):return a.bike!=null).map(func(a):return [a.index,a.ride_style,a.velocity])

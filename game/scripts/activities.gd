@@ -40,7 +40,7 @@ func show(ref):
             choices=[["睡到早上七点","wing_morning"],["设为落脚点","wing_home"]]
         "clinic":
             text="走廊上放着一只安静的挂钟。想在候诊区看看窗外变幻的光线吗？"
-            choices=[["休息一小时","wing_wait"]]
+            choices=[["休息一小时，恢复生命","wing_wait"]]
         "pool":
             text="沿五条泳道的任一条入水。在水中按 H 进入 50 米往返计时，W 出发，Shift 加速，触壁自动转身。再次按 H 取消。"
             choices=[["走到出发台","wing_pool"]]
@@ -71,6 +71,7 @@ func act(choice:String):
         "wing_right":
             world.moments.display("正确",title,QUIZ[question][3]+" "+VIEW_TEXT[question%3],[["去天台","wing_roof"],["留在这里","bye"]])
         "wing_morning":
+            world.life.heal(100.)
             if world.atmosphere.clock>=7.:world.climate.day+=1
             world.atmosphere.clock=7.
             world.atmosphere.update_lighting()
@@ -101,6 +102,7 @@ func act(choice:String):
             world.journey.mark(letter.view,letter.place)
             notice="信封上画的是   ·   "+letter.place
         "wing_wait":
+            world.life.heal(100.)
             world.atmosphere.clock+=1.
             if world.atmosphere.clock>=24.:
                 world.atmosphere.clock-=24.
@@ -110,8 +112,8 @@ func act(choice:String):
         _:
             if choice.begins_with("wing_eat"):
                 state.meals+=1
-                world.moments.had_coffee=120.
-                world.player.perform("drink",2.86,world.player.position+world.player.forward(world.player.heading))
+                world.moments.meal_time=120.
+                world.life.heal(42.)
                 notice=MEALS[int(choice.right(1))]+"   ·   饭后体力充沛"
     var key=str(h.id)+"_"+str(tier)
     state.sessions[key]=world.climate.day

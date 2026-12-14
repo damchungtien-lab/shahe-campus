@@ -293,6 +293,13 @@ def compose(section):
     mixed=filter_(mixed,34,'highpass')
     mixed=filter_(mixed,11700.)
     save(['letters','airport','nocturne'][section],mixed,.877,0.,0.)
+def attention():
+    t=sec(1.06)
+    y=np.zeros_like(t)
+    for start,f in [(0.,440.),(.153,523.251),(.304,659.255)]:
+        q=np.maximum(t-start,0.)
+        y+=(1.-np.exp(-q*173.))*np.exp(-q*7.14)*(tone(f,q)+.29*tone(f*2.001,q)+.13*tone(f*.5,q))
+    save("alert",y,.81)
 def doors():
     # Two detents on the handle, then a rubber-seal air transient, the panel
     # resonances and a much lighter metallic return from the latch.
@@ -310,7 +317,7 @@ def doors():
 if __name__=='__main__':
     import sys
     if '--music' not in sys.argv:
-        bells();foley();ambient();wings();doors()
+        bells();foley();ambient();wings();doors();attention()
     if '--fx' not in sys.argv:
         for i in range(3):compose(i)
 

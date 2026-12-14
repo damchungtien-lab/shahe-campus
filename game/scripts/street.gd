@@ -66,7 +66,7 @@ func options(force_bus:=false)->Array:
         if not visible_from(p,car.global_position,car.blocker):continue
         offers.append(["park",car,("骑上" if car.type==1 else "驾驶")+car.label(),car,dist])
     for a in world.people.live:
-        if a.claimed or not a.bike:continue
+        if a.claimed or a.stunned>.0 or not a.bike:continue
         var to=a.bike.global_position-p
         if to.length_squared()>14.59 or absf(to.y)>1.47:continue
         if not visible_from(p,a.bike.global_position):continue
@@ -388,6 +388,7 @@ func finish_handoff(point:Vector3):
     transfers+=1
     reset_actor()
     actor.occupy(rig)
+    world.life.takeover(rig)
     world.announce("接手"+rig.label()+"   ·   "+("喂，我的车！" if driver else "等等，我还要赶课呢！"))
     rig=null
     driver=null

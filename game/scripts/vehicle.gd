@@ -20,6 +20,7 @@ var shadow:MeshInstance3D
 var brake_glow:MeshInstance3D
 var rear_mat:StandardMaterial3D
 var parked:=false
+var integrity:=100.
 var electric:=false
 var door:MeshInstance3D
 var opening:=0.
@@ -53,7 +54,8 @@ func assemble(mode:int,model:String,player_controlled:=true):
             plate.font_size=48
             plate.font=load("res://art/fonts/LXGWWenKai-Medium.ttf")
             plate.pixel_size=.00184
-            plate.modulate=Color("123439")
+            plate.modulate=Color("082120")
+            plate.shaded=true
             plate.outline_size=0
             plate.text=registration
             plate.position=Vector3(0,.48,2.16 if s>0 else -2.189)
@@ -74,6 +76,10 @@ func assemble(mode:int,model:String,player_controlled:=true):
                 sign.visibility_range_end=54.
                 add_child(sign)
         shadow=Shapes.drop_shadow(self,3.75 if is_bus else 3.21,7.4 if is_bus else 6.16,.86)
+        var shade=shadow.material_override
+        shade.set_shader_parameter("wheelbase",Vector2(1.065 if is_bus else .831,base))
+        shade.set_shader_parameter("span",shadow.mesh.size*.5)
+        shadow.position.y=.009
         for s in [-1,1]:
             if player_controlled or s<0:light_at(Vector3(.61*s if player_controlled else 0.,.82 if is_bus else .72,2.98 if is_bus else 2.2),1.)
     return self

@@ -1,0 +1,81 @@
+[
+ {
+  "pos": [
+   24,
+   0.14,
+   286.8
+  ],
+  "heading": 180,
+  "ticks": 65,
+  "id": "parkedLook"
+ },
+ {
+  "key": "2",
+  "ticks": 25,
+  "expect": {
+   "mode": 2
+  }
+ },
+ {
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "ticks": 97,
+  "id": "hitStock1"
+ },
+ {
+  "ticks": 29,
+  "id": "hitStock2",
+  "expect": {
+   "health": [
+    1,
+    98
+   ],
+   "integrity": [
+    1,
+    98
+   ],
+   "wanted": [
+    1,
+    5
+   ]
+  }
+ },
+ {
+  "keys": [],
+  "key": "Y",
+  "ticks": 20,
+  "id": "fixedCar",
+  "expect": {
+   "integrity": 100
+  }
+ },
+ {
+  "key": "F",
+  "ticks": 30,
+  "id": "outStock"
+ },
+ {
+  "pos": [
+   -17.56,
+   21.3,
+   249.3
+  ],
+  "ticks": 98,
+  "id": "groundHurt"
+ },
+ {
+  "ticks": 102,
+  "id": "groundCare"
+ },
+ {
+  "ticks": 209,
+  "id": "recoverHere",
+  "expect": {
+   "injured": 1,
+   "health": 100,
+   "ground": true
+  }
+ }
+]

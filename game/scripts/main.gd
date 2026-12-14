@@ -44,7 +44,7 @@ func enable_rt(value:bool)->bool:
 func _exit_tree():
     if is_instance_valid(camera):camera.compositor=null
     if ray:ray.shutdown()
-    for optional in [sound,course]:
+    for optional in [sound,course,life]:
         if is_instance_valid(optional) and not optional.get_parent():optional.free()
 
 var rides=[]
@@ -58,6 +58,7 @@ var journey=preload("res://scripts/journey.gd").new()
 var prefs=preload("res://scripts/preferences.gd").new()
 var course=preload("res://scripts/course.gd").new()
 var sound=preload("res://scripts/sound.gd").new()
+var life=preload("res://scripts/campus_life.gd").new()
 var moments=preload("res://scripts/moments.gd").new()
 var ui
 var fauna=preload("res://scripts/fauna.gd").new()
@@ -169,6 +170,8 @@ func _ready():
         course.initialize(self)
         journey.initialize(self)
         moments.initialize(self)
+        add_child(life)
+        life.setup(self)
         var layer=CanvasLayer.new()
         layer.layer=10
         add_child(layer)
@@ -245,6 +248,7 @@ func to_title():
     if player.in_seat:player.stand()
     moments.finale=.0
     moments.had_coffee=.0
+    moments.meal_time=.0
     moments.waiting=-1
     moments.talker=null
     people.talking=null
@@ -265,6 +269,7 @@ func enter(restore:=true):
     player.fps_cam=false
     change("play")
     journey.begin(restore)
+    life.begin()
     if fauna:fauna.restart()
     intro_clock=1.9
     fading=.54
@@ -339,7 +344,7 @@ func finish(code:int):
 
 func _input(e):
     if preview or not player or not player.initialised or not ui or screen=="loading" or quit_pending:return
-    if journey.recording:return
+    if journey.recording or life.timer>.0:return
     if player.street.active and screen=="play":
         if e is InputEventKey and e.pressed and not e.echo:
             var key=e.physical_keycode if e.physical_keycode else e.keycode
@@ -429,6 +434,7 @@ func _input(e):
             if player.in_seat:player.stand()
             if k==KEY_4:player.ride(1,"scooter")
             else:player.ride(k-KEY_0)
+        KEY_Y:life.repair()
         KEY_Q:
             if player.mode==0 and not player.water.active and not course.running:player.street.cycle()
         KEY_H:

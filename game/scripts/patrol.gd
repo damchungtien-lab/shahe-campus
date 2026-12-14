@@ -1,0 +1,291 @@
+extends Node3D
+## Campus patrol officers. The ground route is replanned on a local
+## patch of the same walkability map the residents use, with physical
+## sliding for doorways and stairs that are smaller than the route grid.
+const Shapes=preload("res://scripts/objects.gd")
+const Person=preload("res://scripts/person.gd")
+const Vehicle=preload("res://scripts/vehicle.gd")
+var world
+var hero
+var game
+var team=[]
+var mapped:Vector2i=Vector2i(2000,2000)
+var grid=AStarGrid2D.new()
+var patrol_time:=.0
+var since_join:=.0
+var leading=null
+var pinch:=.0
+var next_id:=0
+var nearest:=1000.
+var route_total:=0
+var active:=false
+var rest:=.0
+
+class Steward:
+    var body:CharacterBody3D
+    var person
+    var hat:MeshInstance3D
+    var vest:MeshInstance3D
+    var shadow:MeshInstance3D
+    var ride
+    var jogging:=.0
+    var pace:=5.21
+    var forward:=Vector3.FORWARD
+    var on_bike:=false
+    var wait:=.0
+    var plan:=.0
+    var lag:=.0
+    var elapsed:=.0
+    var id=0
+    var track=PackedVector2Array()
+    var heading:=.0
+    var stagger:=.0
+    var kick:=Vector3.ZERO
+    var bumped:=.0
+    var previous:=Vector3.ZERO
+
+func setup(root,manager):
+    world=root
+    game=manager
+    hero=world.player
+    grid.cell_size=Vector2.ONE
+    grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+    grid.default_compute_heuristic=AStarGrid2D.HEURISTIC_OCTILE
+    grid.default_estimate_heuristic=AStarGrid2D.HEURISTIC_OCTILE
+    grid.jumping_enabled=true
+
+func reset():
+    for a in team:
+        if is_instance_valid(a.body):a.body.queue_free()
+    team.clear()
+    active=false
+    patrol_time=.0
+    pinch=.0
+    since_join=1.9
+    leading=null
+    nearest=1000.
+    rest=.0
+    next_id=0
+
+func rebuild(loc:Vector3):
+    var c=Vector2i(roundi(loc.x),roundi(loc.z))
+    if c.distance_squared_to(mapped)<361:return
+    mapped=c
+    grid.region=Rect2i(c-Vector2i(52,52),Vector2i(105,105))
+    grid.update()
+    var image=world.nav.passable
+    for x in range(c.x-52,c.x+53):
+        for z in range(c.y-52,c.y+53):
+            if x< -544 or z< -544 or x>=544 or z>=544 or image.get_pixel(x+544,z+544).r<.5:
+                grid.set_point_solid(Vector2i(x,z),true)
+
+func ground(test:Vector3)->Vector3:
+    var cast=PhysicsRayQueryParameters3D.create(test+Vector3.UP*1.07,test-Vector3.UP*3.61,1,[hero.get_rid()])
+    var result=get_world_3d().direct_space_state.intersect_ray(cast)
+    if result.is_empty() or result.normal.y<.82:return Vector3.INF
+    if not hero._can_fit(result.position+Vector3.UP*.025,false,0.):return Vector3.INF
+    return result.position+Vector3.UP*.012
+
+func arrive():
+    var loc=hero.global_position
+    var place=Vector3.INF
+    var distance=16.3+team.size()*3.1
+    var best=-INF
+    var can_ride=game.stars>=3 and next_id%2==0 and world.wings.index<0 and not world.interiors.in_stacks(loc)
+    if loc.y>2.4 or world.climate.inside(loc+Vector3.UP):distance=11.8
+    for j in 20:
+        var test=loc+hero.forward(hero.view_yaw+(.69*next_id)+2.39996*j)*(distance-.42*j)
+        if loc.y<.22 and loc.y>-.31 and not world.nav.valid(test):continue
+        var p=ground(test)
+        if not p.is_finite():continue
+        var score=minf(20.,p.distance_to(loc))*.064
+        if game.clear_line(p+Vector3.UP,loc+Vector3.UP):score+=1.84
+        for a in team:
+            if a.body.position.distance_to(p)<4.:score-=2.7
+        if score>best:
+            place=p
+            best=score
+        if best>2.76:break
+    if not place.is_finite():return
+    var a=Steward.new()
+    a.id=next_id
+    a.body=CharacterBody3D.new()
+    a.body.collision_layer=0
+    a.body.collision_mask=1|4|8
+    a.body.floor_snap_length=.38
+    a.body.floor_max_angle=deg_to_rad(49.)
+    a.body.position=place
+    a.body.add_collision_exception_with(hero)
+    var col=CollisionShape3D.new()
+    col.shape=CapsuleShape3D.new()
+    col.shape.height=1.752
+    col.shape.radius=.291
+    col.position.y=.879
+    a.body.add_child(col)
+    add_child(a.body)
+    a.person=Person.new()
+    a.body.add_child(a.person)
+    a.person.wear(["cheng","you","lu","lin"][a.id%4],a.id*7+5)
+    a.person.figure.set_instance_shader_parameter("shirt",Color("183f54"))
+    a.person.figure.set_instance_shader_parameter("trousers",Color("20344a"))
+    a.person.figure.set_instance_shader_parameter("hair",Color("2b2321"))
+    a.hat=Shapes.add(a.person,"steward_cap")
+    a.vest=Shapes.add(a.person,"steward_bands")
+    a.shadow=Shapes.drop_shadow(a.body,1.23,1.21,.64)
+    a.heading=atan2(loc.x-place.x,loc.z-place.z)
+    a.body.rotation.y=a.heading
+    a.pace=4.45+game.stars*.51+.33*cos(a.id*7.)
+    if can_ride:
+        a.on_bike=true
+        a.ride=Vehicle.new()
+        a.body.add_child(a.ride)
+        a.ride.assemble(1,"scooter_cream",false)
+        a.ride.source_id="duty-"+str(get_instance_id())+"-"+str(next_id)+"-"+str(Time.get_ticks_msec())
+        a.ride.registration=world.traffic.plate(1600+int(world.journey.state.takeovers)*7+next_id)
+        a.shadow.hide()
+        a.pace=10.51+.53*game.stars
+    a.previous=place
+    a.body.reset_physics_interpolation()
+    team.append(a)
+    next_id+=1
+
+func valid_near(id:Vector2i)->Vector2i:
+    if grid.is_in_boundsv(id) and not grid.is_point_solid(id):return id
+    for dst in [1.,2.,3.2,4.2]:
+        for s in 8:
+            var v=id+Vector2i((Vector2.from_angle(PI*s*.25)*dst).round())
+            if grid.is_in_boundsv(v) and not grid.is_point_solid(v):return v
+    return id
+
+func floor_vector(a,b)->Vector3:
+    return Vector3(b.x-a.x,.0,b.z-a.z)
+
+func tick_agent(a,dt:float,loc:Vector3)->float:
+    a.elapsed+=dt
+    a.plan-=dt
+    a.stagger=maxf(.0,a.stagger-dt)
+    a.bumped=maxf(.0,a.bumped-dt)
+    var here=a.body.position
+    var dist=here.distance_to(loc)
+    var goal=loc+Vector3(hero.velocity.x,0,hero.velocity.z)*(.25 if dist>5.1 else .0)
+    var avoiding=hero.mode in [1,2] and absf(hero.ground_speed)>1.16
+    var lanes=hero.right(hero.heading)
+    var side=lanes.dot(here-loc)
+    var away=signf(side) if absf(side)>.13 else (-1. if a.id%2 else 1.)
+    var clearance=3.47 if hero.mode==2 else 2.42
+    if avoiding:
+        goal=loc+lanes*away*clearance-hero.forward(hero.heading)*1.36
+        if dist<13. and absf(side)<clearance:
+            goal=here+lanes*away*(clearance-absf(side)+1.47)
+            a.track.clear()
+    var direct=floor_vector(here,goal)
+    var intent=direct.normalized()
+    if a.plan<=.0:
+        a.plan=.47+.127*cos(a.id*5.)
+        a.track.clear()
+        if not avoiding and dist>3.8 and dist<44. and absf(loc.y)<.48 and absf(here.y)<.51 and not game.clear_line(here+Vector3.UP,loc+Vector3.UP):
+            rebuild(loc)
+            var pt=valid_near(Vector2i(roundi(here.x),roundi(here.z)))
+            var end=valid_near(Vector2i(roundi(loc.x),roundi(loc.z)))
+            if grid.is_in_boundsv(pt) and grid.is_in_boundsv(end):
+                a.track=grid.get_point_path(pt,end,true)
+                route_total+=1
+    while not a.track.is_empty():
+        var node=a.track[0]
+        var next=Vector3(node.x-here.x,.0,node.y-here.z)
+        if next.length()<.92:a.track.remove_at(0)
+        else:
+            intent=next.normalized()
+            break
+    for b in team:
+        if b==a:continue
+        var dif=floor_vector(b.body.position,here)
+        if dif.length_squared()<1.72:intent+=dif.normalized()*(1.-smoothstep(.35,1.27,dif.length()))*1.05
+    if a.lag>.41 and dist>2.:
+        intent=intent.rotated(Vector3.UP,(1. if a.id%2 else -1.)*1.14)
+        if a.lag>1.25:a.lag=.0
+    if intent.length_squared()>.0001:
+        a.heading=rotate_toward(a.heading,atan2(intent.x,intent.z),dt*(4.85 if a.on_bike else 9.4))
+    a.body.rotation.y=a.heading
+    if a.on_bike and dist<5.17 and (hero.mode==0 or absf(hero.ground_speed)<2.):
+        var kerb=hero.right(a.heading)
+        var space=a.body.position+kerb*.83
+        if not hero._can_fit(space,false,a.heading):space=a.body.position-kerb*.83
+        if hero._can_fit(space,false,a.heading):
+            a.ride.reparent(world.traffic,true)
+            a.ride.park()
+            a.ride.reset_physics_interpolation()
+            world.rides.append(a.ride)
+            a.body.position=space
+            a.ride=null
+            a.shadow.show()
+            a.on_bike=false
+            a.jogging=1.
+            a.pace=5.86
+            a.body.reset_physics_interpolation()
+    var stop=1.89 if hero.mode==2 else (1.39 if a.on_bike else .83)
+    var speed=a.pace*smoothstep(stop-.06,stop+1.1,dist)
+    if a.stagger>.0 or rest>.0 or hero.street.active:speed=.0
+    a.jogging=move_toward(a.jogging,speed,dt*(13.2 if a.jogging<speed else 25.8))
+    var velocity=hero.forward(a.heading)*a.jogging+a.kick
+    velocity.y=-.27 if a.body.is_on_floor() else a.body.velocity.y-20.*dt
+    a.kick=a.kick.move_toward(Vector3.ZERO,dt*12.)
+    a.body.velocity=velocity
+    a.body.move_and_slide()
+    var rate=here.distance_to(a.body.position)/maxf(.001,dt)
+    if a.jogging>2. and rate<.89:a.lag+=dt
+    elif a.lag<.42:a.lag=.0
+    else:a.lag+=dt
+    if a.on_bike:
+        a.ride.travel(dt,rate,.0,world.atmosphere.darkness)
+        a.person.animate(dt,rate,"scoot")
+    else:
+        var pose="walk"
+        if dist<stop+1.5 or a.stagger>.0:pose="protest"
+        a.person.animate(dt,rate,pose)
+    var helmet=a.person.rig.get_bone_global_pose(4)
+    a.hat.transform=helmet.translated_local(Vector3(.0,a.person.stature-a.person.joints[4].y-.031,.0))
+    a.vest.transform=a.person.rig.get_bone_global_pose(2)
+    var reach=(2.77 if hero.mode==2 else 1.52)+(.34 if a.on_bike else .0)
+    var touches=absf(side)<(1.44 if hero.mode==2 else .78)
+    if dist<reach and a.stagger<=0. and rest<=0. and not hero.street.active:
+        var impact=absf(hero.ground_speed)
+        if touches and impact>4.1 and hero.mode in [1,2] and a.bumped<=.0:
+            a.bumped=2.1
+            a.stagger=1.47
+            a.kick=floor_vector(loc,a.body.position).normalized()*minf(7.,impact*.68)
+            game.impact_vehicle(impact,1.)
+            game.incident(1,"撞到巡逻队")
+        elif impact<3.89 and game.clear_line(here+Vector3.UP,loc+Vector3.UP):leading=a
+    return dist
+
+func update(dt:float):
+    if game.stars<=0:
+        if active or not team.is_empty():reset()
+        return
+    patrol_time+=dt
+    var loc=hero.global_position
+    active=true
+    nearest=INF
+    leading=null
+    rest=maxf(.0,rest-dt)
+    since_join-=dt
+    var desired=mini(5,game.stars)
+    var paused=hero.water.active or hero.mode==3 or world.screen!="play" or world.course.running
+    if not paused and team.size()<desired and since_join<=.0 and not hero.street.active:
+        arrive()
+        since_join=1.63
+    for i in range(team.size()-1,-1,-1):
+        var a=team[i]
+        var gap=a.body.position.distance_to(loc)
+        if gap>92. or a.body.position.y< -11. or (absf(a.body.position.y-loc.y)>4.1 and a.elapsed>6.2) or (team.size()>desired and gap>11.):
+            a.body.queue_free()
+            team.remove_at(i)
+            continue
+        if paused:continue
+        var dist=tick_agent(a,dt,loc)
+        nearest=minf(nearest,dist)
+    if leading and not paused:pinch=minf(1.,pinch+dt*(.65+.05*game.stars))
+    else:pinch=maxf(.0,pinch-dt*.88)
+    if pinch>=.9999:game.recover("caught")
+

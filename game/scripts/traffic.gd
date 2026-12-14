@@ -39,6 +39,10 @@ class Driver:
     var offset:=0.
     var interesting:=true
     var stop_in:=0.
+    var stop_impact:=.0
+    var lane_shift:=.0
+    var requested_shift:=.0
+    var diverted:=.0
 
 func populate(root):
     world=root
@@ -97,6 +101,7 @@ func read_transform(d):
     var p=d.route.at(d.at)
     p.y=.046
     var fx:Vector3=d.route.direction(d.at,1.58)
+    p+=Vector3(fx.z,0,-fx.x)*d.lane_shift
     d.origin=p
     d.head=fx
     d.rig.position=p
@@ -184,7 +189,35 @@ func braking_limit(d)->float:
         if relative<.45 and other.id>d.id and other.speed<.9:continue
         var target=maxf(0.,ahead-buffer-(3.1 if other.rig.is_bus else 2.43))
         safe=minf(safe,target)
+    d.requested_shift=.0
     if d.interesting:
+        # A player can leave a vehicle in a traffic lane. Test the oriented
+        # footprint and feed a local lane change into the ordinary steering.
+        var side=Vector3(heading.z,.0,-heading.x)
+        var center=me-side*d.lane_shift
+        var first=INF
+        for obstacle in world.rides:
+            var v=obstacle.global_position-center
+            if v.length_squared()>380. or absf(v.y)>1.8:continue
+            var gap=v.dot(heading)
+            if gap< -4.97 or gap>first:continue
+            var b=obstacle.global_basis
+            var extent=obstacle.size3()*.5
+            var extra=absf(side.dot(b.x))*extent.x+absf(side.dot(b.z))*extent.z
+            var across=v.dot(side)
+            var clear=extra+(1.37 if d.rig.is_bus else 1.17)
+            if absf(across)>clear:continue
+            var t=across-signf(across if absf(across)>.001 else -1.)*(clear+.31)
+            var probe=obstacle.global_position+side*(t-across)
+            if not world.nav.valid(probe):
+                t=across+signf(across if absf(across)>.001 else -1.)*(clear+.32)
+                probe=obstacle.global_position+side*(t-across)
+                if absf(t)>4. or not world.nav.valid(probe):
+                    if gap>=.0:safe=minf(safe,maxf(.0,gap-buffer-1.62))
+                    continue
+            d.requested_shift=t*(1.-smoothstep(5.65,17.6,gap))*smoothstep(-4.97,-2.85,gap)
+            if gap>1. and gap<10.6:safe=minf(safe,3.25)
+            first=gap
         for person in walkers:
             var delta=person-me
             if delta.length_squared()>204.:continue
@@ -229,6 +262,9 @@ func _physics_process(dt):
                     d.delay=8.45
                     d.speed=0.
                     limit=0.
+        if d.stop_impact>.0:
+            limit=.0
+            d.stop_impact-=dt
         d.braking=limit<d.speed-.15
         d.speed=move_toward(d.speed,limit,(6.7 if d.braking else 2.46)*dt)
         if limit<.05 and d.speed<.75:d.speed=0.
@@ -238,6 +274,7 @@ func _physics_process(dt):
                 d.at+=10.4
                 d.wait_timer=0.
         else:d.wait_timer=0.
+        d.lane_shift=move_toward(d.lane_shift,d.requested_shift,dt*minf(2.3,.46*d.speed))
         d.at=fposmod(d.at+d.speed*dt,d.route.total)
         if d.interesting or frame%3==d.id%3:
             var previous=d.rig.rotation.y

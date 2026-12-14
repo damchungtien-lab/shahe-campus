@@ -1,0 +1,55 @@
+[
+ {
+  "pos": [
+   -1.4,
+   0.18,
+   279
+  ],
+  "heading": 180,
+  "ticks": 67,
+  "id": "goStreet"
+ },
+ {
+  "key": "2",
+  "ticks": 25,
+  "expect": {
+   "mode": 2
+  }
+ },
+ {
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "ticks": 99,
+  "id": "closeStreet"
+ },
+ {
+  "ticks": 32,
+  "id": "crossStreet"
+ },
+ {
+  "keys": [],
+  "ticks": 20,
+  "id": "crossStreet2",
+  "expect": {
+   "wanted": [
+    1,
+    5
+   ],
+   "body_hits": [
+    1,
+    22
+   ]
+  }
+ },
+ {
+  "key": "F",
+  "ticks": 34,
+  "id": "crossOut"
+ },
+ {
+  "ticks": 183,
+  "id": "crossPatrol"
+ }
+]

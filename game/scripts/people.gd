@@ -68,6 +68,12 @@ class Resident:
     var actor:Node3D
     var figure
     var bike
+    var offset_hit:=Vector3.ZERO
+    var shove:=Vector3.ZERO
+    var health:=100.
+    var stunned:=.0
+    var hurt:=.0
+    var grace:=.0
     var ride_style:="bike"
     var claimed:=false
     var protest:=0.
@@ -269,7 +275,7 @@ func near_person(p:Vector3,radius:=2.65):
     var best=null
     var threshold=radius
     for k in live:
-        if k.claimed or (k.type=="bike" and k.velocity>2.):continue
+        if k.claimed or k.stunned>.0 or (k.type=="bike" and k.velocity>2.):continue
         var d=p.distance_to(k.where)
         if k.type=="host":d*=.78
         if d<threshold:
@@ -332,13 +338,20 @@ func _physics_process(dt):
         if p.protest>0. and talking!=p:p.protest-=dt
         if not p.actor:
             if ticks%18!=p.index%18:continue
+            if p.hurt>0.:
+                p.shove=Vector3.ZERO
+                p.offset_hit=Vector3.ZERO
+                p.stunned=.0
+                p.hurt=.0
+                p.health=100.
+                p.grace=.0
             if p.route:advance(p,dt*18.,false)
             continue
         var near=eye.distance_squared_to(p.where)
         if p.greeting>0.:p.greeting-=dt
         if p.distraction>0.:p.distraction-=dt
         var chatting=talking==p
-        if p.route and not chatting and p.greeting<.34:advance(p,dt,true)
+        if p.route and not chatting and p.stunned<=.0 and p.greeting<.34:advance(p,dt,true)
         var pos=p.where
         if p.type!="sit":pos.y=nav.floor_height(pos)+.006
         p.actor.position=pos
@@ -358,12 +371,13 @@ func _physics_process(dt):
         p.figure.set_detail(lod)
         var every=1 if lod==0 else (2 if lod==1 else (3 if near<5100. else 5))
         p.tick_time+=dt
-        if (ticks+p.index)%every:continue
+        if (ticks+p.index)%every and p.stunned<=.0:continue
         var step=p.tick_time
         p.tick_time=0.
         var gesture="talk" if chatting and p.type!="sit" and p.hand=="" else p.act
         var vel=p.velocity if p.route and not chatting else 0.
         var lean=0.
+        if p.stunned>.0:vel=.0
         if p.type=="bike":gesture=p.bike.pose()
         elif p.protest>3.2 and not chatting:gesture="protest"
         elif p.greeting>.02 and not chatting and p.type!="sit":gesture="wave"

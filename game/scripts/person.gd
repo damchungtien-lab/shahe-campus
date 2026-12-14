@@ -25,6 +25,11 @@ var ride_phase:=0.
 var seat_mix:=1.
 var fold:=0.
 var wheel_turn:=0.
+var bent:=false
+var recoiling:=.0
+var key_hands=[.165,-.165]
+var key_goal=[.165,-.165]
+var key_drop=[.0,.0]
 var variant=0
 var lod:=0
 var backpack:Node3D
@@ -201,6 +206,12 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
         hip=Vector3(.012*sin(pedal),.961+.012*sin(pedal*2.),-.24)
         twist=.036*sin(pedal)
         pitch=.45
+    elif action=="piano":
+        hip=Vector3(0.,.635,-.029)
+        pitch=.273
+        for idx in 2:
+            key_hands[idx]=move_toward(key_hands[idx],key_goal[idx],dt*1.28)
+            key_drop[idx]=maxf(.0,key_drop[idx]-dt)
     elif seated:
         hip=Vector3(0,.628,-.14)
         pitch=.103
@@ -275,7 +286,9 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
         elif cycling:
             goal=Vector3(.269*side,1.13,.425)
         elif action=="piano":
-            goal=Vector3(side*.174+.126*sin(elapsed*2.67+side),.817+.03*cos(elapsed*17.32+side),.558)
+            var hit_key=smoothstep(.0,.115,key_drop[j])*(1.-smoothstep(.19,.26,key_drop[j]))
+            goal=Vector3(key_hands[j],.915-.037*hit_key+.004*breath,.476+.012*hit_key)
+            hint=Vector3(side*.34,-1.,-.39)
         elif seated:
             goal=Vector3(.178*side,.764,.245)
         elif bend:
@@ -323,7 +336,10 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
                     goal=Vector3(-.265,.971+.017*breath,.145)
                     handheld.position=goal+Vector3(.02,0.,.117)
                     handheld.rotation.z=1.21
-        solve(b,shoulder,goal,hint,spin,Quaternion(Vector3.RIGHT,.14 if cycling else .40),true)
+        if action=="piano":
+            var fingers=Quaternion(Vector3.UP,-side*.28)*Quaternion(Vector3.RIGHT,-.154)
+            solve(b,shoulder,goal,hint,spin,fingers)
+        else:solve(b,shoulder,goal,hint,spin,Quaternion(Vector3.RIGHT,.14 if cycling else .40),true)
     movement.animate(self,dt,velocity,action)
     if backpack:
         backpack.transform=torso_pose
@@ -346,6 +362,39 @@ func reach_world(target:Vector3,weight:float,left:=false):
 func shoulder(left:=true)->Vector3:
     return rig.to_global(rig.get_bone_global_pose(5 if left else 11).origin)
 
+func recoil(u:float,deep:bool,left:bool):
+    # Coordinated bend at waist, shoulder and knee. Leave the player's root
+    # on the floor so there is no camera pop while the pose recovers.
+    bent=true
+    recoiling=lerpf(recoiling,u,.29)
+    var amount=smoothstep(.0,1.,recoiling)
+    var sign_=1. if left else -1.
+    if deep:
+        var height=rig.get_bone_pose_position(0)
+        rig.set_bone_pose_position(0,height-Vector3.UP*.263*amount)
+        for i in [8,14]:
+            var a=rig.get_bone_pose_rotation(i)
+            rig.set_bone_pose_rotation(i,a.slerp(Quaternion(Vector3.RIGHT,-1.14),amount))
+            var c=rig.get_bone_pose_rotation(i+1)
+            rig.set_bone_pose_rotation(i+1,c.slerp(Quaternion(Vector3.RIGHT,1.49),amount))
+    var lean=Quaternion(Vector3.RIGHT,amount*(.67 if deep else .28))*Quaternion(Vector3.BACK,amount*sign_*.21)
+    rig.set_bone_pose_rotation(1,(lean*rig.get_bone_pose_rotation(1)).normalized())
+    var chest=rig.get_bone_global_pose(2)
+    torso_pose=chest
+    if backpack:backpack.transform=chest
+    for i in 2:
+        var goal=rig.to_global(chest.origin+Vector3((.26 if i==0 else -.26),.154,.451))
+        reach_world(goal,amount,i==0)
+
+func keydown(k:int):
+    var hand=0 if k<=3 else 1
+    key_goal[hand]=(.5+float(4-k)*1.43)*.0282+(.027 if hand==0 else -.027)
+    key_drop[hand]=.26
+
+func end_recoil():
+    bent=false
+    recoiling=.0
+
 func lean_offset()->float:
     return .021*gait*sin(phase)
 
@@ -356,7 +405,7 @@ func shape_hands(dt:float,action:String):
     for s in 2:
         var w=.18+.44*run
         if action in ["cycle","scoot","drive","camera"]:w=.86
-        if action=="piano":w=.19+.06*sin(elapsed*15.+s*PI)
+        if action=="piano":w=.035+.058*smoothstep(.0,.14,key_drop[s])
         if action=="swim":w=.044
         if (action=="wave" and s==1) or action=="protest":w=.03
         if gesture_weight>.51 and s==0:w=.82
