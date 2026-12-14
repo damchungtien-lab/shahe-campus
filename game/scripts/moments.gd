@@ -109,7 +109,9 @@ func detect():
     var bell=Vector3(6.92,.13,253.4)
     if p.distance_to(bell)<6.04:offer("ring","聆听世纪之钟",bell,.84)
     if diary.state.badges.has("post") and p.distance_to(Vector3(0.,.1,42.))<14.:
-        offer("finale","赴一场夜间放映",null,.0)
+        if world.projection.active:
+            if world.projection.input_locked<=.0:offer("end_show","结束毕业放映",null,.0)
+        else:offer("finale","赴一场夜间放映",null,.0)
     for row in world.metadata.kiosks:
         if p.distance_to(Blocks.position3(row))<3.67:offer("news","阅读公告栏",row,1.68)
     for i in world.metadata.stops.size():
@@ -151,6 +153,7 @@ func interact():
             display(t,"校园公告",bulletin(candidate),[["在地图上查看","map"],["打开手记","journal"],["收好","bye"]])
         "stop":stop_info(candidate)
         "finale":start_finale()
+        "end_show":world.projection.stop()
         "cat","duck":world.fauna.interact(command,candidate)
         _:
             if hero.mode!=0 or world.course.running:return
@@ -451,16 +454,14 @@ func start_finale():
     world.climate.set_weather(0,true)
     world.climate.extra_show=95.
     diary.go(Vector3(0.,.18,42.),PI)
-    hero.view_pitch=.078
+    hero.view_pitch=.213
     hero.update_camera(.1,true)
     diary.badge("lantern")
-    world.sound.radio=0
-    world.sound.music_on=world.archive.preference.radio
-    world.sound.loops.letters.play()
-    finale=85.
+    finale=90.
     diary.state.night=true
-    world.announce("毕业放映   ·   给在沙河遇见的每一个人")
+    world.ui.reset_messages()
     if world.projection:world.projection.begin()
+    diary.pending_save=.42
 func update(dt:float):
     tick-=dt
     for i in 9:piano_times[i]=maxf(0.,piano_times[i]-dt)

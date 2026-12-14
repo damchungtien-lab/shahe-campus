@@ -110,6 +110,8 @@ func run(root,path):
         var story=world.wings.level_at(world.wings.houses[wing],p.position) if wing>=0 else -9
         row.merge({"wing":wing,"tier":story,"visits":diary.state.houses.size(),"decks":world.wings.active.size(),"activity":diary.state.sessions.size()})
         row.merge({"fish":world.tide.shoal.left>0.,"startled":world.tide.shoal.startled})
+        var film=world.projection
+        row.merge({"show":film.active,"on_screen":film.shown,"slide":film.slide,"photos_shown":film.seen,"formation":film.current,"projection_time":film.elapsed})
         var road=p.street
         var selected=road.options(Input.is_action_pressed("sprint")) if world.screen=="play" else []
         var car=p.vehicle if p.vehicle else (road.rig if road.active else null)

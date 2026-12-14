@@ -60,6 +60,7 @@ var watch_time:=0.
 var wheel_drag:=0.
 var ground_mat_id:=0
 var pose_height:=0.
+var audience:=0.
 var no_auto:=false
 signal notice(message)
 signal moved(mode,metres)
@@ -618,6 +619,18 @@ func update_camera(dt:float,snap:=false):
     if water.active:
         boom=3.79*zoom
         side=.17
+    # Lift the follow camera just above the shoulder in the audience area.
+    # Mouse look, movement, photography and first person remain available.
+    var observing=world.projection and world.projection.active and mode==WALK and not water.active and not in_seat
+    var room=.0
+    if observing and not fps_cam and not photo:
+        room=(1.-smoothstep(4.2,11.4,global_position.distance_to(Vector3(0.,.0,42.))))*(1.-smoothstep(.11,1.15,absf(angle_difference(view_yaw,PI))))
+        room*=1.-smoothstep(.6,2.4,absf(ground_speed))
+    audience=room if snap or not world.archive.preference.motion else lerpf(audience,room,1.-exp(-dt*4.2))
+    if audience>.001 and not photo and not fps_cam:
+        pivot.y+=1.57*audience
+        side+=2.87*audience
+        boom+=1.13*audience
     if fps_cam and mode==WALK:
         pivot.y+=.24
         boom=.05

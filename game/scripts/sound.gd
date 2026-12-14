@@ -215,6 +215,7 @@ func _process(dt):
     var mix=score*(.38 if world.screen=="title" else .186)
     if world.screen in ["talk","journal","pause","map","settings"]:mix*=.56
     if dive:mix*=.44
+    if world.projection and world.projection.active:mix*=1.-world.projection.gain
     if world.screen=="piano" or not music_on:mix=0.
     for i in 3:fade(["letters","airport","nocturne"][i],mix if i==channel else .0,dt,1.25)
     var hr=floori(env.clock)

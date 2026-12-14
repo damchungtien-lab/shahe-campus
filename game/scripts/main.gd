@@ -172,6 +172,9 @@ func _ready():
         moments.initialize(self)
         add_child(life)
         life.setup(self)
+        projection=preload("res://scripts/projection.gd").new()
+        add_child(projection)
+        projection.initialize(self)
         var layer=CanvasLayer.new()
         layer.layer=10
         add_child(layer)
@@ -268,6 +271,7 @@ func enter(restore:=true):
     player.zoom=1.
     player.fps_cam=false
     change("play")
+    if projection:projection.stop()
     journey.begin(restore)
     life.begin()
     if fauna:fauna.restart()
@@ -337,6 +341,7 @@ func finish(code:int):
     frozen=true
     if player:player.active=false
     quit_pending=true
+    if projection:projection.stop()
     sound.shutdown()
     # Let the mixer consume its final stop commands before tearing down the tree.
     await get_tree().create_timer(.49,true,false,true).timeout

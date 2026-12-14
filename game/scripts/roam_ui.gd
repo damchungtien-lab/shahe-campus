@@ -166,6 +166,15 @@ func ambient_ui():
     if not world.archive.preference.hud:return
     var a=world.moments
     var route=world.course
+    if world.projection and world.projection.active and not world.life.stars and player.mode==0 and not player.water.active and player.global_position.distance_to(Vector3(0.,0.,42.))<9.:
+        var show_time=world.projection.elapsed
+        if show_time<6.6 or show_time>86. or player.ground_speed>.67:
+            var a_fade=minf(1.,show_time*1.8)
+            fade(0,h-128.,w,128.,Color(NAVY,.0),Color(NAVY,.56*a_fade),true)
+            plane_brand(64.,h-67.,16.,Color(GOLD,a_fade))
+            pen(99,h-67.,"毕业放映    /    我的八封来信",22,Color(TEXT,a_fade),WEN,0,-1,true)
+            pen(w-55,h-67.,"P  拍照      V  切换视角      E  结束放映",18,Color(TEXT,a_fade),zh,2,-1,true)
+        return
     if world.fauna.camera_time>.0:
         return
     var camera=world.camera
