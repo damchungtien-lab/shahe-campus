@@ -126,6 +126,45 @@ func logbook():
         1:album()
         2:stamps()
         3:statistics()
+        4:athletic_records()
+func athletic_records():
+    var stats=diary.state
+    var left=mx-699.
+    var top=my-261.
+    pen(left,top,"球场手记",39,GOLD,WEN)
+    var progress=0
+    for key in world.athletics.TITLE:
+        if stats.sports.get(key,{}).get("points",0)>0:progress+=1
+    pen(mx+699.,top+3.,"下课别走     %d / 4"%progress,23,CELADON,zh,2)
+    var columns=[0.,378.,641.,872.,1110.,1398.]
+    var headings=["项目","出手","累计得分","单场最高","最长回合","对抗胜场"]
+    for i in columns.size():
+        pen(left+columns[i],top+85.,headings[i],20,SOFT,zh,0 if i==0 else 2)
+    for i in 4:
+        var key=["basket","soccer","tennis","volley"][i]
+        var row=stats.sports.get(key,{})
+        var tint=Color(world.athletics.COLOR[key])
+        var y=top+150.+i*69.
+        stroke(left,y-34.,left+1398.,y-34.,Color(CELADON,.181))
+        disc(Vector2(left+9.,y),6.4,tint)
+        pen(left+33.,y,world.athletics.TITLE[key],26,TEXT,zh)
+        for j in 5:
+            var stat=["shots","points","best","longest","wins"][j]
+            var number=int(row.get(stat,0))
+            var dash=(stat=="longest" and i<2) or row.is_empty()
+            pen(left+columns[j+1],y,"—" if dash else str(number),26,SOFT if dash else (tint if j==1 else TEXT),NUM,2)
+    stroke(left,top+392.,left+1398.,top+392.,Color(CELADON,.181))
+    var longest=.0
+    for x in stats.air_records.values():longest=maxf(longest,x)
+    var labels=["泳池最快","最远飞跃","车辆腾跃"]
+    var figures=["%.2f s"%stats.pool_best if stats.pool_best>.0 else "—","%.2f m"%longest if longest>.0 else "—","%d"%int(stats.jump_count)]
+    for i in 3:
+        var x=left+i*481.
+        pen(x,top+472.,labels[i],22,CELADON,zh)
+        pen(x+410.,top+469.,figures[i],35,GOLD,NUM,2)
+        stroke(x,top+515.,x+410.,top+515.,Color(CELADON,.22))
+    footer([["Q / E","分类"],["ESC","返回"]])
+
 func letters():
     var x=mx-718.
     var kept=diary.state.letters
@@ -258,7 +297,7 @@ func statistics():
     for i in 5:
         var y=my-68.+i*78.
         var v=s.walk[i] if i<4 else s.swim
-        pen(x,y,["步行与奔跑","自行车","电动车","遥控滑翔机","游泳与潜水"][i],21,TEXT)
+        pen(x,y,["步行与奔跑","骑行","机动车","遥控滑翔机","游泳与潜水"][i],21,TEXT)
         pen(x+654.,y,dlabel(v),26,CELADON,NUM,2)
         wash(x,y+30.,654.,4.,FAINT)
         wash(x,y+30.,654.*v/maxf(.01,total),4.,GOLD)

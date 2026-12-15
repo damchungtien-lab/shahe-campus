@@ -1,0 +1,190 @@
+[
+ {
+  "id": "f118base",
+  "pos": [
+   118,
+   0.28,
+   -19
+  ],
+  "heading": 180,
+  "time": 12.4,
+  "ticks": 23
+ },
+ {
+  "id": "f118mid",
+  "walkto": [
+   [
+    118,
+    -27.5
+   ]
+  ],
+  "ticks": 12,
+  "expect": {
+   "story": 2,
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "f118sit",
+  "key": "E",
+  "ticks": 36,
+  "expect": {
+   "sit": true
+  }
+ },
+ {
+  "id": "f118out",
+  "key": "E",
+  "ticks": 19,
+  "expect": {
+   "sit": false,
+   "ground": true
+  }
+ },
+ {
+  "id": "f118top",
+  "walkto": [
+   [
+    118,
+    -38
+   ]
+  ],
+  "ticks": 8,
+  "expect": {
+   "story": 3,
+   "reached": true,
+   "ground": true
+  }
+ },
+ {
+  "id": "f118dn",
+  "walkto": [
+   [
+    118,
+    -19
+   ]
+  ],
+  "ticks": 14,
+  "hurry": true,
+  "expect": {
+   "story": 2,
+   "reached": true,
+   "ground": true
+  }
+ },
+ {
+  "id": "f112base",
+  "pos": [
+   111.56,
+   0.28,
+   -19
+  ],
+  "heading": 180,
+  "time": 12.4,
+  "ticks": 23
+ },
+ {
+  "id": "f112mid",
+  "walkto": [
+   [
+    111.56,
+    -27.5
+   ]
+  ],
+  "ticks": 12,
+  "expect": {
+   "story": 2,
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "f112top",
+  "walkto": [
+   [
+    111.56,
+    -38
+   ]
+  ],
+  "ticks": 8,
+  "expect": {
+   "story": 3,
+   "reached": true,
+   "ground": true
+  }
+ },
+ {
+  "id": "f112dn",
+  "walkto": [
+   [
+    111.56,
+    -19
+   ]
+  ],
+  "ticks": 14,
+  "hurry": true,
+  "expect": {
+   "story": 2,
+   "reached": true,
+   "ground": true
+  }
+ },
+ {
+  "id": "f124base",
+  "pos": [
+   124.49,
+   0.28,
+   -19
+  ],
+  "heading": 180,
+  "time": 12.4,
+  "ticks": 23
+ },
+ {
+  "id": "f124mid",
+  "walkto": [
+   [
+    124.49,
+    -27.5
+   ]
+  ],
+  "ticks": 12,
+  "expect": {
+   "story": 2,
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "f124top",
+  "walkto": [
+   [
+    124.49,
+    -38
+   ]
+  ],
+  "ticks": 8,
+  "expect": {
+   "story": 3,
+   "reached": true,
+   "ground": true
+  }
+ },
+ {
+  "id": "f124dn",
+  "walkto": [
+   [
+    124.49,
+    -19
+   ]
+  ],
+  "ticks": 14,
+  "hurry": true,
+  "expect": {
+   "story": 2,
+   "reached": true,
+   "ground": true
+  }
+ }
+]

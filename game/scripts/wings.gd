@@ -278,32 +278,43 @@ func inhabit(p:Vector3,dt:float):
                 possible.append_array(deck.seats)
         var chosen=[]
         var busy=(smoothstep(6.,8.,t)*(1.-smoothstep(21.4,23.6,t)))
-        var slot=0
+        var held={}
+        for v in visitors:
+            if v.visible:held[v.position]=v
         var max_count=8 if world.preview else [4,7,10,14][world.furniture.quality]
         for seat in possible:
             var point=Blocks.position3(seat)
             if absf(point.y-p.y)>4.7:continue
+            if absf(point.x-118.)<1.03 and point.z>=-34.35 and point.z<=-21.7 and point.y>=.12 and point.y<5.4:continue
             var dist=point.distance_squared_to(p)
             if dist>29.*29.:continue
             if world.player:
                 if world.player.in_seat and dist<.44:continue
+                if dist<.65 and not seat_taken(seat):continue
                 if world.player.in_seat and world.player.seat_return.distance_squared_to(point)<.42:continue
             var seed_=absi(hash(str(snappedf(point.x,.1))+"."+str(snappedf(point.y,.1))+"."+str(snappedf(point.z,.1))))
             if seed_%100>=roundi(5.+busy*26.):continue
             var pk=Vector3i(roundi(point.x*2.),roundi(point.y*2.),roundi(point.z*2.))
             if present.has(pk):continue
             present[pk]=true
-            chosen.append([dist,point,seat[3],seed_])
-        chosen.sort_custom(func(a,b):return a[0]<b[0])
-        for i in mini(chosen.size(),max_count):
-            var c=chosen[i]
-            if i>=visitors.size():
+            chosen.append([dist,point,seat[3],seed_,dist*(.62 if held.has(point) else 1.)])
+        chosen.sort_custom(func(a,b):return a[4]<b[4])
+        chosen.resize(mini(chosen.size(),max_count))
+        # A layout refresh must not swap identities between nearby chairs.
+        var unused=visitors.duplicate()
+        for c in chosen:
+            if held.has(c[1]):unused.erase(held[c[1]])
+        for c in chosen:
+            var who=held.get(c[1])
+            if not who and unused.is_empty():
+                var i=visitors.size()
                 var actor=People.new()
                 add_child(actor)
                 actor.wear(People.STYLES[(i*5+1)%People.STYLES.size()],1+(i*7)%33)
                 actor.elapsed=4.63*i
                 visitors.append(actor)
-            var who=visitors[i]
+                who=actor
+            if not who:who=unused.pop_back()
             who.visible=true
             var move=not who.position.is_equal_approx(c[1])
             if move:
@@ -313,8 +324,7 @@ func inhabit(p:Vector3,dt:float):
                 who.animate(.0,0.,"sit")
                 who.reset_physics_interpolation()
             who.set_detail(0 if c[0]<49. else 1)
-            slot+=1
-        for i in range(slot,visitors.size()):visitors[i].visible=false
+        for v in unused:v.visible=false
     for i in visitors.size():
         var v=visitors[i]
         if v.visible:

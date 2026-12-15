@@ -1,0 +1,183 @@
+[
+ {
+  "id": "hoopTeamJoin",
+  "pos": [
+   266.875,
+   0.24,
+   164.65
+  ],
+  "heading": 0,
+  "time": 14.71,
+  "keys": [],
+  "ticks": 21
+ },
+ {
+  "id": "hoopTeamCall",
+  "keylist": [
+   "E",
+   "Q"
+  ],
+  "ticks": 33,
+  "expect": {
+   "team": 2
+  }
+ },
+ {
+  "id": "hoopTeamFeed",
+  "key": "L",
+  "ticks": 28,
+  "expect": {
+   "passes": 1
+  }
+ },
+ {
+  "id": "hoopTeamGet",
+  "ticks": 25,
+  "expect": {
+   "holding": 1
+  }
+ },
+ {
+  "id": "hoopTeamAsk",
+  "key": "L",
+  "ticks": 36
+ },
+ {
+  "id": "hoopTeamReceive",
+  "ticks": 29,
+  "expect": {
+   "holding": 0,
+   "catches": 1
+  }
+ },
+ {
+  "id": "hoopTeamCharge",
+  "keys": [
+   "W",
+   "K"
+  ],
+  "ticks": 21
+ },
+ {
+  "id": "hoopTeamSend",
+  "keys": [],
+  "ticks": 39,
+  "expect": {
+   "shots": 1
+  }
+ },
+ {
+  "id": "hoopTeamWatch",
+  "ticks": 51
+ },
+ {
+  "id": "hoopTeamTry",
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "key": "E",
+  "ticks": 57
+ },
+ {
+  "id": "hoopTeamPlay",
+  "ticks": 61
+ },
+ {
+  "id": "hoopTeamLeave",
+  "keys": [],
+  "key": "X",
+  "ticks": 13,
+  "expect": {
+   "sport": "",
+   "team": 0
+  }
+ },
+ {
+  "id": "pitchTeamJoin",
+  "pos": [
+   417.502,
+   0.25,
+   331.244
+  ],
+  "heading": -12.949,
+  "time": 14.71,
+  "keys": [],
+  "ticks": 21
+ },
+ {
+  "id": "pitchTeamCall",
+  "keylist": [
+   "E",
+   "Q"
+  ],
+  "ticks": 33,
+  "expect": {
+   "team": 3
+  }
+ },
+ {
+  "id": "pitchTeamFeed",
+  "key": "L",
+  "ticks": 28,
+  "expect": {
+   "passes": 1
+  }
+ },
+ {
+  "id": "pitchTeamGet",
+  "ticks": 25,
+  "expect": {
+   "holding": 1
+  }
+ },
+ {
+  "id": "pitchTeamAsk",
+  "key": "L",
+  "ticks": 36
+ },
+ {
+  "id": "pitchTeamReceive",
+  "ticks": 29
+ },
+ {
+  "id": "pitchTeamCharge",
+  "keys": [
+   "W",
+   "K"
+  ],
+  "ticks": 21
+ },
+ {
+  "id": "pitchTeamSend",
+  "keys": [],
+  "ticks": 39
+ },
+ {
+  "id": "pitchTeamWatch",
+  "ticks": 51
+ },
+ {
+  "id": "pitchTeamTry",
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "key": "E",
+  "ticks": 57
+ },
+ {
+  "id": "pitchTeamPlay",
+  "ticks": 61
+ },
+ {
+  "id": "pitchTeamLeave",
+  "keys": [],
+  "key": "X",
+  "ticks": 13,
+  "expect": {
+   "sport": "",
+   "team": 0
+  }
+ }
+]

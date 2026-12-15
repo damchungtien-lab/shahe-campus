@@ -52,6 +52,10 @@
 - Ma Shan Zheng Regular 来自 [Google Fonts](https://github.com/google/fonts/tree/main/ofl/mashanzheng)，采用 SIL Open Font License 1.1，许可全文随附于游戏工程的 game/art/fonts/MaShanZheng-OFL.txt。
 
 
+### 脚步录音
+
+[Nox Sound Design · Footsteps, Essentials Series](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound) 采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。原始的 48 kHz 单声道录音由 [CC0 Sounds](https://cc0-sounds.exi.software/download/Essentials_Series_NOX_SOUND/) 获取。选用的源文件以无损 FLAC 保存于 data/foley，原始文件名为 Footsteps_ 加对应文件名（扩展名为 wav）。src/shoes.py 进行了裁剪、混合、均衡、早期反射与动态处理，输出游戏独立的脚步音色库。
+
 ## 0.4.0 可选联网
 
 天气由 [Open-Meteo](https://open-meteo.com/) 提供，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。客户端换算风速、按天气码与降水量驱动渲染。免费接口仅用于非商业项目，[使用条件](https://open-meteo.com/en/terms)。[北航总务部公告](https://zwb.buaa.edu.cn/xxgg/tzgg.htm) 仅在启用时读取公开列表，游戏包未内置公告正文。校园为非官方建模。Godot 4.8 引擎与第三方组件的许可证见 [Godot License](https://godotengine.org/license/)。

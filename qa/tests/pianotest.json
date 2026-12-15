@@ -1,0 +1,156 @@
+[
+ {
+  "id": "grandP",
+  "pos": [
+   272,
+   0.26,
+   285.06
+  ],
+  "heading": 180,
+  "ticks": 26,
+  "time": 18.35,
+  "expect": {
+   "action": "piano"
+  }
+ },
+ {
+  "id": "grandSit",
+  "key": "E",
+  "ticks": 43,
+  "expect": {
+   "screen": "piano"
+  }
+ },
+ {
+  "id": "grandRecord",
+  "key": "R",
+  "ticks": 8,
+  "expect": {
+   "take": true
+  }
+ },
+ {
+  "id": "grandW",
+  "keys": [
+   "W"
+  ],
+  "ticks": 8,
+  "expect": {
+   "midi": 61,
+   "held": 1
+  }
+ },
+ {
+  "id": "grandE",
+  "keys": [
+   "E"
+  ],
+  "ticks": 10,
+  "expect": {
+   "screen": "piano",
+   "midi": 63,
+   "held": 1
+  }
+ },
+ {
+  "id": "grandTa",
+  "keys": [
+   "T",
+   "Y",
+   "U",
+   "O"
+  ],
+  "ticks": 12,
+  "expect": {
+   "midi": 73,
+   "held": 4,
+   "accidentals": 6
+  }
+ },
+ {
+  "id": "grandPedal",
+  "keys": [
+   "Shift",
+   "A",
+   "D",
+   "G"
+  ],
+  "key": "V",
+  "ticks": 10,
+  "expect": {
+   "pedal": true,
+   "held": 3,
+   "keys_view": 1
+  }
+ },
+ {
+  "id": "grandUp",
+  "keys": [],
+  "ticks": 6,
+  "expect": {
+   "pedal": false,
+   "held": 0
+  }
+ },
+ {
+  "id": "grandEndRecord",
+  "key": "R",
+  "ticks": 12,
+  "expect": {
+   "exported": true,
+   "take": false
+  }
+ },
+ {
+  "id": "grandReplay",
+  "key": "P",
+  "ticks": 28,
+  "expect": {
+   "playback": true
+  }
+ },
+ {
+  "id": "grandRest",
+  "ticks": 61,
+  "expect": {
+   "playback": false,
+   "held": 0
+  }
+ },
+ {
+  "id": "grandTune",
+  "keylist": [
+   "S",
+   "D",
+   "G",
+   "H",
+   "L"
+  ],
+  "ticks": 13,
+  "expect": {
+   "music": true
+  }
+ },
+ {
+  "id": "grandEsc",
+  "key": "Escape",
+  "ticks": 33,
+  "expect": {
+   "screen": "play",
+   "sit": false
+  }
+ },
+ {
+  "id": "walkAwayBench",
+  "keys": [
+   "S"
+  ],
+  "ticks": 46,
+  "expect": {
+   "move": [
+    1,
+    2.8
+   ]
+  }
+ }
+]

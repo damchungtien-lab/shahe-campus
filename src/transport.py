@@ -135,71 +135,6 @@ def backpack():
     m.face([(-.054,-.021,-.374),(.013,-.043,-.374),(.002,-.072,-.374)],SOLID,'d8ad65')
     m.save('pack')
 
-def auto(carname='ev',color='446b79'):
-    m=Model()
-    # Smooth longitudinal body profiles with cut-away wheel arches.
-    stations=np.array([[-2.16,.66,.34,.821],[-2.06,.847,.227,.88],[-1.79,.925,.207,.939],
-        [-1.32,.94,.193,.958],[-.74,.923,.163,.929],[.32,.917,.167,.881],
-        [.94,.926,.166,.864],[1.32,.935,.21,.852],[1.82,.90,.215,.766],[2.07,.79,.286,.676],[2.135,.561,.42,.615]])
-    zs=np.unique(np.concatenate([stations[:,0],np.linspace(-2.16,2.135,38),*[u+.395*np.sin(np.linspace(-pi/2,pi/2,18)) for u in (-1.33,1.33)]]))
-    fn=PchipInterpolator(stations[:,0],stations[:,1:],axis=0)
-    rings=[]
-    for z in zs:
-        w,bot,top=fn(z)
-        v=abs(abs(z)-1.33)
-        arch=0 if v>.395 else sqrt(max(0,.395**2-v*v))+.344
-        bot=max(arch,bot);h=top-bot
-        crosssec=[(0,top+.058),(w*.69,top+.036),(w*.91,top),(w*.981,top-.035),(w,bot+.55*h),(w*.992,bot+.19*h),(w*.955,bot),(w*.869,bot+.005),(w*.85,.222),(0,.19)]
-        a=[(x,y,z) for x,y in crosssec]
-        rings.append(list(reversed(a+[(-x,y,z) for x,y,z in a[1:-1][::-1]])))
-    loft(m,rings,PAINT,color,cap=True)
-    # Continuous tinted cabin, painted roof panel, A/B/C pillars and brightwork.
-    glass='213844';rubber='1c2529';accent='a7b3b6'
-    sections=[(-1.77,.80,.955,.956),(-1.51,.789,1.00,1.21),(-1.21,.726,.98,1.398),(-.98,.713,.96,1.454),
-              (-.57,.704,.944,1.48),(-.13,.685,.92,1.492),(.31,.682,.911,1.447),(.62,.714,.909,1.286),
-              (.92,.768,.893,1.085),(1.163,.83,.871,.887)]
-    panels=[]
-    for z,w,b,t in sections:
-        p=[(0.,t+.038,z),(w*.71,t+.027,z),(w*.965,t,z),(w,t-.036,z),(.859,b,z),(.784,b-.045,z),(0,b-.056,z)]
-        panels.append(list(reversed(p+[(-x,y,z) for x,y,z in p[-2:0:-1]])))
-    loft(m,panels,PAINT,glass,cap=True)
-    for s in [-1,1]:
-        route(m,[(s*w,t-.024,z) for z,w,b,t in sections],.039,PAINT,color,9)
-        route(m,[(s*.861,b+.013,z) for z,w,b,t in sections],.017,METAL,accent,6)
-        for i in [1,4,5,8]:
-            z,w,b,t=sections[i]
-            if i==4:continue
-            m.bar((s*.863,b,z),(s*w,t-.018,z),.057 if i==5 else .083,.071,PAINT,rubber if i==5 else color)
-        route(m,[(s*.864,1.,-1.69),(s*.78,1.28,-1.46),(s*.726,1.42,-1.20)],.067,PAINT,color)
-        route(m,[(s*.873,.88,1.08),(s*.75,1.24,.704),(s*.681,1.42,.331)],.045,PAINT,color)
-        for z in [-.946,.01]:
-            m.box(s*.937,.80,z,.034,.036,.215,METAL,accent)
-        for z in [-1.1,-.083,1.02]:
-            w=fn(z)[0]
-            m.bar((s*(w+.008),.369,z),(s*(w-.011),.867,z-.05),.014,.012,SOLID,rubber)
-        m.box(s*.885,.206,0,.083,.087,1.89,SOLID,rubber)
-        for car_z in [-1.33,1.33]:
-            path=[(s*(fn(car_z+.39*sin(a))[0]+.003),.344+.389*cos(a),car_z+.39*sin(a)) for a in np.linspace(-pi*.5,pi*.5,17)]
-            route(m,path,.024,SOLID,'282d2e',5)
-        m.pipe((s*.83,.99,.692),(s*1.006,1.053,.671),.029,METAL,'2d3438')
-        m.ball((s*1.023,1.066,.67),(.126,.057,.082),PAINT,color,12,7)
-        m.ball((s*1.023,1.067,.621),(.11,.046,.023),METAL,'758587',12,7)
-        route(m,[(s*.312,.666,2.102),(s*.674,.704,2.046),(s*.833,.728,1.898),(s*.899,.754,1.649)],.048,PAINT,'394953')
-        route(m,[(s*.308,.675,2.136),(s*.682,.721,2.078),(s*.866,.756,1.912),(s*.914,.783,1.643)],.021,NIGHT,'edf8ff')
-        route(m,[(s*.051,.763,-2.174),(s*.675,.769,-2.146),(s*.839,.806,-2.065),(s*.901,.823,-1.936)],.038,LIGHT,'e32619')
-    for i in range(2,6):
-        z,w,b,t=sections[i];z2,w2,b2,t2=sections[i+1]
-        for side in [-1,1]:
-            vals=[(0,t+.046,z),(0,t2+.046,z2),(side*w2,t2+.008,z2),(side*w,t+.008,z)]
-            if side<0:vals.reverse()
-            m.face(vals,PAINT,color)
-    m.box(0,.387,2.109,1.28,.158,.059,SOLID,rubber)
-    m.box(0,.28,-2.076,1.49,.119,.147,SOLID,rubber)
-    m.box(0,.478,-2.172,.465,.154,.025,SOLID,'60a981')
-    m.box(0,.480,2.144,.465,.154,.025,SOLID,'60a981')
-    m.box(0,.684,2.14,.13,.025,.012,METAL,'bac1be')
-    m.save(carname)
-
 def wheel():
     m=Model()
     for c,r in [(0,.268),(-.049,.249),(.049,.249)]:
@@ -241,6 +176,7 @@ def glider():
 
 if __name__=='__main__':
     bike();backpack();wheel()
-    for k,c in [('ev','4d8b97'),('pearl','ebe9e1'),('coffee','954c3f'),('black','373d4b')]:auto(k,c)
+    from mobility import kit
+    kit()
     glider()
 

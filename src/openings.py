@@ -70,6 +70,8 @@ def register(m,x,z,w,d,n,step,style,label='',side=0,base=0.):
         g=row['entry']
         a=g[2]
         m.extras['_approach'].append([g[0]+sin(a)*2.4,g[1]+cos(a)*2.4,7.6,7.6])
+    for wx,wz,side,story,*_ in row.get('windows',[]):
+        if story==0:m.extras['_approach'].append([wx,wz,6.1,6.1])
     return row
 
 def side_xy(b,k,u=0.,v=0.):
@@ -147,9 +149,50 @@ def prepare():
         spec['entry']=[x,z,k*pi*.5]
         spec['height']=round(min(3.01,spec['step']-.54),3)
         spec['clear']=round(min(3.32,(b[2+k%2]-.9)*.51),3)
+    # The shell and streamed floor records must agree on every open bay.
+    from wings import setup,world
+    for row in blocks:
+        setup(row)
+        row['windows']=[]
+        if row['style'] in ('upper','frame') or row['use']=='pool':continue
+        X,Z=[v*.5 for v in row['size']]
+        others=[p for i,p in enumerate(occupied) if i!=row['id']]+excludes+posts
+        test=STRtree(others)
+        # One end of the axial corridor and two strips next to the lift.
+        # The interior generator leaves these paths clear on every level.
+        bays=[(-X,.0,-pi/2)]
+        if X>=5.65 and Z>=4.46:
+            bays += [(X-2.94,Z,0.),(X-2.94,-Z,pi)]
+        for x,z,a in bays:
+            px,_,pz,angle=world(row,x,0,z,a)
+            k=round(angle*2/pi)%4
+            b=row['box']
+            u=round((px-b[0])*cos(angle)-(pz-b[1])*sin(angle),4)
+            point=side_xy(b,k,u)
+            if hypot(point[0]-px,point[1]-pz)>.06:continue
+            if abs(u)>b[2+k%2]*.5-1.58:continue
+            if row['side']==k and abs(row['u']-u)<5.55:continue
+            path=LineString([side_xy(b,k,u,-.08),side_xy(b,k,u,3.42)]).buffer(1.02,cap_style=2)
+            if len(test.query(path,predicate='intersects')):continue
+            for story in range(row['count']):
+                floor=round(row['pose'][1]+story*row['step'],4)
+                if row['id'] in [0,1,2,3,4] and k==row['side'] and abs(u)<7 and story==1:continue
+                sill=floor+.849
+                head=floor+min(3.07,row['step']-.45)
+                if head-sill<1.49:continue
+                # A high crossing at the wind tunnel has a soffit across
+                # this bay. Keep the ordinary closed glass on that level.
+                if any(h-.5*t<head and h+.5*t>sill-.18 and t<.51 and min(w,d)>2.
+                       and path.intersects(rect(X,Z,w,d)) for X,h,Z,w,t,d,a in m.colliders if h>2.8):continue
+                row['windows'].append([*point,k,story,round(sill,4),round(head,4),1.79])
     return blocks
 
 def open_face(f,k,row):
+    if row:
+        for x,z,side,_,sill,head,w in row.get('windows',[]):
+            if side!=k:continue
+            u=dot(sub((x,0.,z),f.at(0,0,0)),f.r)
+            f.holes.append((u,sill-.064,w+.109,head+.058))
     if row and row['side']==k and row['style']!='upper':
         f.gap=(row['u'],row['clear']+.16,row['height']+.14)
         return True

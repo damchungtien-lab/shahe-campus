@@ -32,6 +32,14 @@ func run(root,path):
         DirAccess.make_dir_recursive_absolute(recording_dir)
         RenderingServer.frame_post_draw.connect(record_frame)
     var job=JSON.parse_string(FileAccess.get_file_as_string(path))
+    if job is Dictionary and job.get("check_windows",false):
+        await audit_windows(path)
+        return
+    if job is Dictionary and job.has("clips"):
+        var director=preload("res://scripts/director.gd").new()
+        add_child(director)
+        await director.begin(self,job,path.get_base_dir())
+        return
     for i in 12:await get_tree().physics_frame
     for item in job:
         camera_pass=item.get("lens",{})
@@ -46,23 +54,28 @@ func run(root,path):
             for letter in item.keylist:
                 key(letter,true)
                 key(letter,false)
+        var px=1.
+        if item.has("canvas_width"):
+            px=float(get_window().size.x)/float(item.canvas_width)
         if item.has("mouse"):
             var m=InputEventMouseMotion.new()
-            m.relative=Vector2(item.mouse[0],item.mouse[1])
-            m.position=Vector2(item.get("x",0),item.get("y",0))
+            m.relative=Vector2(item.mouse[0],item.mouse[1])*px
+            m.position=Vector2(item.get("x",0),item.get("y",0))*px
             Input.parse_input_event(m)
             Input.flush_buffered_events()
         if item.has("click"):
-            for down in [true,false]:
+            for down in ([bool(item.pressed)] if item.has("pressed") else [true,false]):
                 var m=InputEventMouseButton.new()
                 m.pressed=down
                 m.button_index=int(item.get("button",1))
-                m.position=Vector2(item.click[0],item.click[1])
+                m.position=Vector2(item.click[0],item.click[1])*px
                 Input.parse_input_event(m)
                 Input.flush_buffered_events()
         if item.has("pos"):
             p.teleport(Blocks.position3(item.pos),deg_to_rad(item.get("heading",180.)))
             await get_tree().physics_frame
+        if item.has("street"):
+            await meet_traffic(item.street)
         if item.has("time"):
             world.atmosphere.clock=item.time
             world.atmosphere.update_lighting()
@@ -91,13 +104,45 @@ func run(root,path):
         var ms=Time.get_ticks_msec()
         var frames=Engine.get_frames_drawn()
         for i in int(item.get("ticks",36)):await get_tree().physics_frame
-        await RenderingServer.frame_post_draw
+        if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
         var fps=(Engine.get_frames_drawn()-frames)*1000./maxi(1,Time.get_ticks_msec()-ms)
         var row={"id":item.get("id",""),"pos":[p.position.x,p.position.y,p.position.z],"mode":p.mode,"speed":p.ground_speed,"move":start.distance_to(p.position),"yaw":rad_to_deg(p.heading),"game_fps":fps,"ground":p.is_on_floor(),"photo":p.photo,"ok":true}
+        row.merge({"air":p.road.air,"airtime":p.road.last_time,"jump_distance":p.road.travel,"takeoffs":p.road.launches,
+            "jump_landings":p.road.landings,"peak":p.road.peak,"track":p.road.stage,"tilt":rad_to_deg(p.road.pitch),
+            "grade":rad_to_deg(p.road.grade),"slip":p.road.slip,"touchdown":p.road.touchdown,"along":p.road.along})
+        row.merge({"vaulting":p.parkour.active,"crossed":p.parkour.crossed,"vaults":p.parkour.cleared,
+            "barred":p.parkour.blocked,"vertical":p.velocity.y,"height":p.position.y,
+            "last_vault":p.parkour.last_kind,"impact":p.parkour.last_impact,
+            "support":p.parkour.hand_contact.length(),"vault_phase":p.parkour.phase})
+        var court=world.athletics
+        var orb=court.ball
+        row.merge({"sport":court.kind,"court":court.court_id,"holding":court.owner_id,"last_touch":court.last_shooter,
+            "team":court.squad.size(),"assist":court.aiming,"points":court.score[0],"opponent":court.score[1],
+            "shots":court.shots,"passes":court.passes,"steals":court.steals,"returns":court.returns,"catches":court.catches,
+            "bounces":orb.surface_hits,"rim":orb.rim_hits,"net":orb.net_hits,"board":orb.board_hits,"post":orb.post_hits,
+            "ballpos":[orb.p.x,orb.p.y,orb.p.z],"bvel":[orb.v.x,orb.v.y,orb.v.z],"bheight":orb.p.y,"bspeed":orb.v.length(),
+            "round_end":court.round_over,"squad_ball":str(court.squad[2].position) if court.squad.has(2) else "","squad_err":court.squad[2].motion.contact_error if court.squad.has(2) else .0,
+            "sport_event":court.last_event,"held_time":court.charge,"guide":court.guide.size(),"rally":court.rally,
+            "best_rally":court.best_rally,"contact_error":court.actor.contact_error,"juggle":court.rhythm,"hand_flips":court.hand_flips,"sport_badge":world.journey.state.badges.has("courts")})
         var diary=world.journey
         var album=diary.state
         row.merge({"screen":world.screen,"action":world.moments.command,"person":world.moments.person,"time":world.climate.time_label(),"weather":world.climate.mode,"cat":world.fauna.follower!=null,"called":world.fauna.call_time>0.,"saved":world.archive.current.size()>0,"recovered":world.archive.recovered,"slot":world.archive.slot,"letters":album.letters.size(),"subjects":diary.subject,"photos":album.album_count,"route":album.delivery,"badges":album.badges.size(),"choice":world.ui.selection,"tab":world.ui.tab,"sit":p.in_seat,"race":world.course.running,"event":world.course.event,"trial_time":world.course.elapsed,"record":world.course.old_record,"segment":world.course.segment,"music":world.moments.tuned,"pin":diary.pin.is_finite(),"badge":album.badges.has(item.get("badge","")),"rt":world.ray_on and world.ray.loaded,"rt_count":world.ray.trace_count,"clean":world.clean,"quality":world.prefs.prefs.quality,"sound":world.sound.measured})
         row.merge({"swim":p.water.active,"depth":p.water.depth,"zone":p.water.zone,"strokes":p.water.strokes,"sub":world.tide.wet,"stars":diary.state.stars.size(),"anim":p.figure.expression,"eye":[world.camera.position.x,world.camera.position.y,world.camera.position.z],"swam":diary.state.swim,"lap":p.water.lap,"pb":diary.state.pool_best})
+        var instrument=world.moments.instrument
+        row.merge({"midi":instrument.last_pitch,"key_count":instrument.hits,"accidentals":instrument.black_hits,
+            "range":instrument.played.size(),"held":instrument.down.size(),"pedal":instrument.pedal,
+            "keys_view":instrument.angle,"take":instrument.rec,"playback":instrument.replay,
+            "events":instrument.score.size(),"octave":instrument.shift,"exported":not instrument.saved_file.is_empty()})
+        var personal=world.life.spacing
+        row.merge({"bodies":personal.human_contacts,"seated":personal.seat_contacts,"animals":personal.pet_contacts,
+            "pairs":personal.pair_contacts,"nearest_npc":personal.nearest,"nearest_pet":personal.nearest_cat,
+            "nearest_sit":personal.nearest_seat,"overlap":personal.max_penetration})
+        var shoe=world.sound.shoes
+        row.merge({"step":shoe.last_type,"steps":shoe.total,"walk_mode":shoe.last_pose,"landings":shoe.landings,"step_gap":shoe.min_gap})
+        var hello=p.figure.hello
+        row.merge({"wave":hello.lift,"wave_swing":hello.swing,"wave_count":hello.count,
+            "wrist":p.figure.rig.get_bone_global_pose(13).origin.y,
+            "elbow":p.figure.rig.get_bone_global_pose(12).origin.y})
         row.merge({"reached":reached,"story":world.interiors.level(p.position),"section":world.interiors.area,"floor":world.interiors.room_name})
         var wing=world.wings.locate(p.position)
         var story=world.wings.level_at(world.wings.houses[wing],p.position) if wing>=0 else -9
@@ -105,9 +150,22 @@ func run(root,path):
         row.merge({"fish":world.tide.shoal.left>0.,"startled":world.tide.shoal.startled})
         var live=world.climate.live
         row.merge({"sync":live.active,"meteo":not live.weather.is_empty(),"notices":live.bulletins.size(),"daily":album.daily.size(),"target":live.target(),"sun_y":world.atmosphere.sun_dir.y})
-        row.merge({"screening":world.projection.visible,"slide":world.projection.slide})
+        row.merge({"screening":world.projection.active})
         var svc=world.services
         row.merge({"seat_time":svc.library.get("座位",{}).get("time",0),"online":svc.enabled,"stats":svc.library.size(),"seats":svc.library.get("座位",{}).get("available",-1),"meals":svc.meals.size(),"services":svc.buses.size(),"snowing":world.climate.snow_obj.visible,"raining":world.climate.rain_obj.visible,"winter":world.atmosphere.winter})
+        var film=world.projection
+        row.merge({"show":film.active,"on_screen":film.shown,"slide":film.slide,"photos_shown":film.seen,"formation":film.current,"projection_time":film.elapsed})
+        var road=p.street
+        var selected=road.options(Input.is_action_pressed("sprint")) if world.screen=="play" else []
+        var car=p.vehicle if p.vehicle else (road.rig if road.active else null)
+        row.merge({"model":car.source if car else "","plate":car.registration if car else "","ride":car.source_id if car else "","door":car.opening if car else .0,"drive":road.active,"phase":road.phase,"grip":road.last_contact,"transfer":road.transfers,"track_plate":road.last_plate,"took_moving":road.was_moving,"available":selected[0] if selected else "","vehicles":world.rides.size(),"drivers":world.traffic.cars.size(),"owner":road.last_owner,"poses":p.figure.expression,"pending":world.moments.secondary})
+        var life=world.life
+        row.merge({"health":life.hp,"wanted":life.stars,"reason":life.last_reason,"cause":life.last_cause,"arrests":album.caught,"injured":album.fainted,"recovery":life.recovery,"wardens":life.patrol.team.size(),"runners":life.patrol.team.filter(func(a):return a.on_bike).size(),"pressure":life.patrol.pinch,"distance":minf(1000.,life.patrol.nearest),"body_hits":life.walker_contacts,"bump":life.crowd_contacts,"collision":life.car_contacts,"traffic_hits":life.traffic_contacts,"integrity":car.integrity if car else 0.,"hurt":world.people.live.filter(func(x):return x.hurt>.0).size()})
+        if item.has("patrol"):
+            row.unit=life.patrol.team.map(func(a):return [a.body.position.x,a.body.position.y,a.body.position.z,a.jogging])
+        if item.has("traffic"):
+            row.fleet=world.traffic.cars.map(func(d):return [d.id,d.rig.source,d.rig.registration,roundi(d.speed*10)])
+            row.locals=world.people.live.filter(func(a):return a.bike!=null).map(func(a):return [a.index,a.ride_style,a.velocity])
         if item.has("buses"):
             row.buses=world.traffic.buses.map(func(b):return [b.current_stop,b.target_stop,int(b.delay*10),snappedf(b.stop_in,.01),snappedf(b.origin.distance_to(p.position),.01)])
         if item.has("expect"):
@@ -117,7 +175,7 @@ func run(root,path):
                 elif expected is Array:row.ok=row.ok and row[k]>=expected[0] and row[k]<=expected[1]
                 else:row.ok=row.ok and row[k]==expected
             if not row.ok:failures+=1
-        if item.has("path"):
+        if item.has("path") and DisplayServer.get_name()!="headless":
             var saved=get_viewport().get_texture().get_image().save_png(item.path)
             if saved!=OK:push_error("Couldn't save test image "+item.path)
         results.append(row)
@@ -127,6 +185,13 @@ func run(root,path):
     out.store_string(JSON.stringify(results,"  "))
     out.close()
     print("INPUT TEST ",results.size()," phases, ",failures," failures")
+    if world.sound.capture_mix:
+        var report=FileAccess.open(path+".steps.json",FileAccess.WRITE)
+        report.store_string(JSON.stringify([AudioServer.get_mix_rate(),world.sound.shoes.trace]))
+        report.close()
+        var raw_mix=FileAccess.open(path+".mix.f32",FileAccess.WRITE)
+        raw_mix.store_buffer(world.sound.pcm)
+        raw_mix.close()
     print("MIXED frames=",world.sound.sample_frames," peak=",world.sound.measured," cues=",world.sound.sound_ids," footfalls=",world.sound.footsteps)
     if not recording_dir.is_empty():
         RenderingServer.frame_post_draw.disconnect(record_frame)
@@ -134,6 +199,34 @@ func run(root,path):
         frames.store_string(JSON.stringify(csv))
         frames.close()
     world.finish(1 if failures else 0)
+
+# Place the player at a test station beside an actual simulated vehicle.
+# These hooks don't stop, reskin, or take control of the selected actor.
+func meet_traffic(choice):
+    var vehicle
+    if choice.has("driver"):
+        for d in world.traffic.cars:
+            if d.id==int(choice.driver):vehicle=d.rig
+    if choice.has("spot"):
+        for car in world.rides:
+            if car.serial==int(choice.spot):vehicle=car
+    if choice.has("rider"):
+        for who in world.people.people:
+            if who.type!="bike" or who.claimed:continue
+            if str(choice.rider)==str(who.index) or (who.ride_style==str(choice.rider) and who.velocity>.25):
+                p.teleport(who.where+Vector3.UP*.1,PI)
+                for i in 17:await get_tree().physics_frame
+                vehicle=who.bike
+                break
+    if not vehicle:
+        push_error("No target vehicle for "+str(choice))
+        return
+    var station=vehicle.to_global(Blocks.position3(choice.get("offset",[1.92,.0,2.58])))
+    station.y=world.nav.floor_height(station)+.116
+    var aim=vehicle.global_position-station
+    # Aim at the selected car, including when two traffic lanes meet.
+    p.teleport(station,atan2(aim.x,aim.z))
+    for i in 2:await get_tree().physics_frame
 
 # Route-following test input. The ordinary controller moves the body. No
 # transforms or scores are changed by this driver during a timed event.
@@ -165,7 +258,7 @@ func walk_path(points:Array,run_fast:bool)->bool:
             var angle=angle_difference(p.view_yaw,atan2(line.x,line.y))
             var step=clampf(angle,-.19,.19)
             p.mouse_motion(Vector2(-step/.00245/world.sensitivity,0.))
-            var amount=smoothstep(.07,.83,dist)
+            var amount=maxf(.135,smoothstep(.07,.83,dist))
             var ahead=cos(angle-step)*amount
             var right=-sin(angle-step)*amount
             send_control("forward",ahead)
@@ -274,4 +367,39 @@ func _process(_dt):
     cam.position=pivot+p.forward(az)*range_m+Vector3.UP*camera_pass.get("height",1.22)
     cam.look_at(pivot+Vector3.UP*camera_pass.get("aim",.99))
     cam.fov=camera_pass.get("fov",37.)
+
+
+# Load the exact streamed room on each side. Probe the actual physics space
+# after the server has registered both the shell and the current floor.
+func audit_windows(path:String):
+    for i in 12:await get_tree().physics_frame
+    p.active=false
+    var count=0
+    var checked=0
+    var bad=[]
+    for row in world.metadata.window_bays:
+        var center=Blocks.position3(row)
+        var outward=p.forward(row[3])
+        for s in [-1.,1.]:
+            if s>0. and row[8]>0:continue
+            var origin=center+outward*(s*1.29)+Vector3.UP*.024
+            p.teleport(origin,row[3]+(PI if s>0. else .0))
+            await get_tree().physics_frame
+            var near=p.parkour.near_sash(origin,-outward*s)
+            var why=""
+            if near.is_empty():why="no prompt"
+            elif not p.parkour.plan_sash(near):why="path"
+            elif not p._can_fit(origin,false,p.heading):why="approach"
+            elif not p._can_fit(center-outward*s*1.32+Vector3.UP*.012,false,p.heading):why="clearance"
+            var cast=p.parkour.ray(origin+Vector3.UP*.33,origin-Vector3.UP*.53)
+            if cast.is_empty():why="no floor"
+            if why!="":bad.append([int(row[7]),int(row[8]),row[0],row[2],int(s),why])
+            checked+=1
+        count+=1
+        if count%100==0:print("WINDOW ",count," tested, ",bad.size()," paths flagged")
+    var file=FileAccess.open(path+".result.json",FileAccess.WRITE)
+    file.store_string(JSON.stringify({"total":count,"paths":checked,"problems":bad}))
+    file.close()
+    print("WINDOW AUDIT ",count," openings, ",checked," paths, ",bad.size()," flags")
+    world.finish(1 if bad.size() else 0)
 

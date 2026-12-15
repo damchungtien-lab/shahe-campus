@@ -66,6 +66,13 @@ class Batch:
         f.write(np.array(self.idx,dtype='<i4').tobytes())
 
 def publish(temporary, dest):
+    # A running Windows build may keep the streaming archive open.
+    # Identical content needs no file replacement or resource reimport.
+    if dest.exists() and temporary.stat().st_size==dest.stat().st_size:
+        import filecmp
+        if filecmp.cmp(temporary,dest,shallow=False):
+            temporary.unlink()
+            return
     # On Windows a concurrent resource scan can hold a short-lived read lock.
     for delay in (.12,.24,.48,.96,1.5,2.9,4.):
         try:

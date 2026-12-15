@@ -6,7 +6,7 @@ const MENU=[
 const PAUSED=[
     ["继续漫游","continue"],["校园地图","map"],["来信与相册","journal"],["计时挑战","trials"],["保存旅程","save"],["设置","settings"],["操作指南","guide"],["回到标题","return"],["保存并离开","exit"]]
 const MAP_TABS=["地标","朋友","校园生活","校园各区","楼宇入口"]
-const LOG_TABS=["来信","相册","纪念章","足迹"]
+const LOG_TABS=["来信","相册","纪念章","足迹","运动纪录"]
 const PINS=[
     ["世纪之钟",2.65,268.8,180],["南湖",-7,146,158],["天空之镜",0,43,180],["主楼连廊",0,-109,0],
     ["图书馆圆庭",116,-8,169],["航空展坪",371,91,117],["老校机",444,-4,44],["田径场",380.45,329,168],
@@ -14,12 +14,16 @@ const PINS=[
 const FRIENDS=["post","shelf","lake","hangar","runner","concert","brew"]
 const LIVING=[
     ["树影咖啡",181.5,110.2,90],["综合体育馆",272,312,0],["东篮球场",278,142,0],["西区蓝道",-243,205,-54],
-    ["实验区站",-156,79,175],["图书馆站",94,64,174],["体育馆站",229,264,-90],["东门站",399,30,0],["学生公寓站",209,-121,90],["游泳馆",241.8,375.,90],["东区食堂",435.,-129.,90],["西区食堂",-262.,-291.,0]]
+    ["实验区站",-156,79,175],["图书馆站",94,64,174],["体育馆站",229,264,-90],["东门站",399,30,0],["学生公寓站",209,-121,90],["游泳馆",241.8,375.,90],["东区食堂",435.,-129.,90],["西区食堂",-262.,-291.,0],
+    ["沙河门诊部",438.02,-34.,90],["东区 · 迎风道",261.,-286.,90],["北场 · 斜阳弯",425.,-373.,-90],
+    ["南场 · 小飞坡",71.,367.,90],["一号楼 · 开窗",87.96,304.25,180],
+    ["篮球 · 东区半场",266.875,164.65,0],["篮球 · 体育馆",272.,343.08,0],
+    ["足球 · 点球区",417.502,331.244,-12.949],["网球 · 单打",435.2,154.32,0],
+    ["排球 · 发球区",355.4,151.97,0]]
 const DISTRICT=["east","west","north","teaching1","teaching3","lab1","resort","conference","westhall","eastfood"]
 var previous_tab:=0
 var map_index:=0
 var press_at:=Vector2.ZERO
-var note_labels=["C","D","E","F","G","A","B","C","D"]
 var hold_detail:=false
 var hover_button:=[]
 var start_prefs={}
@@ -188,10 +192,10 @@ func page_count()->int:
         "settings":return world.prefs.ROWS[tab].size()
         "map":return map_list.size()
         "talk":return world.moments.choices.size()
-        "journal":return [diary.LETTERS.size(),maxi(1,diary.state.photos.size()),diary.EMBLEMS.size(),1][tab]
+        "journal":return [diary.LETTERS.size(),maxi(1,diary.state.photos.size()),diary.EMBLEMS.size(),1,1][tab]
     return 1
 func cycle_tab(delta:int,exact:=-1):
-    var maximum=MAP_TABS.size() if world.screen=="map" else (4 if world.screen in ["journal","guide"] else 3)
+    var maximum=MAP_TABS.size() if world.screen=="map" else (5 if world.screen=="guide" else (LOG_TABS.size() if world.screen=="journal" else 3))
     tab=posmod(tab+delta,maximum) if exact<0 else exact
     selection=0
     show_detail=false
@@ -274,7 +278,7 @@ func key_pressed(k):
             advance(-1 if k in [KEY_LEFT,KEY_A] else 1)
             return
         if k in [KEY_UP,KEY_DOWN,KEY_W,KEY_S]:
-            var n=[1,3,3,1][tab]
+            var n=[1,3,3,1,1][tab]
             advance(n*(-1 if k in [KEY_UP,KEY_W] else 1))
             return
     if page=="guide" and k in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
@@ -330,13 +334,19 @@ func pointer(e):
             return
         pointer_mode=true
         var under=hit(mouse_at)
+        if world.screen=="piano" and world.moments.instrument.pointer:
+            world.moments.instrument.drag(int(under[2]) if under.size() and under[1]=="keyboard" else -1)
         if under.size() and under[1] in ["pick","option","focus","keyboard","person","view"]:
             if under[1]!="keyboard" and under[2]>=0:selection=under[2]
             hovered_label=under[1]
         return
     if not e is InputEventMouseButton:return
     if not e.pressed:
-        if e.button_index==MOUSE_BUTTON_LEFT:map_grab=false
+        if e.button_index==MOUSE_BUTTON_LEFT:
+            map_grab=false
+            if world.screen=="piano":
+                world.moments.instrument.pointer=false
+                world.moments.instrument.drag(-1)
         return
     var action=hit(e.position)
     if e.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
@@ -384,7 +394,13 @@ func pointer(e):
             selection=i
             if e.double_click:map_go()
         "tab":cycle_tab(0,i)
-        "keyboard":world.moments.play_note(i)
+        "keyboard":
+            world.moments.instrument.pointer=true
+            world.moments.instrument.drag(i)
+        "transpose":world.moments.instrument.transpose(i)
+        "view_keys":world.moments.instrument.view(world.moments.instrument.angle+1)
+        "record_keys":world.moments.instrument.record_toggle()
+        "play_keys":world.moments.instrument.replay_toggle()
         "leave":world.moments.leave_piano()
         "travel":map_go()
         "mark":map_pin()

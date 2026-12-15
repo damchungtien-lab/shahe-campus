@@ -29,6 +29,8 @@ def build():
     streets(m,g)
     pavilion(m)
     plan(g)
+    from airsport import tracks
+    tracks(m)
     planting(m,g)
     context(m)
     import wings

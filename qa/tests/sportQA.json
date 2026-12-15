@@ -1,0 +1,423 @@
+[
+ {
+  "id": "basketStart",
+  "pos": [
+   266.875,
+   0.25,
+   164.65
+  ],
+  "heading": 0,
+  "time": 16.64,
+  "ticks": 31,
+  "expect": {
+   "action": "sport"
+  }
+ },
+ {
+  "id": "basketHold",
+  "key": "E",
+  "ticks": 44,
+  "expect": {
+   "sport": "basket",
+   "holding": 0
+  }
+ },
+ {
+  "id": "basketAim",
+  "click": [
+   500,
+   250
+  ],
+  "pressed": true,
+  "ticks": 35,
+  "expect": {
+   "guide": [
+    12,
+    16
+   ],
+   "held_time": [
+    0.53,
+    0.68
+   ]
+  }
+ },
+ {
+  "id": "basketStrike",
+  "click": [
+   500,
+   250
+  ],
+  "pressed": false,
+  "ticks": 16,
+  "expect": {
+   "shots": 1,
+   "holding": -1,
+   "bspeed": [
+    1,
+    36
+   ]
+  }
+ },
+ {
+  "id": "basketFly",
+  "ticks": 29
+ },
+ {
+  "id": "basketCount",
+  "ticks": 38,
+  "expect": {
+   "points": 2
+  }
+ },
+ {
+  "id": "basketOver",
+  "ticks": 36,
+  "expect": {
+   "points": 2
+  }
+ },
+ {
+  "id": "basketEnd",
+  "key": "X",
+  "ticks": 12,
+  "expect": {
+   "sport": ""
+  }
+ },
+ {
+  "id": "soccerStart",
+  "pos": [
+   417.502,
+   0.25,
+   331.244
+  ],
+  "heading": -12.949,
+  "time": 16.92,
+  "ticks": 31,
+  "expect": {
+   "action": "sport"
+  }
+ },
+ {
+  "id": "soccerHold",
+  "key": "E",
+  "ticks": 44,
+  "expect": {
+   "sport": "soccer",
+   "holding": 0
+  }
+ },
+ {
+  "id": "soccerAim",
+  "click": [
+   500,
+   250
+  ],
+  "pressed": true,
+  "ticks": 35,
+  "expect": {
+   "guide": [
+    12,
+    16
+   ],
+   "held_time": [
+    0.53,
+    0.68
+   ]
+  }
+ },
+ {
+  "id": "soccerStrike",
+  "click": [
+   500,
+   250
+  ],
+  "pressed": false,
+  "ticks": 16,
+  "expect": {
+   "shots": 1,
+   "holding": -1,
+   "bspeed": [
+    1,
+    36
+   ]
+  }
+ },
+ {
+  "id": "soccerFly",
+  "ticks": 10
+ },
+ {
+  "id": "soccerCount",
+  "ticks": 18,
+  "expect": {
+   "points": 1
+  }
+ },
+ {
+  "id": "soccerOver",
+  "ticks": 36,
+  "expect": {
+   "points": 1
+  }
+ },
+ {
+  "id": "soccerEnd",
+  "key": "X",
+  "ticks": 12,
+  "expect": {
+   "sport": ""
+  }
+ },
+ {
+  "id": "tennisStart",
+  "pos": [
+   435.2,
+   0.25,
+   154.32
+  ],
+  "heading": 0,
+  "time": 17.2,
+  "ticks": 31,
+  "expect": {
+   "action": "sport"
+  }
+ },
+ {
+  "id": "tennisHold",
+  "key": "E",
+  "ticks": 44,
+  "expect": {
+   "sport": "tennis",
+   "holding": 0
+  }
+ },
+ {
+  "id": "tennisAim",
+  "click": [
+   500,
+   250
+  ],
+  "pressed": true,
+  "ticks": 35,
+  "expect": {
+   "guide": [
+    12,
+    16
+   ],
+   "held_time": [
+    0.53,
+    0.68
+   ]
+  }
+ },
+ {
+  "id": "tennisStrike",
+  "click": [
+   500,
+   250
+  ],
+  "pressed": false,
+  "ticks": 16,
+  "expect": {
+   "shots": 1,
+   "holding": -1,
+   "bspeed": [
+    1,
+    36
+   ]
+  }
+ },
+ {
+  "id": "tennisFly",
+  "ticks": 29
+ },
+ {
+  "id": "tennisCount",
+  "ticks": 38
+ },
+ {
+  "id": "tennisOver",
+  "ticks": 36,
+  "expect": {
+   "rally": 2,
+   "last_touch": 2
+  }
+ },
+ {
+  "id": "tennisEnd",
+  "key": "X",
+  "ticks": 12,
+  "expect": {
+   "sport": ""
+  }
+ },
+ {
+  "id": "volleyStart",
+  "pos": [
+   355.4,
+   0.25,
+   151.97
+  ],
+  "heading": 0,
+  "time": 17.48,
+  "ticks": 31,
+  "expect": {
+   "action": "sport"
+  }
+ },
+ {
+  "id": "volleyHold",
+  "key": "E",
+  "ticks": 44,
+  "expect": {
+   "sport": "volley",
+   "holding": 0
+  }
+ },
+ {
+  "id": "volleyAim",
+  "click": [
+   500,
+   250
+  ],
+  "pressed": true,
+  "ticks": 35,
+  "expect": {
+   "guide": [
+    12,
+    16
+   ],
+   "held_time": [
+    0.53,
+    0.68
+   ]
+  }
+ },
+ {
+  "id": "volleyStrike",
+  "click": [
+   500,
+   250
+  ],
+  "pressed": false,
+  "ticks": 16,
+  "expect": {
+   "shots": 1,
+   "holding": -1,
+   "bspeed": [
+    1,
+    36
+   ]
+  }
+ },
+ {
+  "id": "volleyFly",
+  "ticks": 29
+ },
+ {
+  "id": "volleyCount",
+  "ticks": 38
+ },
+ {
+  "id": "volleyOver",
+  "ticks": 36,
+  "expect": {
+   "rally": 2,
+   "last_touch": 2
+  }
+ },
+ {
+  "id": "volleyEnd",
+  "key": "X",
+  "ticks": 12,
+  "expect": {
+   "sport": ""
+  }
+ },
+ {
+  "id": "insideStart",
+  "pos": [
+   272,
+   0.24,
+   343.08
+  ],
+  "heading": 0,
+  "time": 17.76,
+  "ticks": 31,
+  "expect": {
+   "action": "sport"
+  }
+ },
+ {
+  "id": "insideHold",
+  "key": "E",
+  "ticks": 44,
+  "expect": {
+   "sport": "basket",
+   "holding": 0
+  }
+ },
+ {
+  "id": "insideAim",
+  "click": [
+   500,
+   250
+  ],
+  "pressed": true,
+  "ticks": 35,
+  "expect": {
+   "guide": [
+    12,
+    16
+   ],
+   "held_time": [
+    0.53,
+    0.68
+   ]
+  }
+ },
+ {
+  "id": "insideStrike",
+  "click": [
+   500,
+   250
+  ],
+  "pressed": false,
+  "ticks": 16,
+  "expect": {
+   "shots": 1,
+   "holding": -1,
+   "bspeed": [
+    1,
+    36
+   ]
+  }
+ },
+ {
+  "id": "insideFly",
+  "ticks": 29
+ },
+ {
+  "id": "insideCount",
+  "ticks": 38,
+  "expect": {
+   "points": 3
+  }
+ },
+ {
+  "id": "insideOver",
+  "ticks": 36,
+  "expect": {
+   "points": 3
+  }
+ },
+ {
+  "id": "insideEnd",
+  "key": "X",
+  "ticks": 12,
+  "expect": {
+   "sport": ""
+  }
+ }
+]

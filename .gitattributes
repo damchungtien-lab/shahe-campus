@@ -15,7 +15,6 @@
 *.py       text eol=lf
 *.osm      text eol=lf
 *.txt      text eol=lf
-
 # 二进制素材：不参与换行转换、不做文本 diff
 *.bin      binary
 *.res      binary
@@ -27,7 +26,7 @@
 *.otf      binary
 *.exe      binary
 *.pck      binary
-
 # GitHub 语言统计
 game/**/*.gd linguist-language=GDScript
 src/**/*.py  linguist-language=Python
+/game/world/campus.bin filter=lfs diff=lfs merge=lfs -text

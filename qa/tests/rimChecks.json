@@ -1,0 +1,174 @@
+[
+ {
+  "id": "rimSetup0",
+  "pos": [
+   266.875,
+   0.25,
+   161.93332999999998
+  ],
+  "heading": 0,
+  "time": 16.64,
+  "ticks": 15,
+  "expect": {
+   "action": "sport"
+  }
+ },
+ {
+  "id": "rimManual0",
+  "keylist": [
+   "E",
+   "F"
+  ],
+  "keys": [
+   "K"
+  ],
+  "ticks": 36
+ },
+ {
+  "id": "rimFire0",
+  "keys": [],
+  "ticks": 124,
+  "expect": {
+   "points": 0,
+   "rim": [
+    1,
+    5
+   ],
+   "board": 1
+  }
+ },
+ {
+  "id": "rimEnd0",
+  "key": "X",
+  "ticks": 5
+ },
+ {
+  "id": "rimSetup2",
+  "pos": [
+   266.875,
+   0.25,
+   162.05333
+  ],
+  "heading": 0,
+  "time": 16.64,
+  "ticks": 15,
+  "expect": {
+   "action": "sport"
+  }
+ },
+ {
+  "id": "rimManual2",
+  "keylist": [
+   "E",
+   "F"
+  ],
+  "keys": [
+   "K"
+  ],
+  "ticks": 36
+ },
+ {
+  "id": "rimFire2",
+  "keys": [],
+  "ticks": 124,
+  "expect": {
+   "points": 3,
+   "rim": [
+    1,
+    5
+   ],
+   "board": 0
+  }
+ },
+ {
+  "id": "rimEnd2",
+  "key": "X",
+  "ticks": 5
+ },
+ {
+  "id": "rimSetup5",
+  "pos": [
+   266.875,
+   0.25,
+   162.23333
+  ],
+  "heading": 0,
+  "time": 16.64,
+  "ticks": 15,
+  "expect": {
+   "action": "sport"
+  }
+ },
+ {
+  "id": "rimManual5",
+  "keylist": [
+   "E",
+   "F"
+  ],
+  "keys": [
+   "K"
+  ],
+  "ticks": 36
+ },
+ {
+  "id": "rimFire5",
+  "keys": [],
+  "ticks": 124,
+  "expect": {
+   "points": 0,
+   "rim": [
+    1,
+    5
+   ],
+   "board": 0
+  }
+ },
+ {
+  "id": "rimEnd5",
+  "key": "X",
+  "ticks": 5
+ },
+ {
+  "id": "rimSetup8",
+  "pos": [
+   266.875,
+   0.25,
+   162.41333
+  ],
+  "heading": 0,
+  "time": 16.64,
+  "ticks": 15,
+  "expect": {
+   "action": "sport"
+  }
+ },
+ {
+  "id": "rimManual8",
+  "keylist": [
+   "E",
+   "F"
+  ],
+  "keys": [
+   "K"
+  ],
+  "ticks": 36
+ },
+ {
+  "id": "rimFire8",
+  "keys": [],
+  "ticks": 124,
+  "expect": {
+   "points": 0,
+   "rim": [
+    1,
+    5
+   ],
+   "board": 1
+  }
+ },
+ {
+  "id": "rimEnd8",
+  "key": "X",
+  "ticks": 5
+ }
+]

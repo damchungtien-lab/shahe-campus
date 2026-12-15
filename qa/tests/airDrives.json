@@ -1,0 +1,288 @@
+[
+ {
+  "id": "carEast",
+  "pos": [
+   261,
+   0.3,
+   -286
+  ],
+  "heading": 90,
+  "time": 15.85,
+  "pitch": -12,
+  "ticks": 16
+ },
+ {
+  "id": "eastStart",
+  "key": "2",
+  "ticks": 28,
+  "expect": {
+   "mode": 2
+  }
+ },
+ {
+  "id": "eastRamp",
+  "keys": [
+   "Shift",
+   "W"
+  ],
+  "ticks": 280,
+  "expect": {
+   "height": [
+    1,
+    2.2
+   ],
+   "tilt": [
+    9,
+    17
+   ]
+  }
+ },
+ {
+  "id": "eastApex",
+  "ticks": 71,
+  "expect": {
+   "air": true,
+   "takeoffs": 1,
+   "peak": [
+    6.3,
+    9.3
+   ]
+  }
+ },
+ {
+  "id": "inAirF",
+  "key": "F",
+  "ticks": 13,
+  "expect": {
+   "air": true,
+   "mode": 2
+  }
+ },
+ {
+  "id": "eastBrake",
+  "keys": [
+   "Space"
+  ],
+  "ticks": 153,
+  "expect": {
+   "ground": true,
+   "airtime": [
+    1.9,
+    2.37
+   ],
+   "speed": [
+    -0.17,
+    0.17
+   ],
+   "health": 100,
+   "jump_distance": [
+    40,
+    54
+   ],
+   "jump_landings": 1
+  }
+ },
+ {
+  "id": "eastExit",
+  "key": "F",
+  "keys": [],
+  "ticks": 11,
+  "expect": {
+   "mode": 0
+  }
+ },
+ {
+  "id": "bikeSouth",
+  "pos": [
+   71,
+   0.3,
+   367
+  ],
+  "heading": 90,
+  "time": 17.6,
+  "ticks": 21
+ },
+ {
+  "id": "southStart",
+  "key": "1",
+  "ticks": 17,
+  "expect": {
+   "mode": 1
+  }
+ },
+ {
+  "id": "southRamp",
+  "keys": [
+   "Shift",
+   "W"
+  ],
+  "ticks": 306
+ },
+ {
+  "id": "southApex",
+  "ticks": 42,
+  "expect": {
+   "air": true,
+   "takeoffs": 2
+  }
+ },
+ {
+  "id": "southBrake",
+  "keys": [
+   "Space"
+  ],
+  "ticks": 112,
+  "expect": {
+   "ground": true,
+   "jump_distance": [
+    9,
+    16
+   ],
+   "jump_landings": 2
+  }
+ },
+ {
+  "key": "F",
+  "keys": [],
+  "ticks": 15
+ },
+ {
+  "id": "northCourse",
+  "pos": [
+   425,
+   0.3,
+   -373
+  ],
+  "heading": -90,
+  "time": 10,
+  "weather": 3,
+  "ticks": 20
+ },
+ {
+  "id": "northStart",
+  "key": "4",
+  "ticks": 17,
+  "expect": {
+   "mode": 1
+  }
+ },
+ {
+  "id": "northRamp",
+  "keys": [
+   "Shift",
+   "W"
+  ],
+  "ticks": 359
+ },
+ {
+  "id": "northApex",
+  "ticks": 61,
+  "expect": {
+   "air": true,
+   "takeoffs": 3
+  }
+ },
+ {
+  "id": "northBrake",
+  "keys": [
+   "Space"
+  ],
+  "ticks": 139,
+  "expect": {
+   "ground": true,
+   "jump_distance": [
+    15,
+    25
+   ],
+   "jump_landings": 3
+  }
+ },
+ {
+  "key": "F",
+  "keys": [],
+  "ticks": 15
+ },
+ {
+  "id": "fastStop",
+  "pos": [
+   294,
+   0.3,
+   -286
+  ],
+  "heading": 90,
+  "time": 13.3,
+  "weather": 0,
+  "ticks": 20
+ },
+ {
+  "key": "2",
+  "ticks": 14
+ },
+ {
+  "id": "coastBegin",
+  "keys": [
+   "W"
+  ],
+  "ticks": 172
+ },
+ {
+  "id": "coastBrake",
+  "keys": [
+   "Space"
+  ],
+  "ticks": 78,
+  "expect": {
+   "speed": [
+    -0.06,
+    0.06
+   ],
+   "height": [
+    0.25,
+    0.96
+   ]
+  }
+ },
+ {
+  "id": "coastRest",
+  "ticks": 53,
+  "expect": {
+   "move": [
+    0,
+    0.04
+   ]
+  }
+ },
+ {
+  "id": "coastResume",
+  "keys": [
+   "W"
+  ],
+  "ticks": 144,
+  "expect": {
+   "mode": 2
+  }
+ },
+ {
+  "id": "coastLand",
+  "ticks": 116
+ },
+ {
+  "id": "coastDone",
+  "keys": [
+   "Space"
+  ],
+  "ticks": 70,
+  "expect": {
+   "ground": true,
+   "speed": [
+    -0.1,
+    0.1
+   ],
+   "jump_distance": [
+    7,
+    22
+   ],
+   "jump_landings": 4
+  }
+ }
+]

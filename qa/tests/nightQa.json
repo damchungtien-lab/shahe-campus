@@ -1,0 +1,394 @@
+[
+ {
+  "keylist": [
+   "J",
+   "Enter"
+  ],
+  "ticks": 45,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 32,
+  "expect": {
+   "screen": "photo",
+   "subjects": 0
+  }
+ },
+ {
+  "key": "Space",
+  "ticks": 19,
+  "expect": {
+   "letters": 1,
+   "photos": 1
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 7
+ },
+ {
+  "keylist": [
+   "J",
+   "Down",
+   "Enter"
+  ],
+  "ticks": 45,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 32,
+  "expect": {
+   "screen": "photo",
+   "subjects": 1
+  }
+ },
+ {
+  "key": "Space",
+  "ticks": 19,
+  "expect": {
+   "letters": 2,
+   "photos": 2
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 7
+ },
+ {
+  "keylist": [
+   "J",
+   "Down",
+   "Enter"
+  ],
+  "ticks": 45,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 32,
+  "expect": {
+   "screen": "photo",
+   "subjects": 2
+  }
+ },
+ {
+  "key": "Space",
+  "ticks": 19,
+  "expect": {
+   "letters": 3,
+   "photos": 3
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 7
+ },
+ {
+  "keylist": [
+   "J",
+   "Down",
+   "Enter"
+  ],
+  "ticks": 45,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 32,
+  "expect": {
+   "screen": "photo",
+   "subjects": 3
+  }
+ },
+ {
+  "key": "Space",
+  "ticks": 19,
+  "expect": {
+   "letters": 4,
+   "photos": 4
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 7
+ },
+ {
+  "keylist": [
+   "J",
+   "Down",
+   "Enter"
+  ],
+  "ticks": 45,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 32,
+  "expect": {
+   "screen": "photo",
+   "subjects": 4
+  }
+ },
+ {
+  "key": "Space",
+  "ticks": 19,
+  "expect": {
+   "letters": 5,
+   "photos": 5
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 7
+ },
+ {
+  "keylist": [
+   "J",
+   "Down",
+   "Enter"
+  ],
+  "ticks": 45,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 32,
+  "expect": {
+   "screen": "photo",
+   "subjects": 5
+  }
+ },
+ {
+  "key": "Space",
+  "ticks": 19,
+  "expect": {
+   "letters": 6,
+   "photos": 6
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 7
+ },
+ {
+  "keylist": [
+   "J",
+   "Down",
+   "Enter"
+  ],
+  "ticks": 45,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 32,
+  "expect": {
+   "screen": "photo",
+   "subjects": 6
+  }
+ },
+ {
+  "key": "Space",
+  "ticks": 19,
+  "expect": {
+   "letters": 7,
+   "photos": 7
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 7
+ },
+ {
+  "keylist": [
+   "J",
+   "Down",
+   "Enter"
+  ],
+  "ticks": 45,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 32,
+  "expect": {
+   "screen": "photo",
+   "subjects": 7
+  }
+ },
+ {
+  "key": "Space",
+  "ticks": 19,
+  "expect": {
+   "letters": 8,
+   "photos": 8
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 7
+ },
+ {
+  "key": "J",
+  "ticks": 28
+ },
+ {
+  "key": "E",
+  "ticks": 27
+ },
+ {
+  "keylist": [
+   "Escape",
+   "F5"
+  ],
+  "ticks": 30,
+  "expect": {
+   "letters": 8,
+   "badge": true
+  },
+  "badge": "post"
+ },
+ {
+  "pos": [
+   0,
+   0.15,
+   42
+  ],
+  "ticks": 35,
+  "id": "plateTonight",
+  "expect": {
+   "action": "finale"
+  }
+ },
+ {
+  "key": "E",
+  "ticks": 412,
+  "id": "showBell",
+  "expect": {
+   "show": true,
+   "slide": 0,
+   "photos_shown": 1
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 76,
+  "id": "showPhoto",
+  "expect": {
+   "screen": "photo",
+   "slide": 0,
+   "projection_time": [
+    6,
+    7.7
+   ]
+  }
+ },
+ {
+  "key": "P",
+  "ticks": 600,
+  "id": "showLake",
+  "expect": {
+   "slide": 1,
+   "show": true,
+   "photos_shown": 2
+  }
+ },
+ {
+  "ticks": 608,
+  "id": "showSky",
+  "expect": {
+   "slide": 2,
+   "photos_shown": 3
+  }
+ },
+ {
+  "ticks": 600,
+  "id": "showBooks",
+  "expect": {
+   "slide": 3,
+   "photos_shown": 4
+  }
+ },
+ {
+  "ticks": 600,
+  "id": "showPlane",
+  "expect": {
+   "slide": 4,
+   "photos_shown": 5
+  }
+ },
+ {
+  "ticks": 600,
+  "id": "showRun",
+  "expect": {
+   "slide": 5,
+   "photos_shown": 6
+  }
+ },
+ {
+  "ticks": 600,
+  "id": "showStage",
+  "expect": {
+   "slide": 6,
+   "photos_shown": 7
+  }
+ },
+ {
+  "ticks": 600,
+  "id": "showHome",
+  "expect": {
+   "slide": 7,
+   "photos_shown": 8
+  }
+ },
+ {
+  "ticks": 554,
+  "id": "showEnd",
+  "expect": {
+   "slide": 8,
+   "show": true
+  }
+ },
+ {
+  "ticks": 310,
+  "id": "showReturned",
+  "expect": {
+   "show": false
+  }
+ },
+ {
+  "key": "E",
+  "ticks": 224,
+  "id": "showReplay",
+  "expect": {
+   "show": true,
+   "slide": 0
+  }
+ },
+ {
+  "key": "E",
+  "ticks": 77,
+  "id": "showSkip",
+  "expect": {
+   "show": false
+  }
+ }
+]

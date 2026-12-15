@@ -1,0 +1,140 @@
+[
+ {
+  "id": "evening",
+  "pos": [
+   355.4,
+   0.25,
+   151.97
+  ],
+  "heading": 0,
+  "time": 18.1,
+  "ticks": 31,
+  "expect": {
+   "action": "sport"
+  },
+  "keylist": []
+ },
+ {
+  "id": "welcome",
+  "key": "E",
+  "ticks": 24,
+  "expect": {
+   "team": 1,
+   "points": 0
+  }
+ },
+ {
+  "id": "low1",
+  "key": "K",
+  "ticks": 113
+ },
+ {
+  "id": "fail1",
+  "ticks": 232,
+  "expect": {
+   "opponent": 1,
+   "round_end": false
+  }
+ },
+ {
+  "id": "low2",
+  "key": "K",
+  "ticks": 113
+ },
+ {
+  "id": "fail2",
+  "ticks": 232,
+  "expect": {
+   "opponent": 2,
+   "round_end": false
+  }
+ },
+ {
+  "id": "low3",
+  "key": "K",
+  "ticks": 113
+ },
+ {
+  "id": "fail3",
+  "ticks": 232,
+  "expect": {
+   "opponent": 3,
+   "round_end": false
+  }
+ },
+ {
+  "id": "low4",
+  "key": "K",
+  "ticks": 113
+ },
+ {
+  "id": "fail4",
+  "ticks": 232,
+  "expect": {
+   "opponent": 4,
+   "round_end": false
+  }
+ },
+ {
+  "id": "low5",
+  "key": "K",
+  "ticks": 113
+ },
+ {
+  "id": "fail5",
+  "ticks": 232,
+  "expect": {
+   "opponent": 5,
+   "round_end": true
+  }
+ },
+ {
+  "id": "noCheat",
+  "key": "K",
+  "ticks": 25,
+  "expect": {
+   "round_end": true,
+   "opponent": 5
+  }
+ },
+ {
+  "id": "fresh",
+  "key": "Q",
+  "ticks": 12,
+  "expect": {
+   "round_end": false,
+   "opponent": 0,
+   "holding": 0,
+   "team": 0
+  }
+ },
+ {
+  "id": "singles",
+  "key": "K",
+  "ticks": 134,
+  "expect": {
+   "points": 1
+  }
+ },
+ {
+  "id": "getBack",
+  "keylist": [
+   "R",
+   "Q"
+  ],
+  "ticks": 30,
+  "expect": {
+   "points": 0,
+   "team": 1
+  }
+ },
+ {
+  "id": "bye",
+  "key": "X",
+  "ticks": 12,
+  "expect": {
+   "team": 0,
+   "sport": ""
+  }
+ }
+]

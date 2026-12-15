@@ -56,6 +56,7 @@ class Resident:
     var offset:=0.
     var sign:=1.
     var skew:=0.
+    var avoid_time:=.0
     var pause:=0.
     var greeting:=0.
     var distraction:=0.
@@ -68,6 +69,18 @@ class Resident:
     var actor:Node3D
     var figure
     var bike
+    var offset_hit:=Vector3.ZERO
+    var shove:=Vector3.ZERO
+    var health:=100.
+    var stunned:=.0
+    var hurt:=.0
+    var grace:=.0
+    var ride_style:="bike"
+    var claimed:=false
+    var protest:=0.
+    var missing:=""
+    var rejoin:=0.
+    var kerb:=Vector3.ZERO
     var shadow
     var active:=true
     var flower:=false
@@ -122,7 +135,8 @@ func populate(root):
             p.base=pick_id(ZONES[p.near_group])
         if i%13==6 or i%17==11:
             p.type="bike"
-            p.pace=rng.randf_range(3.7,5.9)
+            p.ride_style=["bike","scooter","scooter_cream","bike"][p.index%4]
+            p.pace=rng.randf_range(3.7,5.9)+(0. if p.ride_style=="bike" else 1.22)
             p.hand=""
         var src=p.base
         if p.type=="bike" and nav.anchors[src].id in ["read","arts"]:src=nav.ids["bell"]
@@ -232,8 +246,11 @@ func wake(p):
     if p.type=="bike":
         p.bike=Vehicle.new()
         p.actor.add_child(p.bike)
-        p.bike.assemble(1,"bike",false)
-        p.figure.animate(.03,p.pace,"cycle",p.stride)
+        p.bike.source_id="rider-"+str(p.index)
+        p.bike.registration=world.traffic.plate(p.index+2000)
+        p.bike.assemble(1,p.ride_style,false)
+        p.bike.pedal=p.stride
+        p.figure.animate(.03,p.pace,p.bike.pose(),p.stride)
     elif p.type!="sit":p.shadow=Shapes.drop_shadow(p.actor,.95,1.19,.44)
     if p.type in ["walker","host"] and p.index%3==0 and p.role not in ["brew","concert"]:
         p.figure.backpack=Shapes.add(p.figure,"pack")
@@ -253,14 +270,16 @@ func sleep_resident(p):
     p.shadow=null
     p.bike=null
     live.erase(p)
+    p.avoid_time=.0
+    p.offset_hit=Vector3.ZERO
 
 
 func near_person(p:Vector3,radius:=2.65):
     var best=null
     var threshold=radius
     for k in live:
-        if k.type=="bike" and k.velocity>2.:continue
-        var d=p.distance_to(k.where)
+        if k.claimed or k.stunned>.0 or (k.type=="bike" and k.velocity>2.):continue
+        var d=p.distance_to(k.actor.position)
         if k.type=="host":d*=.78
         if d<threshold:
             threshold=d
@@ -280,6 +299,7 @@ func tick_stream():
     var incoming=[]
     var count=0
     for p in people:
+        if p.claimed:continue
         var dist=eye.distance_squared_to(p.where)
         var q=hour+p.skew
         var busy=p.type=="host" or p.night or (q>6.65 and q<22.1) or (q>=5.5 and q<23.8 and p.index%3==0)
@@ -317,16 +337,24 @@ func _physics_process(dt):
             if not buckets.has(k):buckets[k]=[]
             buckets[k].append(p)
     for p in people:
-        if not p.active:continue
+        if not p.active or p.claimed:continue
+        if p.protest>0. and talking!=p:p.protest-=dt
         if not p.actor:
             if ticks%18!=p.index%18:continue
+            if p.hurt>0.:
+                p.shove=Vector3.ZERO
+                p.offset_hit=Vector3.ZERO
+                p.stunned=.0
+                p.hurt=.0
+                p.health=100.
+                p.grace=.0
             if p.route:advance(p,dt*18.,false)
             continue
         var near=eye.distance_squared_to(p.where)
         if p.greeting>0.:p.greeting-=dt
         if p.distraction>0.:p.distraction-=dt
         var chatting=talking==p
-        if p.route and not chatting and p.greeting<.34:advance(p,dt,true)
+        if p.route and not chatting and p.stunned<=.0 and p.greeting<.34:advance(p,dt,true)
         var pos=p.where
         if p.type!="sit":pos.y=nav.floor_height(pos)+.006
         p.actor.position=pos
@@ -337,7 +365,7 @@ func _physics_process(dt):
             dif=player.global_position-pos
             dif.y=0
             look_at_player=true
-            if chatting or (p.type=="host" and dif.length()<3.69) or p.greeting>.05:turn=dif
+            if chatting or p.protest>0. or (p.type=="host" and dif.length()<3.69) or p.greeting>.05:turn=dif
             if not chatting and p.distraction<=0. and player.mode==0 and p.type in ["host","idle"] and p.where.distance_to(player.global_position)<3.8:
                 p.greeting=1.8
                 p.distraction=42.
@@ -346,13 +374,15 @@ func _physics_process(dt):
         p.figure.set_detail(lod)
         var every=1 if lod==0 else (2 if lod==1 else (3 if near<5100. else 5))
         p.tick_time+=dt
-        if (ticks+p.index)%every:continue
+        if (ticks+p.index)%every and p.stunned<=.0:continue
         var step=p.tick_time
         p.tick_time=0.
         var gesture="talk" if chatting and p.type!="sit" and p.hand=="" else p.act
         var vel=p.velocity if p.route and not chatting else 0.
         var lean=0.
-        if p.type=="bike":gesture="cycle"
+        if p.stunned>.0:vel=.0
+        if p.type=="bike":gesture=p.bike.pose()
+        elif p.protest>3.2 and not chatting:gesture="protest"
         elif p.greeting>.02 and not chatting and p.type!="sit":gesture="wave"
         elif p.hand=="camera" and p.type in ["host","idle"] and not chatting and fposmod(t+p.stride,11.4)<2.3:gesture="camera"
         if look_at_player:
@@ -366,7 +396,7 @@ func _physics_process(dt):
             p.figure.handheld.visible=gesture!="wave"
         if p.bike:
             p.bike.travel(step,p.velocity,0.,world.atmosphere.darkness,true)
-            p.figure.animate(step,p.velocity,"cycle",p.bike.pedal)
+            p.figure.animate(step,p.velocity,gesture,p.bike.pedal)
         else:p.figure.animate(step,vel,gesture)
         if gesture=="camera" and p.figure.handheld:
             p.figure.handheld.visible=true
@@ -376,7 +406,67 @@ func _physics_process(dt):
 func under_cover(p):
     return (p.x>182.3 and p.x<190.4 and p.z>104. and p.z<116.) or (p.x>84. and p.x<153. and p.z>-70. and p.z<33.) or (p.x>244.5 and p.x<299.5 and p.z>274. and p.z<356.)
 
+# The same visible driver joins the pedestrian simulation. The first few
+# steps bridge from the kerb to a point on the nearest walking itinerary.
+func return_on_foot(p,person,point:Vector3,plate:String):
+    if not p:
+        p=new_human()
+        p.skin=person.model_name
+        p.accent=person.variant
+        p.hand=""
+        p.actor=Node3D.new()
+        add_child(p.actor)
+        person.reparent(p.actor,false)
+        p.figure=person
+        live.append(p)
+        var start=nav.nearest(point)
+        var best=INF
+        var target=p.campus
+        var along=0.
+        for i in nav.anchors.size():
+            if start==i:continue
+            var road=nav.path(start,i)
+            var d=road.nearest(point)
+            var err=point.distance_squared_to(road.at(d))
+            if err<best:
+                best=err
+                target=i
+                along=d
+        send(p,start,target)
+        p.along=along
+    p.type="walker"
+    p.claimed=false
+    p.pace=1.52
+    p.velocity=.0
+    p.where=point
+    p.kerb=point
+    p.rejoin=0.01
+    p.protest=5.65
+    p.missing=plate
+    p.figure.seat_mix=1.
+    p.figure.fold=0.
+    p.figure.transform=Transform3D.IDENTITY
+    p.shadow=Shapes.drop_shadow(p.actor,.95,1.19,.44)
+    p.actor.position=point
+    var v=world.player.global_position-point
+    p.actor.rotation.y=atan2(v.x,v.z)
+    p.actor.reset_physics_interpolation()
+    return p
+
 func advance(p,dt:float,present:bool):
+    if p.protest>0.:
+        p.velocity=.0
+        return
+    if p.rejoin>0.:
+        var dest=p.route.at(p.along)
+        var v=dest-p.where
+        var l=v.length()
+        if l>.12:
+            p.travel=v.normalized()
+            p.velocity=move_toward(p.velocity,p.pace,dt*6.5)
+            p.where=p.where.move_toward(dest,minf(l,dt*p.velocity))
+            return
+        p.rejoin=0.
     if p.pause>0.:
         p.pause-=dt
         p.velocity=move_toward(p.velocity,0.,dt*5.1)
@@ -402,13 +492,16 @@ func advance(p,dt:float,present:bool):
         else:p.avoid=0.
         if p.type!="track":
             var key=Vector2i(floori(p.where.x/3.),floori(p.where.z/3.))
-            var around=buckets.get(key,[])
+            var around=[]
+            for cell in [key,key+Vector2i.LEFT,key+Vector2i.RIGHT,key+Vector2i.UP,key+Vector2i.DOWN]:
+                if buckets.has(cell):around.append_array(buckets[cell])
             for other in around:
                 if other==p:continue
                 var gap:Vector3=other.where-p.where
-                if gap.length_squared()>2.62:continue
-                if gap.dot(face)>.04 and absf(gap.dot(side))<.64:
-                    steering=.47 if gap.dot(side)<0. else -.47
+                if gap.length_squared()>3.43:continue
+                if gap.dot(face)>.04 and absf(gap.dot(side))<.74:
+                    steering=.58 if gap.dot(side)<0. else -.58
+                    if gap.length_squared()<.86 and absf(gap.dot(side))<.39:target*=.2
                     if other.travel.dot(face)>.64 and other.route and other.velocity>.2:target=minf(target,other.velocity*.86)
     p.velocity=move_toward(p.velocity,target,dt*(6.5 if target>2. else 5.1))
     p.along+=p.sign*p.velocity*dt

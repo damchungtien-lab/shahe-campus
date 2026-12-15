@@ -3,7 +3,7 @@ extends RefCounted
 const TABS=["画面","声音","操控与时间"]
 const ROWS=[
     [["quality","画面预设",["节能","均衡","高","摄影"]],["scale","渲染比例",[.5,.62,.74,.85,1.,1.12,1.25]],["raytrace","硬件光线追踪"],["shadows","日光阴影"],["fullscreen","全屏"],["vsync","垂直同步"],["hud","漫游界面"],["photo_grid","取景网格"]],
-    [["volume","总音量",.05],["music","配乐音量",.05],["radio","校园电台"],["captions","环境音字幕"]],
+    [["volume","总音量",.05],["music","配乐音量",.05],["radio","校园电台"],["captions","环境音字幕"],["steps","脚步音量",.05]],
     [["sensitivity","镜头灵敏度",.1],["invert","反转纵向视角"],["motion","跟随镜头摇摆"],["time_scale","时间流速",[0.,.25,.5,1.,2.,4.]],["weather","天气自动变化"]]]
 const NOTES={
     "quality":"预设会调整植被、人物、雨雪、阴影距离和水面倒影的精度。",
@@ -16,6 +16,7 @@ const NOTES={
     "photo_grid":"按 P 举起相机后，显示三分构图参考线。",
     "volume":"调整游戏中全部声音的音量。",
     "music":"分别调整三首原创乐曲与环境声的平衡。",
+    "steps":"单独调节走路、跑步和落地声。慢走与蹲行的声音会更轻。",
     "radio":"漫游时按 N 切换曲目。默认曲目会随昼夜和交通方式改变。",
     "captions":"显示钟声、猫叫与其他校园声响的简短提示。",
     "sensitivity":"调整鼠标与方向键转动镜头的速度。",
@@ -121,7 +122,7 @@ func formatted(row:Array)->String:
     if id=="quality":return row[2][v]
     if id=="raytrace" and not rt_capable:return "设备不支持"
     if v is bool:return "开" if v else "关"
-    if id in ["volume","music","scale"]:return "%d %%"%roundi(v*100)
+    if id in ["volume","music","steps","scale"]:return "%d %%"%roundi(v*100)
     if id=="time_scale" and v==0.:return "暂停"
     return str(snappedf(v,.01))+" ×"
 func change(row:Array,d:int):

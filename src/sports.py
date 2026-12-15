@@ -49,6 +49,8 @@ def surround(m,x,z,w,d):
         for dx in np.linspace(-w/2+2,w/2-2,4):lamps(m,x+dx,z+s*(d/2+.42),10.3,.76)
 def hoops(m,x,z,w=15.,d=28.,indoor=False):
     y=.154 if indoor else .138
+    title='综合体育馆' if indoor else ('东区篮球场' if x>0 else '北区篮球场')
+    m.extras.setdefault('courts',[]).append(['basket',x,y,z,.0,w,d,title])
     if not indoor:m.sheet(x,z,w+.6,d+.6,.127,RUBBER,'408c70')
     outline(m,x,z,w,d,.077,y)
     m.sheet(x,z,w,.078,y,SOLID,WHITE)
@@ -67,7 +69,9 @@ def hoops(m,x,z,w=15.,d=28.,indoor=False):
         m.bar((x,.89,bx),(x,3.21,bx-.58*s),.23,.22,PAINT,'0c5d65')
         m.bar((x,3.21,bx-.58*s),(x,3.55,board),.17,.18,METAL,'92a7a2')
         m.bar((x,2.24,bx-.32*s),(x,3.44,board-.07*s),.092,.11,PAINT,'175972')
-        m.box(x,3.59,board,1.82,1.08,.056,SOLID,'daebe6')
+        m.box(x,3.59,board,1.82,1.08,.056,SOLID,'daebe6',hit=True)
+        m.hit(x,1.84,bx-.31*s,.248,2.48,.386)
+        m.hit(x,3.13,cz,.48,.068,.477)
         m.limit=88
         for ww,hh,yy,cc in [(1.74,1,3.59,'184463'),(.62,.44,3.47,'c65036')]:
             for sign in [-1,1]:
@@ -95,6 +99,7 @@ def courts(m):
         for xx in np.linspace(x-w*.5+w/count[0]/2,x+w*.5-w/count[0]/2,count[0]):
             for zz in np.linspace(z-d*.5+d/count[1]/2,z+d*.5-d/count[1]/2,count[1]):
                 cw,cd=(10.97,23.77) if tennis else (9,18)
+                m.extras.setdefault('courts',[]).append(['tennis' if tennis else 'volley',xx,.137,zz,.0,cw,cd,'东区网球场' if tennis else '东区排球场'])
                 m.sheet(xx,zz,cw,cd,.124,RUBBER,'335f99' if tennis else 'c0775d')
                 outline(m,xx,zz,cw,cd,.071,.137)
                 for s in [-1,1]:
@@ -107,7 +112,8 @@ def courts(m):
                 if tennis:m.sheet(xx,zz,.074,12.84,.132,SOLID,WHITE)
                 net(m,(xx-cw/2-.59,zz),(xx+cw/2+.59,zz),.92,y-1.,'252938',15)
                 m.box(xx,y-.065,zz,cw+1.21,.052,.041,SOLID,WHITE)
-                m.hit(xx,y/2,zz,cw+1.23,y,.12)
+                m.hit(xx,y-.507,zz,cw+1.23,1.006,.117)
+                for side in (-1,1):m.hit(xx+side*(cw/2+.6),y*.5,zz,.122,y,.134)
     # Horizontal bars and the long exercise lane south of the outdoor exhibits.
     m.sheet(327,125.2,183.2,9.6,.124,RUBBER,'5589ac')
     for z in [121.,129.3]:
@@ -116,18 +122,23 @@ def courts(m):
         for j in range(4):
             m.pipe((x+1.6*j,0,122.4),(x+1.6*j,2.53,122.4),.056,PAINT,'154776',7)
         for j in range(3):m.pipe((x+1.6*j,2.43-.125*j,122.4),(x+1.6*(j+1),2.43-.125*j,122.4),.032,METAL,'d5d5d6',7)
-        m.hit(x+2.4,1.2,122.4,4.89,2.4,.1)
+        for j in range(4):
+            m.hit(x+1.6*j,1.26,122.4,.107,2.53,.107)
+            if j<3:m.hit(x+.8+1.6*j,2.43-.125*j,122.4,1.61,.082,.081)
     m.sheet(348,218,56,32,.118,RUBBER,'52736d')
     for i,x in enumerate(seq(323,368,6.2)):
         for z in [207.,218.,230.]:
             for s in [-1,1]:
                 m.box(x+s*.46,.72,z,.068,1.34,.088,PAINT,'e2b44f')
                 m.box(x+s*.46,1.36,z,.088,.084,2.26,METAL,'c7c2b6')
-            m.hit(x,.68,z,.98,1.36,2.26)
+            for s in [-1,1]:
+                m.hit(x+s*.46,.75,z,.098,1.41,.177)
+                m.hit(x+s*.46,1.36,z,.103,.121,2.26)
 
 def track_point(x,z):
     return xz(add((TRACK_X,0,TRACK_Z),yrot(TRACK_A,(x,0,z))))
 def stadium(m):
+    m.extras.setdefault('courts',[]).append(['soccer',TRACK_X,.154,TRACK_Z,TRACK_A,68.,105.,'东区田径场'])
     m.transform((TRACK_X,0,TRACK_Z),TRACK_A)
     # 84.39 m straights with a 36.5 m inner bend.
     half=42.195
@@ -159,6 +170,8 @@ def stadium(m):
             m.pipe((side*34,.13,goal),(side*34,1.83,goal),.024,PAINT,'eeeaaa',6)
             m.face([(side*34,1.83,goal),(side*34,1.46,goal),(side*34+.55,1.65,goal)],SOLID,'f4703a')
         m.pipe((-3.66,2.57,goal),(3.66,2.57,goal),.065,PAINT,'ebecee')
+        m.hit(0,2.57,goal,7.32,.128,.119)
+        for side in [-1,1]:m.hit(side*3.66,1.31,goal+s*.72,.072,2.46,1.38)
         net(m,(-3.66,goal+s*1.4),(3.66,goal+s*1.4),2.38,col='d4d5ce',density=7)
         m.hit(0,1.3,goal+s*1.4,7.32,2.48,.12)
     for i in range(9):
@@ -197,7 +210,7 @@ def stadium(m):
         for i in range(21):m.box(-52.4,.135+.151*i,s*(46.75-.341*i),3.1,.17,.36,8,'cfd3d4')
         m.ramps.append([*m.world((-52.4,.108,s*43.29)),3.2,7.4,3.17,(0 if s==1 else pi)+TRACK_A])
     m.box(-65.23,7.9,0,.22,10.3,79,6,'ceccc4')
-    m.hit(-65,6.7,0,.6,13.,79)
+    m.hit(-65.23,7.9,0,.223,10.3,79)
     for z in seq(-38,38,9.5):
         m.bar((-64,3.,z),(-65.7,16.35,z),.42,.49,PAINT,'e0e3df')
         m.bar((-65.5,14.,z),(-48.6,13.75,z),.28,.28,METAL,'adb1bb')
@@ -229,21 +242,71 @@ def stadium(m):
 def keyboard(m,x,z):
     m.transform((x,.135,z))
     dark='181821'
-    m.box(0,.68,0,1.63,.14,1.1,PAINT,dark,hit=True)
-    m.pipe((.345,.613,-.49),(.345,.77,-.49),.47,PAINT,dark,24)
-    m.box(.1,.808,-.27,1.31,.08,1.,METAL,'c49a63')
-    m.box(0,.94,.28,1.59,.39,.11,PAINT,dark)
-    for a,b in [(-.63,.32),(.63,.32),(.28,-.66)]:
-        m.pipe((a,0,b),(a,.68,b),.047,PAINT,dark,8,.078)
-        m.ball((a,.046,b),(.05,.047,.05),METAL,'d19737')
-    for i in range(52):
-        dx=(i-25.5)*.0282
-        m.box(dx,.766,.452,.0267,.023,.238,PAINT,'e2e1d9')
-        if i%7 not in [2,6] and i<51:m.box(dx+.014,.789,.416,.016,.027,.158,PAINT,dark)
-    m.bar((-.794,1.15,-.097),(.79,1.76,-.097),1.23,.04,PAINT,dark)
-    m.bar((.32,.77,.3),(.68,1.7,.3),.026,.026,METAL,'b09b69')
-    m.box(0,.46,1.08,.84,.14,.41,PAINT,'2a2526')
-    for s in [-1,1]:m.box(s*.33,.24,1.08,.076,.43,.27,PAINT,dark)
+    # Concert grand with the tapered treble side, an offset tail, and a
+    # matching lid. Its brass plate and damper rails are inside the rim.
+    rim=[(-.792,.329),(-.792,-1.102)]
+    rim+=[(-.402+.39*cos(a),-1.102+.39*sin(a)) for a in seq(pi,1.56*pi,.181)[1:]]
+    rim+=[(-.159,-1.423),(.061,-1.261),(.162,-1.014),(.192,-.834),(.268,-.676),(.378,-.587),(.567,-.487),(.704,-.382),(.777,-.261),(.792,-.148),(.792,.329)]
+    case=Polygon(rim)
+    m.flat(case,.69,PAINT,dark)
+    m.flat(case,.643,PAINT,dark,reverse=True)
+    m.sides(case,.643,1.023,PAINT,dark)
+    m.sides(case.buffer(-.045),1.023,.746,SOLID,'272126')
+    m.flat(case.difference(case.buffer(-.046)),1.024,PAINT,'26222a')
+    m.flat(case.buffer(-.036),.785,METAL,'c39649')
+    m.sides(case.buffer(.001),.682,.694,METAL,'b6985e')
+    def lid(x,z):return (-.79+(x+.79)*.89,1.031+(x+.79)*.456,z)
+    for tri in shp.constrained_delaunay_triangles(case).geoms:
+        points=list(tri.exterior.coords)[:3]
+        if tri.exterior.is_ccw:points.reverse()
+        face=[lid(*p) for p in points]
+        m.face([add(p,(0,.041,0)) for p in face],PAINT,'16141d')
+        m.face(face[::-1],PAINT,'201c24')
+    for a,b in pair(rim+rim[:1]):
+        p,q=lid(*a),lid(*b)
+        m.quad(p,sub(q,p),(0,.041,0),PAINT,dark)
+        m.quad(p,(0,.041,0),sub(q,p),PAINT,dark)
+    for xx in seq(-.68,.68,.017):
+        stop=case.buffer(-.095).intersection(LineString([(xx,.17),(xx,-1.6)])).bounds[1]
+        m.pipe((xx,.873,.158),(xx*.993,.868,stop),.00182,METAL,'be9660' if xx<-.19 else 'ccc29e',4)
+        m.pipe((xx,.784,stop),(xx,.875,stop),.004,METAL,'9f7334',5)
+    for xx in [-.61,-.263,.041,.522]:
+        zz=case.buffer(-.05).intersection(LineString([(xx,.17),(xx,-1.6)])).bounds[1]
+        m.bar((xx,.91,.27),(xx,.91,zz),.031,.035,METAL,'c7a157')
+    m.box(0,.669,.441,1.585,.137,.289,PAINT,dark)
+    m.box(0,.891,.285,1.585,.274,.091,PAINT,dark)
+    m.box(0,.714,.589,1.58,.009,.007,METAL,'b89459')
+    for a,b in [(-.676,.31),(.676,.31),(-.41,-1.234)]:
+        m.box(a,.602,b,.161,.131,.181,PAINT,dark)
+        m.pipe((a,.094,b),(a,.594,b),.041,PAINT,dark,12,.076)
+        m.pipe((a,.04,b),(a,.109,b),.046,METAL,'dca957',12)
+        m.ball((a,.042,b),(.052,.039,.058),METAL,'b38942')
+    m.hit(0,.728,.095,1.552,.588,.958)
+    m.hit(-.288,.72,-.794,.984,.624,.928)
+    m.hit(-.37,.72,-1.29,.572,.626,.283)
+    for s in [-1,1]:
+        m.bar((.079*s,.61,.504),(.082*s,.106,.397),.038,.059,PAINT,dark)
+    m.box(0,.114,.427,.245,.073,.129,PAINT,dark)
+    for j in [-1,0,1]:
+        m.bar((j*.071,.099,.44),(j*.078,.077,.636),.033,.019,METAL,'d9b878')
+        m.ball((j*.078,.077,.64),(.023,.012,.04),METAL,'d9b878')
+    # The 52 ivory and 36 ebony keys are hinged real-time meshes. Keep a
+    # felt bed underneath and brass cheek plates on the outer registers.
+    m.box(0,.749,.452,1.493,.009,.248,SOLID,'281f22')
+    m.box(0,.785,.33,1.47,.018,.015,SOLID,'8d1e2f')
+    for s in [-1,1]:
+        m.box(s*.757,.781,.44,.049,.074,.284,PAINT,dark)
+        m.box(s*.757,.821,.438,.041,.005,.271,METAL,'bc9565')
+    m.label((0.,.958,.337),'风   的   来   信',.043,0,'e1b878',True)
+    m.bar((.684,1.021,-.219),(.573,1.734,-.32),.027,.028,PAINT,'201d22')
+    for xx in [-.62,.62]:
+        m.pipe((xx,1.034,.24),(xx,1.032,.341),.012,METAL,'d7b777',7)
+    m.box(0,.42,1.1,.84,.082,.41,PAINT,'241f25')
+    m.box(0,.47,1.1,.833,.081,.406,SOLID,'302a30')
+    for s in [-1,1]:
+        for end in [-1,1]:m.box(s*.344,.213,1.1+end*.149,.054,.402,.052,PAINT,dark)
+        m.pipe((s*.42,.39,1.1),(s*.444,.39,1.1),.035,METAL,'d9ba7e',11)
+    m.hit(0,.267,1.1,.844,.49,.432)
     m.clear_xf()
     m.extras['piano']=[x,.13,z+1.12]
 def complex_hall(m):
@@ -319,7 +382,10 @@ def complex_hall(m):
                 m.box(xx,.46,cz,8.15,.21,.53,16,'99293b')
                 m.box(xx,.79,cz+.28,8.16,.72,.16,16,'8e2639')
                 m.box(xx,.268,cz,8.10,.26,.34,METAL,'292433')
-                m.hit(xx,.63,cz,8.14,1.15,.78)
+                m.hit(xx,.362,cz,8.14,.414,.509)
+                m.hit(xx,.792,cz+.28,8.14,.737,.153)
+                for seat_x in np.linspace(-3.722,3.722,12):
+                    m.extras.setdefault('venue_seats',[]).append([xx+seat_x,.11,cz-.031,pi])
                 for v in np.linspace(-4.06,4.06,13):
                     m.box(xx+v,.67,cz,.064,.083,.59,11,'be955f')
                     m.box(xx+v,.77,cz+.28,.048,.74,.173,PAINT,'502532')
@@ -330,7 +396,10 @@ def complex_hall(m):
             m.box(xx,.34+i*.31,337.,1.34,.42,31.,8,.95)
             m.box(xx,.66+i*.31,337.,.81,.26,30.54,PAINT,'3e7eac' if i%2 else '215889')
             m.box(xx+side*.38,.91+i*.31,337.,.16,.63,30.54,PAINT,'306385')
-        m.hit(272.+side*19.81,1.04,337.,6.98,2.08,31.)
+            m.hit(xx,.421+i*.31,337.,1.29,.692,30.86)
+            m.hit(xx+side*.38,.93+i*.31,337.,.154,.594,30.53)
+            for zz in np.arange(322.7,352.,1.05):
+                m.extras.setdefault('venue_seats',[]).append([xx,.328+i*.31,zz,-side*pi*.5])
     for zz in np.linspace(279,353,10):
         m.box(272,14.62,zz,54.5,.47,.35,METAL,'878d94')
         for xx in [252,264,280,292]:

@@ -3,6 +3,7 @@ from mesh import *
 from ground import mroad,join
 import cv2
 def planting(m,g):
+    from airsport import on_course
     rnd=random.Random(199310)
     R=rnd.uniform
     rows=[]
@@ -33,9 +34,20 @@ def planting(m,g):
         taken.setdefault((i,j),[]).append((x,z))
         scale=R(.91,1.1)*sc
         rows.append([round(x,2),round(z,2),kind*2+rnd.randrange(2),round(scale,3),round(R(-pi,pi),3),round(R(.08,.90) if tint==0 else tint,2)])
-        if abs(z)<449 and -465<x<480:
-            w=[.45,.36,.33,.47,.39,.31][kind]*scale
-            m.hit(x,1.5,z,w,3.3,w)
+        # Filter after random draws so established groves keep their layout.
+        if (on_course(x,z) or abs(z-(480.96-.01144*x))<15.1 or abs(z-(-470.47-.00285*x))<15.1
+          or abs(x-(530.89+.00437*z))<17.4 or abs(x-(-497.68+.03925*z))<15.1):
+            rows.pop()
+            return
+        if abs(x)>426 or abs(z)>410:
+            for cx,cz,yaw,wide,label in m.extras['gates']:
+                u=(x-cx)*cos(yaw)-(z-cz)*sin(yaw)
+                v=(x-cx)*sin(yaw)+(z-cz)*cos(yaw)
+                if -4.<v<70. and abs(u)<(17. if label=='南门' else min(9.,wide*.43)):
+                    rows.pop()
+                    return
+        w=[.45,.36,.33,.47,.39,.31][kind]*scale
+        m.hit(x,1.5,z,w,3.3,w)
     # Fountain and bell axes. Retain unobstructed views to the glass link.
     for s in [-1,1]:
         for u,breed,scale in [(24,2,.94),(35,1,1.05),(48,2,1.05),(59,0,.92)]:
@@ -82,7 +94,7 @@ def planting(m,g):
             put(R(-495,495),sign*R(471,519),rnd.choice([0,1,2]),R(.72,1.39),5,True)
     detail=[]
     def bush(x,z,size=1.,t=0):
-        if shp.contains_xy(plantable,x,z):
+        if shp.contains_xy(plantable,x,z) and not on_course(x,z,1.43):
             detail.append([round(x,2),round(z,2),t,round(size*R(.86,1.13),2),round(R(-pi,pi),2)])
     for s in [-1,1]:
         for x in [21.84,31.92,63.1]:

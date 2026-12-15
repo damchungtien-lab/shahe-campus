@@ -58,9 +58,7 @@ def portal(m):
                     m.box(u*s,.72,2,1.,1.32,.66,11,'ecc392',hit=True)
                     m.box(u*s,1.39,2,1.15,.12,.82,9,'737174')
                 m.lights.append([*pos(xx,9.,6.43),12.1,2.8,'ffdaa4','night'])
-            m.hit(0,1.81,42.25,71,3.6,.26)
-            for s in [-1,1]:
-                m.hit(s*34.87,1.81,21.24,.39,3.6,42.64)
+            # The south threshold opens onto the forecourt and outer road.
         else:
             small=w<25
             outer=min(w*.43,14.85)
@@ -82,8 +80,7 @@ def portal(m):
                 if not small:
                     m.lights.append([*pos(xx,4.73,0),10.,1.87,'faf0cb','night'])
                     m.box(s*3.21,4.98,0,3.2,.118,1.13,NIGHT,'fff3cf')
-            m.hit(0,1.6,12.1,w+2.,3.33,.28)
-            for s in [-1,1]:m.hit(s*w/2,1.6,6.,.32,3.32,16.)
+            # Keep only the gate's actual piers, booths and side walls.
         # Short low wings to the boundary, with an opening for the plaza.
         d0=26.75 if title=='南门' else min(w*.43,14.85)+1.07
         for sign in [1,-1]:
@@ -194,7 +191,8 @@ def streets(m,g):
     def bench(x,z,yaw,forced=False):
         if not forced and (block(x,z,1.13) or shp.contains_xy(g['road'],x,z) or shp.contains_xy(g['water'],x,z)):return
         place(x,z,yaw,'bench',1.15)
-        m.hit(x,.51,z,1.97,.82,.59,yaw)
+        m.hit(x,.324,z,1.918,.453,.558,yaw)
+        m.hit(x-.251*sin(yaw),.734,z-.251*cos(yaw),1.93,.42,.106,yaw)
         m.extras['seats'].append([x,.115,z,yaw])
     for s in [-1,1]:
         for z in [173.,198.,222.,244.,268.,291.,313.]:

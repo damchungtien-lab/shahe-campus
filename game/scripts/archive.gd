@@ -3,7 +3,7 @@ extends RefCounted
 ## retain the preceding revision. An interrupted commit cannot empty the slot.
 const FORMAT=2
 const DEFAULTS={
-    "quality":2,"volume":.72,"music":.55,"sensitivity":1.0,"invert":false,
+    "quality":2,"volume":.72,"music":.55,"steps":.72,"sensitivity":1.0,"invert":false,
     "scale":1.0,"vsync":true,"fullscreen":false,"hud":true,"time_scale":1.,
     "weather":true,"slot":1,"captions":true,"radio":true,"raytrace":false,
     "photo_grid":true,"shadows":true,"motion":true,"height":900}
@@ -68,6 +68,7 @@ func initialise(world,args):
         elif typeof(preference[key])==typeof(v):preference[key]=v
     preference.quality=clampi(preference.quality,0,3)
     preference.volume=clampf(preference.volume,0.,1.)
+    preference.steps=clampf(preference.steps,0.,1.)
     preference.music=clampf(preference.music,0.,1.)
     preference.scale=clampf(preference.scale,.5,1.25)
     preference.sensitivity=clampf(preference.sensitivity,.35,2.5)

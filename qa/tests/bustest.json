@@ -1,0 +1,125 @@
+[
+ {
+  "pos": [
+   94,
+   0.2,
+   63.4
+  ],
+  "ticks": 47,
+  "id": "stopWait",
+  "expect": {
+   "action": "stop"
+  },
+  "buses": true
+ },
+ {
+  "ticks": 367,
+  "id": "shuttleArrives",
+  "expect": {
+   "action": "shuttle"
+  },
+  "buses": true
+ },
+ {
+  "key": "F",
+  "ticks": 75,
+  "id": "shuttleOn",
+  "badge": "shuttle",
+  "expect": {
+   "screen": "bus",
+   "badge": true
+  },
+  "buses": true
+ },
+ {
+  "ticks": 738,
+  "id": "travelling",
+  "expect": {
+   "screen": "bus",
+   "move": [
+    26,
+    96
+   ]
+  },
+  "buses": true
+ },
+ {
+  "key": "M",
+  "ticks": 31,
+  "expect": {
+   "screen": "map"
+  },
+  "buses": true
+ },
+ {
+  "key": "Escape",
+  "ticks": 41,
+  "expect": {
+   "screen": "bus"
+  },
+  "buses": true
+ },
+ {
+  "key": "F",
+  "ticks": 118,
+  "id": "shuttleExit",
+  "expect": {
+   "screen": "play",
+   "ground": true
+  },
+  "buses": true
+ },
+ {
+  "pos": [
+   -14.08,
+   0.21,
+   178.13
+  ],
+  "ticks": 55,
+  "id": "bench",
+  "expect": {
+   "action": "sit"
+  },
+  "buses": true
+ },
+ {
+  "key": "E",
+  "ticks": 61,
+  "id": "sitting",
+  "expect": {
+   "sit": true
+  },
+  "buses": true
+ },
+ {
+  "keys": [
+   "W"
+  ],
+  "ticks": 47,
+  "id": "stood",
+  "expect": {
+   "sit": false
+  },
+  "buses": true
+ },
+ {
+  "keys": [],
+  "pos": [
+   18.31,
+   0.2,
+   251.21
+  ],
+  "ticks": 43,
+  "id": "board",
+  "buses": true
+ },
+ {
+  "key": "E",
+  "ticks": 42,
+  "id": "community",
+  "expect": {
+   "screen": "talk"
+  },
+  "buses": true
+ }
+]

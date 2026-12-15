@@ -1,0 +1,264 @@
+[
+ {
+  "id": "basketStart",
+  "pos": [
+   266.875,
+   0.25,
+   164.65
+  ],
+  "heading": 0,
+  "time": 16.64,
+  "ticks": 31,
+  "expect": {
+   "action": "sport"
+  }
+ },
+ {
+  "id": "basketHold",
+  "key": "E",
+  "ticks": 44,
+  "expect": {
+   "sport": "basket",
+   "holding": 0
+  }
+ },
+ {
+  "id": "sportHelp",
+  "keylist": [
+   "F1",
+   "Q"
+  ],
+  "ticks": 23,
+  "expect": {
+   "screen": "guide"
+  }
+ },
+ {
+  "id": "sportBack",
+  "key": "Escape",
+  "ticks": 14,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "id": "flip",
+  "key": "E",
+  "ticks": 13,
+  "expect": {
+   "hand_flips": 1
+  }
+ },
+ {
+  "id": "hop",
+  "key": "Space",
+  "ticks": 9,
+  "expect": {
+   "ground": false
+  }
+ },
+ {
+  "id": "hopRelease",
+  "key": "K",
+  "ticks": 15,
+  "expect": {
+   "ground": false,
+   "shots": 1
+  }
+ },
+ {
+  "id": "hopScore",
+  "ticks": 82,
+  "expect": {
+   "points": 2
+  }
+ },
+ {
+  "id": "manualReset",
+  "keylist": [
+   "R",
+   "F"
+  ],
+  "ticks": 14,
+  "expect": {
+   "holding": 0,
+   "assist": false
+  }
+ },
+ {
+  "id": "manualAim",
+  "keys": [
+   "K"
+  ],
+  "mouse": [
+   172,
+   40
+  ],
+  "ticks": 29,
+  "expect": {
+   "assist": false,
+   "guide": [
+    10,
+    16
+   ]
+  }
+ },
+ {
+  "id": "cancelWind",
+  "key": "Escape",
+  "ticks": 16,
+  "expect": {
+   "screen": "pause",
+   "held_time": 0
+  }
+ },
+ {
+  "id": "manualReturn",
+  "keys": [],
+  "key": "Escape",
+  "ticks": 12,
+  "expect": {
+   "screen": "play",
+   "shots": 1,
+   "holding": 0
+  }
+ },
+ {
+  "id": "manualShoot",
+  "key": "K",
+  "ticks": 60
+ },
+ {
+  "id": "manualMiss",
+  "ticks": 76,
+  "expect": {
+   "points": 2,
+   "shots": 2
+  }
+ },
+ {
+  "id": "fieldExit",
+  "key": "X",
+  "ticks": 9
+ },
+ {
+  "id": "soccerStart",
+  "pos": [
+   417.502,
+   0.25,
+   331.244
+  ],
+  "heading": -12.949,
+  "time": 16.92,
+  "ticks": 31,
+  "expect": {
+   "action": "sport"
+  }
+ },
+ {
+  "id": "soccerHold",
+  "key": "E",
+  "ticks": 44,
+  "expect": {
+   "sport": "soccer",
+   "holding": 0
+  }
+ },
+ {
+  "id": "soccerPost",
+  "key": "F",
+  "mouse": [
+   -98,
+   0
+  ],
+  "ticks": 10,
+  "yaw": 5.65
+ },
+ {
+  "id": "hitPost",
+  "key": "K",
+  "ticks": 50
+ },
+ {
+  "id": "postCheck",
+  "ticks": 42,
+  "expect": {
+   "post": 1,
+   "points": 0
+  }
+ },
+ {
+  "id": "pitchExit",
+  "key": "X",
+  "ticks": 8
+ },
+ {
+  "id": "volleyAimStart",
+  "pos": [
+   355.4,
+   0.25,
+   151.97
+  ],
+  "heading": 0,
+  "time": 17.48,
+  "ticks": 31,
+  "expect": {
+   "action": "sport"
+  }
+ },
+ {
+  "id": "volleyNetHold",
+  "key": "E",
+  "ticks": 44,
+  "expect": {
+   "sport": "volley",
+   "holding": 0
+  }
+ },
+ {
+  "id": "netFail",
+  "keylist": [
+   "F"
+  ],
+  "ticks": 5,
+  "pitch": -51
+ },
+ {
+  "id": "netHit",
+  "ticks": 87,
+  "key": "K",
+  "expect": {
+   "net": [
+    1,
+    9
+   ],
+   "opponent": 1
+  }
+ },
+ {
+  "id": "netExit",
+  "key": "X",
+  "ticks": 18
+ },
+ {
+  "id": "recordPage",
+  "keylist": [
+   "J",
+   "Q"
+  ],
+  "ticks": 38,
+  "expect": {
+   "screen": "journal"
+  }
+ },
+ {
+  "id": "recordNext",
+  "key": "W",
+  "ticks": 11
+ },
+ {
+  "id": "recordExit",
+  "key": "Escape",
+  "ticks": 14
+ }
+]

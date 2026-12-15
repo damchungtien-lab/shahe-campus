@@ -20,6 +20,9 @@ var music_on:=true
 var radio=-1
 var horn_lock:=0.
 var footsteps:=0
+var shoes=preload("res://scripts/shoes.gd").new()
+var capture_mix=false
+var pcm:=PackedByteArray()
 var in_hall:=false
 var last_soil:=""
 var cached_buses=[]
@@ -70,8 +73,9 @@ func init(root):
         engines.append(s)
     if world.player:
         var p=world.player
+        shoes.init(self)
         p.footfall.connect(foot)
-        p.landed.connect(func():emit("step0",.105,.78))
+        p.landed.connect(touchdown)
         p.collided.connect(func():emit("bump",.27,random.randf_range(.91,1.12)))
     preference()
     limiter.ceiling_db=-1.32
@@ -79,7 +83,8 @@ func init(root):
     AudioServer.add_bus_effect(0,limiter)
     if world.testing and "--monitor-audio" in OS.get_cmdline_user_args():
         meter=AudioEffectCapture.new()
-        meter.buffer_length=.45
+        capture_mix="--save-mix" in OS.get_cmdline_user_args()
+        meter.buffer_length=1.2
         AudioServer.add_bus_effect(0,meter)
 
 func preference():
@@ -105,31 +110,30 @@ func at(id:String,where:Vector3,gain:=.33,pitch:=1.,reach:=65.):
     s.stream=clip(id)
     s.global_position=where
     s.max_distance=reach
-    s.unit_size=4. if reach<122. else 42.
+    s.unit_size=(7. if id.begins_with("court_") else 4.) if reach<122. else 42.
     s.volume_db=linear_to_db(maxf(.00001,gain))
     s.pitch_scale=pitch
     s.play()
     sound_ids+=1
 
-func foot(fast):
-    if not world.player or world.player.mode!=0:return
-    var p=world.player.global_position
-    var id="step"+str(footsteps%4)
-    var floor_y=world.nav.floor_height(p)
-    if floor_y<.023:id="grass"
-    elif world.atmosphere.wet>.75 and not world.climate.inside(p):id="water"
-    last_soil=id
-    emit(id,.136 if fast else .085,random.randf_range(.91,1.11))
-    footsteps+=1
+func foot(fast:bool,impact:=.0):
+    shoes.contact(fast,impact)
+    last_soil=shoes.last_type
+    footsteps=shoes.total
 
-func note(order:int):
-    emit("note"+str(order),.441)
-    last_note=t
+func touchdown(impact:float):
+    if world.player.mode in [1,2]:
+        if impact>2.11:
+            emit("bump",clampf(impact*.015,.042,.214),1.23 if world.player.mode==1 else .78)
+        return
+    if impact>1.97:foot(false,impact)
 
 func ring():
     if horn_lock>0.:return
     horn_lock=.8
-    if world.player.mode==1:emit("cycle",.254)
+    if world.player.mode==1:
+        if world.player.vehicle.electric:emit("horn",.131,1.55)
+        else:emit("cycle",.254)
     elif world.player.mode==2:emit("horn",.23)
     else:emit("ding",.13,1.11)
 
@@ -199,19 +203,22 @@ func _process(dt):
     fade("fountain",.122*near_pool*amb if world.climate.jet_obj.visible else .0,dt)
     fade("courtyard",(.014+minf(.077,.0066*close_people))*live*(.61 if indoor else 1.)*(1.0-.8*env.darkness),dt)
     fade("insects",.083*env.darkness*(1.-env.rain)*amb*(1.-env.snowfall),dt)
-    fade("birds",.115*(1.-env.rain)*(1.-env.darkness)*amb*(1.-env.snowfall*.63),dt)
+    fade("birds",(.023 if world.athletics.active else .071)*(1.-env.rain)*(1.-env.darkness)*amb*(1.-env.snowfall*.63),dt)
     var speed=absf(hero.ground_speed)
     fade("tires",.087*smoothstep(0.,8.,speed)*active if hero.mode==1 else .0,dt)
     loops.tires.pitch_scale=clampf(.48+speed*.091,.48,1.82)
-    fade("engine",(.05+.047*smoothstep(0.,9.,speed))*active if hero.mode==2 else .0,dt)
-    loops.engine.pitch_scale=clampf(.62+speed*.052,.62,1.96)
+    var e_mode=hero.mode==1 and hero.vehicle.electric
+    fade("engine",(.05+.047*smoothstep(0.,9.,speed))*active if hero.mode==2 else (.042*active*smoothstep(.2,5.,speed) if e_mode else .0),dt)
+    loops.engine.pitch_scale=clampf(1.23+speed*.093,1.23,2.7) if e_mode else clampf(.62+speed*.052,.62,1.96)
     fade("rotor",.084*active if flight else .0,dt)
     loops.rotor.pitch_scale=.65+.021*speed
     fade("bus",.068 if world.screen=="bus" else .0,dt)
     var channel=radio if radio>=0 else (1 if flight or hero.mode==2 else (2 if env.darkness>.54 else 0))
     var mix=score*(.38 if world.screen=="title" else .186)
     if world.screen in ["talk","journal","pause","map","settings"]:mix*=.56
+    if world.athletics.active:mix*=.72
     if dive:mix*=.44
+    if world.projection and world.projection.active:mix*=1.-world.projection.gain
     if world.screen=="piano" or not music_on:mix=0.
     for i in 3:fade(["letters","airport","nocturne"][i],mix if i==channel else .0,dt,1.25)
     var hr=floori(env.clock)
@@ -223,12 +230,21 @@ func _process(dt):
         var frames=meter.get_frames_available()
         if frames>0:
             var b=meter.get_buffer(frames)
+            if capture_mix and sample_frames<AudioServer.get_mix_rate()*240:
+                pcm.append_array(b.to_byte_array())
             sample_frames+=frames
             for i in range(b.size()):measured=maxf(measured,maxf(absf(b[i].x),absf(b[i].y)))
 
 
+func resume_for_shutdown():
+    set_process(false)
+    for p in loops.values()+oneshots+spatial+engines:
+        p.volume_db=-80.
+        p.stream_paused=false
+
 func shutdown():
     set_process(false)
+    shoes.stop()
     for p in loops.values()+oneshots+spatial+engines:
         p.stream_paused=false
         p.stop()

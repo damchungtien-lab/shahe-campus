@@ -45,7 +45,7 @@ func enable_rt(value:bool)->bool:
 func _exit_tree():
     if is_instance_valid(camera):camera.compositor=null
     if ray:ray.shutdown()
-    for optional in [sound,course]:
+    for optional in [sound,course,life]:
         if is_instance_valid(optional) and not optional.get_parent():optional.free()
 
 var rides=[]
@@ -59,6 +59,8 @@ var journey=preload("res://scripts/journey.gd").new()
 var prefs=preload("res://scripts/preferences.gd").new()
 var course=preload("res://scripts/course.gd").new()
 var sound=preload("res://scripts/sound.gd").new()
+var life=preload("res://scripts/campus_life.gd").new()
+var athletics=preload("res://scripts/athletics.gd").new()
 var moments=preload("res://scripts/moments.gd").new()
 var ui
 var fauna=preload("res://scripts/fauna.gd").new()
@@ -170,9 +172,14 @@ func _ready():
         add_child(course)
         course.initialize(self)
         journey.initialize(self)
-        projection=preload("res://scripts/screening.gd").new()
-        add_child(projection)
         moments.initialize(self)
+        add_child(life)
+        life.setup(self)
+        add_child(athletics)
+        athletics.setup(self)
+        projection=preload("res://scripts/projection.gd").new()
+        add_child(projection)
+        projection.initialize(self)
         var layer=CanvasLayer.new()
         layer.layer=10
         add_child(layer)
@@ -210,6 +217,9 @@ func inspect(path:String):
 
 func change(id:String):
     var prior=screen
+    if athletics.active and id!="play":
+        athletics.pressed=0
+        athletics.charge=.0
     screen=id
     frozen=not id in ["play","bus","title"]
     player.active=(id=="play" or id=="photo") and not (course.running and course.remaining>0.)
@@ -236,6 +246,8 @@ func back():
     sound.emit("click",.114,.91)
 
 func to_title():
+    if athletics.active:athletics.stop(true)
+    if player.street.active:player.street.cancel()
     if journey.active:
         journey.save_now()
         journey.active=false
@@ -250,6 +262,7 @@ func to_title():
     if player.in_seat:player.stand()
     moments.finale=.0
     moments.had_coffee=.0
+    moments.meal_time=.0
     moments.waiting=-1
     moments.talker=null
     people.talking=null
@@ -269,7 +282,9 @@ func enter(restore:=true):
     player.zoom=1.
     player.fps_cam=false
     change("play")
+    if projection:projection.stop()
     journey.begin(restore)
+    life.begin()
     if fauna:fauna.restart()
     intro_clock=1.9
     fading=.54
@@ -289,6 +304,7 @@ func update_title(dt:float):
     camera.fov=52.9
 
 func travel(pos:Vector3,yaw:float,label:String):
+    if athletics.active:athletics.stop(true)
     if traffic.player_aboard:moments.leave_bus()
     if course.running:course.cancel(false)
     resume_play()
@@ -297,6 +313,7 @@ func travel(pos:Vector3,yaw:float,label:String):
     fading=.46
 
 func start_trial(index:int):
+    if athletics.active:athletics.stop(true)
     if traffic.player_aboard:moments.leave_bus()
     if player.in_seat:player.stand()
     resume_play()
@@ -320,6 +337,7 @@ func photo_toggle():
         sound.emit("click",.141,.81)
 
 func _notification(what):
+    if what==NOTIFICATION_APPLICATION_FOCUS_OUT and not testing and screen=="piano":moments.instrument.release_all()
     if what==NOTIFICATION_WM_CLOSE_REQUEST and not preview and not testing and player:
         leave()
     if what==NOTIFICATION_APPLICATION_FOCUS_OUT and not testing and not preview and screen in ["play","bus"]:
@@ -337,14 +355,29 @@ func finish(code:int):
     frozen=true
     if player:player.active=false
     quit_pending=true
+    if projection:projection.stop()
+    if moments.instrument:
+        if screen=="piano":moments.instrument.leave()
+        moments.instrument.shutdown()
+    # A fixed-frame test clock can run much faster than the mixer. Allow a
+    # real buffer interval to resume silent loops, then drain all stop events.
+    sound.resume_for_shutdown()
+    var until=Time.get_ticks_msec()+117
+    while Time.get_ticks_msec()<until:await get_tree().process_frame
     sound.shutdown()
-    # Let the mixer consume its final stop commands before tearing down the tree.
-    await get_tree().create_timer(.49,true,false,true).timeout
+    until=Time.get_ticks_msec()+213
+    while Time.get_ticks_msec()<until:await get_tree().process_frame
     get_tree().quit(code)
 
 func _input(e):
     if preview or not player or not player.initialised or not ui or screen=="loading" or quit_pending:return
-    if journey.recording:return
+    if journey.recording or life.timer>.0:return
+    if player.street.active and screen=="play":
+        if e is InputEventKey and e.pressed and not e.echo:
+            var key=e.physical_keycode if e.physical_keycode else e.keycode
+            if key in [KEY_ESCAPE,KEY_F,KEY_X]:player.street.cancel()
+        return
+    if screen=="play" and athletics.active and athletics.input(e):return
     if e is InputEventMouseMotion:
         if screen in ["play","photo"]:player.mouse_motion(e.relative)
         elif screen=="bus":
@@ -361,8 +394,12 @@ func _input(e):
             elif screen=="photo" and e.button_index==MOUSE_BUTTON_LEFT:journey.photograph()
             elif e.button_index==MOUSE_BUTTON_RIGHT and screen!="bus":photo_toggle()
         else:ui.pointer(e)
-    if not e is InputEventKey or not e.pressed:return
+    if not e is InputEventKey:return
     var k=e.physical_keycode if e.physical_keycode else e.keycode
+    if screen=="piano" and k!=KEY_F11:
+        if not e.echo:moments.instrument.input(k,e.pressed)
+        return
+    if not e.pressed:return
     if e.echo and not (screen in ["map","journal","settings"] and k in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT]):return
     if screen in ["play","bus","photo","now","services","pause"] and k in climate.SHORTCUTS:
         select_scene(k)
@@ -382,10 +419,6 @@ func _input(e):
                 player.photo_offset=Vector3.ZERO
                 player.photo_fov=58.
         return
-    if screen=="piano":
-        if k in moments.SCALE_KEYS:moments.play_note(moments.SCALE_KEYS.find(k))
-        elif k in [KEY_ESCAPE,KEY_SPACE,KEY_E]:moments.leave_piano()
-        return
     if screen=="talk":
         if k==KEY_ESCAPE:moments.end_talk()
         else:ui.key_pressed(k)
@@ -393,6 +426,7 @@ func _input(e):
     if not screen in ["play","bus"]:
         ui.key_pressed(k)
         return
+    if player.parkour.active and k!=KEY_ESCAPE:return
     match k:
         KEY_ESCAPE:open_page("pause")
         KEY_F1:open_page("guide")
@@ -426,13 +460,19 @@ func _input(e):
         KEY_SPACE:player.jump_pending=true
         KEY_C:
             if not course.running:player.change_height(not player.crouching)
+        KEY_Z:
+            if player.mode==0 and not player.water.active and not player.in_seat and not course.running and player.is_on_floor():moments.greet()
         KEY_B:
             if not course.running and player.mode==0 and not player.in_seat and not player.water.active and player.is_on_floor():
                 if not player.crouching or player.change_height(false):player.dancing=not player.dancing
-        KEY_1,KEY_2,KEY_3:
+        KEY_1,KEY_2,KEY_3,KEY_4:
             if course.running:course.cancel(false)
             if player.in_seat:player.stand()
-            player.ride(k-KEY_0)
+            if k==KEY_4:player.ride(1,"scooter")
+            else:player.ride(k-KEY_0)
+        KEY_Y:life.repair()
+        KEY_Q:
+            if player.mode==0 and not player.water.active and not course.running:player.street.cycle()
         KEY_H:
             if player.water.zone==3:player.water.toggle_lap()
             elif player.water.zone==2:tide.shoal.call_fish()

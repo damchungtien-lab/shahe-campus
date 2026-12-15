@@ -10,8 +10,7 @@ const LETTERS=[
     "body":"七点，在南湖。鸭子游过去的时候，水上总有一个很轻的“人”字。\n\n我拿着本子等了好久，终于等到两只并肩游过。写给你的信，有了一个“从”字。"},
     {"title":"倒过来的天","from":"沈禾","place":"天空之镜","pos":Vector3(0.,1.75,6.),"near":5.,"far":67.,"edge":2.,"view":Vector3(0,.15,44.4),"hint":"从镜池边拍喷水的地方，晴雨都好。",
     "body":"给你留了一张靠窗的位子。今天有人站在水边，给倒过来的天空拍了整整一刻钟。\n\n我猜，冰块在杯子里融化的声音，和云朵飘过玻璃的声音差不多。"},
-    # Aim at the underside of the new 6F skylight collider (reading.py).
-    {"title":"借一束光","from":"顾明","place":"图书馆中庭","pos":Vector3(118,26.20,-18.),"near":9.,"far":38.,"edge":1.,"view":Vector3(116,.21,-8.),"hint":"走进图书馆圆庭，抬头拍穹顶。",
+    {"title":"借一束光","from":"顾明","place":"图书馆中庭","pos":Vector3(118,26.21,-18.),"near":4.7,"far":42.5,"edge":1.,"view":Vector3(116,.21,-8.),"hint":"走进图书馆圆庭，抬头拍穹顶。",
     "body":"有人把银杏叶夹进了书里。合上是书签，翻开，在穹顶落下的光里，它是一张透亮的地图。\n\n借期三十天。那张地图我又看了一个秋天。"},
     {"title":"机翼下的风","from":"林展","place":"航空展坪","pos":Vector3(395.4,3.55,79.5),"near":10.,"far":71.,"edge":11.,"view":Vector3(371.,.18,91.),"hint":"展坪东侧，拍下大飞机和它的影子。",
     "body":"今早试飞，飞机在头顶盘旋了三分钟。落地时风向变了，我们十几个人一起往东跑。\n\n后来才想起来，谁也没顾上录像。还好，大家都记得。"},
@@ -33,6 +32,8 @@ const EMBLEMS=[
     ["run","追上昨天","完成一圈田径场计时"],
     ["bike","沙河环游","完成骑行之约"],
     ["flight","从鸟的眼睛看","完成航模社穿环挑战"],
+    ["courts","下课别走","在篮球、足球、网球和排球中各得一次分"],
+    ["airsport","一瞬失重","从试车道起跳，腾空超过九米后落地"],
     ["ramble","校园熟客","走到二十处不同的校园地标"],
     ["tidal","两片天空","在南湖和天空之镜里游泳"],
     ["stars","打捞北斗","潜水寻回全部七架星光纸飞机"],
@@ -66,7 +67,7 @@ var last_position:=HOME
 var mark_seen:={}
 
 func empty()->Dictionary:
-    return {"daily":{},"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{},"sections":{},"houses":{},"sessions":{},"pool_best":0.,"base_camp":[],"meals":0}
+    return {"daily":{},"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{},"sections":{},"houses":{},"sessions":{},"pool_best":0.,"base_camp":[],"meals":0,"health":100.,"wanted":0,"alert_timer":.0,"peak_wanted":0,"injuries":0,"takeovers":0,"caught":0,"fainted":0,"air_records":{},"jump_count":0,"sports":{}}
 func initialize(root):
     world=root
     hero=root.player
@@ -133,6 +134,7 @@ func go(pos:Vector3,yaw:float=PI,title:String=""):
     pending_save=1.7
 func save_now(notify:=false)->bool:
     if not active:return false
+    world.life.sync()
     var live=world.climate.live
     state.day=live.original_day if live.active else world.climate.day
     state.time=live.start_hour if live.active else world.atmosphere.clock

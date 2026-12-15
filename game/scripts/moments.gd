@@ -2,8 +2,8 @@ extends RefCounted
 ## Nearby actions and story conversations share the same input on the ground.
 ## Both the HUD and the keyboard use the same ordered list of candidates.
 const Blocks=preload("res://scripts/blocks.gd")
-const SCALE_KEYS=[KEY_A,KEY_S,KEY_D,KEY_F,KEY_G,KEY_H,KEY_J,KEY_K,KEY_L]
-const SCALE_NAMES=["A","S","D","F","G","H","J","K","L"]
+const SCALE_KEYS=[KEY_A,KEY_S,KEY_D,KEY_F,KEY_G,KEY_H,KEY_J,KEY_K,KEY_L,KEY_W,KEY_E,KEY_T,KEY_Y,KEY_U,KEY_O]
+const SCALE_NAMES=["A","S","D","F","G","H","J","K","L","W","E","T","Y","U","O"]
 const TUNE=[1,2,4,5,8]
 const BREAKS=[
     "我总是提前一站下车。今天的云好看，多走一点也值得。",
@@ -34,6 +34,7 @@ var camera_goal:=Vector3.ZERO
 var camera_look:=Vector3.ZERO
 var close_up:=0.
 var chosen:=0
+var instrument=preload("res://scripts/recital.gd").new()
 var note_keys:=[]
 var piano_times:=[]
 var tuned:=false
@@ -52,6 +53,7 @@ var finale:=0.
 var show_time:=0.
 var music_cooldown:=0.
 var had_coffee:=0.
+var meal_time:=.0
 var event_clock:=0.
 var landmark:=""
 var prev_key:=""
@@ -64,7 +66,8 @@ func initialize(root):
     hero=world.player
     diary=world.journey
     piano_pos=Blocks.position3(world.metadata.piano)
-    for i in 9:piano_times.append(.0)
+    for i in 15:piano_times.append(.0)
+    instrument.setup(world)
 func use_ride():
     if hero.water.active:
         hero.water.leave_here()
@@ -75,19 +78,7 @@ func use_ride():
     if hero.mode:
         hero.dismount()
         return
-    var bus=world.traffic.nearby_bus(hero.global_position,10.)
-    if bus:
-        board(bus)
-        return
-    var best=3.6
-    var target
-    for v in hero.parked+world.rides:
-        var diff=hero.global_position.distance_to(v.global_position)
-        if diff<best:
-            target=v
-            best=diff
-    if target:hero.mount_nearby(target)
-    else:world.announce("靠近停放的车按 F   ·   也可按 1 / 2 / 3 调用交通工具")
+    if not hero.street.use():world.announce("靠近车辆按 F   ·   按 1 / 2 / 3 / 4 调用交通工具")
 func offer(action:String,label:String,ref_=null,weight:=.0):
     actions.append([weight,action,label,ref_])
 func detect():
@@ -97,8 +88,12 @@ func detect():
     prompt=""
     candidate=null
     if world.screen!="play" or world.course.running or hero.water.active:return
+    if hero.street.active:
+        secondary="F / ESC   取消接手"
+        return
     if hero.mode:
         secondary=["","F   停车","F   停车","F   返回放飞处"][hero.mode]
+        if hero.mode<3 and hero.road.hint()!="":secondary=hero.road.hint()
         return
     if hero.in_seat:
         command="stand"
@@ -106,6 +101,13 @@ func detect():
         return
     var p=hero.global_position
     if absf(hero.ground_speed)>3.9:return
+    if hero.parkour.active or world.athletics.active:return
+    if hero.is_on_floor():
+        var bay=hero.parkour.near_sash(p)
+        if not bay.is_empty():
+            var elevated=bay[5]>0 and bay[1].dot(p-bay[0])<.0 and world.wings.locate(p)>=0
+            offer("vault","翻窗出去  ·  高处会受伤" if elevated else "翻过窗台  ·  也可按空格",null,-.56)
+    world.athletics.offer(self,p)
     world.interiors.offer(self,p)
     var closest=world.people.near_person(p,2.76)
     if closest:
@@ -117,25 +119,32 @@ func detect():
     var bell=Vector3(6.92,.13,253.4)
     if p.distance_to(bell)<6.04:offer("ring","聆听世纪之钟",bell,.84)
     if diary.state.badges.has("post") and p.distance_to(Vector3(0.,.1,42.))<14.:
-        if world.projection.visible:offer("stop_show","结束放映",null,.0)
+        if world.projection.active:
+            if world.projection.input_locked<=.0:offer("end_show","结束毕业放映",null,.0)
         else:offer("finale","赴一场夜间放映",null,.0)
     for row in world.metadata.kiosks:
         if p.distance_to(Blocks.position3(row))<3.67:offer("news","阅读公告栏",row,1.68)
     for i in world.metadata.stops.size():
         var pos=Blocks.position3(world.metadata.stops[i])
         if p.distance_to(pos)<5.5:offer("stop","查看接驳车到站时间",i,1.)
+    if p.x>243. and p.x<301. and p.z>286. and p.z<356. and p.y<5.:
+        var closest_chair=1.46
+        var chair
+        for row in world.metadata.get("venue_seats",[]):
+            var d=p.distance_to(Blocks.position3(row))
+            if d<closest_chair:
+                closest_chair=d
+                chair=row
+        if chair:offer("sit","坐在观众席",chair,closest_chair*.5)
     for row in world.metadata.seats:
         var pos=Blocks.position3(row)
         var gap=p.distance_to(pos)
         if gap<2.12 and not world.people.filled(pos):offer("sit","在这里坐一会儿",row,gap*.51+.46)
-    for v in hero.parked+world.rides:
-        if v.global_position.distance_to(p)<3.55:
-            secondary="F   "+("骑自行车" if v.type==1 else "驾驶电动车")
-            break
+    var nearby=hero.street.options()
+    if not nearby.is_empty():
+        secondary="F   "+nearby[2]+("      Q  换车" if hero.street.alternate else "")
     var bus=world.traffic.nearby_bus(p,10.)
-    if bus:
-        offer("shuttle","乘接驳车",bus,-.1)
-        secondary="F   上车"
+    if bus:offer("shuttle","乘接驳车",bus,-.1)
     if actions.is_empty():return
     actions.sort_custom(func(a,b):return a[0]<b[0])
     candidate=actions[0][3]
@@ -144,12 +153,14 @@ func detect():
 func interact():
     detect()
     match command:
+        "sport":world.athletics.begin(candidate)
+        "vault":hero.parkour.window_requested=true
         "stand":hero.stand()
         "lift","exhibit":world.interiors.invoke(command,candidate)
         "hall":world.wings.activities.show(candidate)
         "sit":
             hero.sit(Blocks.position3(candidate),candidate[3])
-            world.sound.emit("step0",.09)
+            world.sound.emit("click",.024,.81)
         "ring":
             if until_ring<=0.:
                 world.sound.at("century",candidate+Vector3.UP*3.,.49,1.,345.)
@@ -170,17 +181,24 @@ func interact():
             else:story_board()
         "stop":stop_info(candidate)
         "finale":start_finale()
-        "stop_show":
-            world.projection.stop()
-            world.climate.extra_show=0.
-            finale=0.
+        "end_show":world.projection.stop()
         "cat","duck":world.fauna.interact(command,candidate)
         _:
             if hero.mode!=0 or world.course.running:return
-            if secondary:use_ride()
+            var option=hero.street.options()
+            if not option.is_empty() and option[0]=="park":use_ride()
             else:
-                hero.perform("wave",1.6,pick_target())
-                world.sound.emit("click",.067)
+                greet()
+
+func greet():
+    var other=world.people.near_person(hero.global_position,5.1)
+    if hero.crouching and not hero.change_height(false):return
+    var to=hero.global_position+hero.forward(hero.heading)*2.
+    if other and other.type in ["walker","idle","host"] and other.protest<=.0:
+        to=other.where
+        other.greeting=1.91
+        other.distraction=12.
+    hero.perform("wave",1.58,to)
 func pick_target()->Vector3:return hero.global_position+hero.forward(hero.view_yaw)*1.8
 func caption(s:String):
     if world.archive.preference.captions:world.caption(s)
@@ -236,7 +254,15 @@ func speak(p):
     close_up=.0
     var words=""
     var possible=[]
-    if p.type=="host":
+    if not p.missing.is_empty():
+        words="刚才那一下可把我吓坏了！我的车呢？车牌尾号 "+p.missing.right(4)+"，你看到了吗？"
+        possible.append(["说声抱歉","sorry"])
+        for v in world.rides:
+            if v.registration==p.missing and v.owned_by==p.full_name:
+                if v.global_position.distance_to(ref)<10.:possible.push_front(["把钥匙还给对方","give_back"])
+                else:possible.push_front(["标出车辆的位置","locate_ride"])
+                break
+    elif p.type=="host":
         words=p.chat_lines[1] if known else p.chat_lines[0]
         match p.role:
             "post":
@@ -298,6 +324,20 @@ func pick(i:int):
         world.wings.activities.act(choice)
         return
     match choice:
+        "sorry":world.announce(npc.full_name+"   ·   以后小心点，车记得还我。")
+        "locate_ride","give_back":
+            for car in world.rides:
+                if car.registration!=npc.missing or car.owned_by!=npc.full_name:continue
+                if choice=="locate_ride":diary.mark(car.global_position,car.label()+"  "+car.registration)
+                else:
+                    car.owned_by=""
+                    world.life.incident(-1,"归还车辆")
+                    npc.missing=""
+                    npc.protest=.0
+                    npc.greeting=2.53
+                    world.sound.emit("ding",.19)
+                    world.announce(npc.full_name+"   ·   还好车在，一起走回去吧。")
+                break
         "clue":
             var k=diary.suggestion()
             if k<0:k=2
@@ -334,7 +374,9 @@ func pick(i:int):
         "lead":
             var point=world.nav.anchors[npc.destination]
             diary.mark(point.pos,point.title)
-        "wave":hero.perform("wave",1.8,npc.where)
+        "wave":
+            npc.greeting=1.78
+            hero.perform("wave",1.64,npc.where)
         "show":start_finale()
         "wait":
             waiting=seat_index
@@ -355,15 +397,11 @@ func piano():
     note_keys=[]
     tuned=false
     world.change("piano")
-    var cam=world.camera
-    cam.global_position=piano_pos+Vector3(2.28,1.79,.89)
-    cam.look_at(piano_pos+Vector3(-.02,.83,-.39))
-    cam.fov=49.
-    cam.reset_physics_interpolation()
-func play_note(k:int):
-    if k<0 or k>8:return
-    world.sound.note(k)
-    piano_times[k]=.46
+    instrument.begin()
+    instrument.view(0)
+    for i in 15:piano_times[i]=.0
+
+func check_melody(k:int):
     note_keys.append(k)
     if note_keys.size()>TUNE.size():note_keys.pop_front()
     if note_keys==TUNE and not tuned:
@@ -371,6 +409,7 @@ func play_note(k:int):
         diary.badge("tune")
         music_cooldown=.67
 func leave_piano():
+    instrument.leave()
     hero.figure.backpack.visible=true
     hero.stand()
     world.change("play")
@@ -455,19 +494,18 @@ func start_finale():
     world.climate.set_weather(0,true)
     world.climate.extra_show=95.
     diary.go(Vector3(0.,.18,42.),PI)
-    hero.view_pitch=.191
+    hero.view_pitch=.213
     hero.update_camera(.1,true)
     diary.badge("lantern")
-    world.sound.radio=0
-    world.sound.music_on=world.archive.preference.radio
-    world.sound.loops.letters.play()
-    finale=85.
+    finale=90.
     diary.state.night=true
-    world.announce("毕业放映   ·   给在沙河遇见的每一个人")
+    world.ui.reset_messages()
     if world.projection:world.projection.begin()
+    diary.pending_save=.42
 func update(dt:float):
     tick-=dt
-    for i in 9:piano_times[i]=maxf(0.,piano_times[i]-dt)
+    instrument.update(dt)
+    for i in 15:piano_times[i]=maxf(0.,piano_times[i]-dt)
     if world.screen=="talk" and talker:
         close_up+=dt
         var cam=world.camera
@@ -491,6 +529,7 @@ func update(dt:float):
         detect()
     until_ring=maxf(.0,until_ring-dt)
     had_coffee=maxf(0.,had_coffee-dt)
+    meal_time=maxf(.0,meal_time-dt)
     finale=maxf(.0,finale-dt)
     if waiting>=0:
         waiting_time+=dt

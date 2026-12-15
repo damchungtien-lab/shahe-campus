@@ -84,20 +84,42 @@ def shell(m,r):
     for k,f in enumerate(faces(m,X,Z,W,D)):
         if k==r['side'] and r['style']!='upper':
             v=dot(sub((r['entry'][0],0,r['entry'][1]),f.at(0,0,0)),f.r)
-            aperture=r['clear']*.5
-            for a,b in [(-f.L*.5,v-aperture),(v+aperture,f.L*.5)]:
-                if b-a>.01:obstacle(m,*f.at((a+b)*.5,r['base']+height*.5,-.22),b-a,height,.46,f.yaw)
-            high=height-r['height']
-            obstacle(m,*f.at(v,r['base']+height-high*.5,-.22),aperture*2,high,.46,f.yaw)
-        else:
-            obstacle(m,*f.at(0.,r['base']+height*.5,-.22),f.L+.013,height,.46,f.yaw)
-    # Block broad exterior remnants where a neighbouring rectangle overlaps.
-    for piece in poly_iter(rect(x,z,w,d).difference(rect(X,Z,W,D))):
-        if piece.area<.05:continue
-        for q in shp.constrained_delaunay_triangles(piece).geoms:
-            a,b,c,e=q.bounds
-            if c-a>.05 and e-b>.05 and piece.covers(rect((a+c)*.5,(b+e)*.5,c-a,e-b)):
-                obstacle(m,(a+c)*.5,r['base']+height*.5,(b+e)*.5,c-a,height,e-b)
+            f.gap=(v,r['clear'],r['base']+r['height'])
+        for wx,wz,side,story,sill,head,wide in r['windows']:
+            if side!=k:continue
+            u=dot(sub((wx,0.,wz),f.at(0,0,0)),f.r)
+            f.holes.append((u,sill,wide,head))
+            sash=Face(m,wx,wz,f.yaw,wide)
+            deep=.91 if r['style'] in ('old','lab') and abs(u)<2.54 else .39
+            tone='995f3f' if r['style'] in ('old','academy','new') else '384b51'
+            for s in [-1.,1.]:
+                j=s*(wide*.5+.037)
+                sash.box(j,(head+sill)*.5,(deep-.72)*.5,.114,head-sill+.14,deep+.72,METAL,tone)
+                sash.box(j,(head+sill)*.5,deep+.021,.142,head-sill+.22,.046,METAL,'e4d6bb')
+                sash.box(j,sill+.22,deep+.053,.05,.363,.033,PAINT,'e5a237')
+                sash.box(j,sill+.22,-.736,.05,.363,.033,PAINT,'efae48')
+            sash.box(0,sill-.069,(deep-.755)*.5,wide+.32,.144,deep+.755,11,'c18e5d')
+            sash.box(0,head+.059,(deep-.72)*.5,wide+.28,.142,deep+.72,METAL,tone)
+            # A raised transom, with a slim edge visible from both sides.
+            sash.box(0,head+.112,deep+.112,wide+.34,.117,.24,METAL,'63797d')
+            sash.box(0,sill-.031,deep+.024,wide*.71,.038,.044,METAL,'ebbf7b')
+            m.extras.setdefault('window_bays',[]).append([wx,round(sill-.849,4),wz,f.yaw,sill,head,wide,r['id'],story])
+        for u,v,span,h in f.parts(0.,r['base']+height*.5,f.L+.013,height):
+            obstacle(m,*f.at(u,v,-.22),span,h,.46,f.yaw)
+    # In a group of interlocking wings some facade segments fall outside
+    # the room rectangle. Only the exposed skin blocks movement. Filling
+    # the whole overlap with a box used to catch players in open pockets.
+    if w-W>.05 or d-D>.05:
+        covered=unary_union([rect(X,Z,W,D).buffer(.021)]+[
+            rect(*q['box']).buffer(.018) for q in m.extras['houses']
+            if q['id']!=r['id'] and q['base']<=r['base']+.11 and q['roof']>=top-.01])
+        for f in faces(m,x,z,w,d):
+            path=LineString([xz(f.at(t,0.,0.)) for t in [-f.L*.5,f.L*.5]])
+            for part in shp.get_parts(path.difference(covered)):
+                if part.length<.035:continue
+                mid=part.interpolate(.5,normalized=True)
+                c=-.39 if r['style']=='frame' else -.16
+                obstacle(m,mid.x+c*f.n[0],top-height*.5,mid.y+c*f.n[2],part.length+.025,height,.49 if r['style']=='frame' else .327,f.yaw)
     # The existing raised lobby is an underpass; keep its footpath open.
     if 'foyer' in r:
         a,b,c,_=r['foyer']
@@ -111,7 +133,7 @@ def shell(m,r):
     lift_face(m,ex,top+.02,ez,yaw,floor='R')
     obstacle(m,*add((ex,top+1.88,ez),yrot(yaw,(0.,0.,-.37))),3.87,3.71,1.022,yaw)
     if r['style']!='frame':
-        for f in faces(m,x,z,w-.2,d-.2):obstacle(m,*f.at(0.,top+.27,.0),f.L,.57,.199,f.yaw)
+        for f in faces(m,x,z,w-.2,d-.2):obstacle(m,*f.at(0.,top+.341,.0),f.L,.706,.211,f.yaw)
         if r['style']!='upper' and r['id'] not in [5,6,7]:
             obstacle(m,x+w*.12,top+1.14,z,min(w*.34,13.)+.12,2.28,min(d*.35,8.)+.12)
     # Optional close-up room signs are part of the streamed fit-out.
@@ -172,6 +194,11 @@ class Floor:
             if self.first and r['style']!='upper' and abs(cos(f.yaw-r['front'])-1.)<.015:
                 v=dot(sub((self.door_x,0.,self.door_z),f.at(0,0,0)),f.r)
                 f.gap=(v,r['clear']+.01,r['height']+.12)
+            for wx,wz,side,story,sill,head,wide in r['windows']:
+                if story!=self.k or cos(side*pi/2-f.yaw-r['pose'][3])<.999:continue
+                xx,zz=local(r,wx,wz)
+                u=dot(sub((xx,0.,zz),f.at(0,0,0)),f.r)
+                f.holes.append((u,.772,wide+.13,head-r['pose'][1]-self.y+.078))
             f.box(0.,.393,-.062,f.L,.786,.13,16,self.wall)
             f.box(0.,.789,-.102,f.L,.067,.29,11,'d9bb94')
             f.box(0.,.08,-.152,f.L,.159,.062,METAL,self.dark)
@@ -273,7 +300,10 @@ class Floor:
                     xx=x+(i-(cols-1)*.5)*2.43
                     if abs(xx-x)<.82 and cols>2:continue
                     self.prop('lesson',xx,zz,a+pi,1.62,.61,.82)
-                    for dx in [-.404,.404]:seat(m,xx+dx,0.,zz-sign*.563,a+pi)
+                    from reading import chair_contact
+                    for dx in [-.404,.404]:
+                        seat(m,xx+dx,0.,zz-sign*.563,a+pi)
+                        chair_contact(m,xx+dx,0.,zz-sign*.563,a+pi)
         elif category in ['dorm','hotel','clinic']:
             single=category=='hotel'
             clinic=category=='clinic'
@@ -311,6 +341,7 @@ class Floor:
                     if category=='canteen':
                         self.prop('lunch',xx,zz,0.,1.92,1.062,.768)
                         for v in [-1,1]:
+                            obstacle(m,xx,.251,zz+.86*v,1.827,.509,.388)
                             for u in [-1,1]:seat(m,xx+u*.427,.023,zz+v*.86,pi if v>0 else 0.)
                     else:self.prop('parcels',xx,zz,0.,2.56,.781,2.)
         elif category in ['site','gallery','pool']:
@@ -383,7 +414,7 @@ class Floor:
             front=1.917
             if usable<2.97:
                 for x in seq(-self.X+5.,self.X-7.,8.6):
-                    if self.east_west or abs(self.door_x-x)>4.11:self.sofa(x,sign*(self.Z-.99),0. if sign<0 else pi)
+                    if x<self.X-5.1 and (self.east_west or abs(self.door_x-x)>4.11):self.sofa(x,sign*(self.Z-.99),0. if sign<0 else pi)
                 continue
             spans=[(-self.X+.691,self.X-4.18)]
             def exclude(start,end):

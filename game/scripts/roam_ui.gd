@@ -82,6 +82,12 @@ func minimap():
         for bus in world.traffic.buses:
             var offset=(Vector2(bus.origin.x,bus.origin.z)-map_at)*unit
             if offset.length()<radius-7.:diamond(center+offset,4.7,CELADON)
+    for officer in world.life.patrol.team:
+        var at=officer.body.position
+        var offset=(Vector2(at.x,at.z)-map_at)*unit
+        if offset.length()<radius-7.:
+            disc(center+offset,6.35,Color(NAVY,.92))
+            diamond(center+offset,5.1,Color("ff805d"))
     var look=-world.camera.global_basis.z
     var phi=Vector2(look.x,look.z).angle()+PI*.5
     var slice=PackedVector2Array([center])
@@ -98,6 +104,7 @@ func popups():
         var x=mx-ww*.5
         var y=85.-8.*(1.-alpha)
         if world.course.running:y=137.
+        if world.athletics.active:y=h-241.
         if world.screen=="piano":y=59.
         wash(x,y-26.,ww,52,Color(NAVY,.83*alpha))
         stroke(x,y-26.,x,y+26.,Color(GOLD,alpha),3.1)
@@ -162,10 +169,16 @@ func race_time():
 func ambient_ui():
     if not world.archive.preference.hud:return
     var a=world.moments
-    if world.projection.visible and player.position.distance_to(Vector3(0.,.1,42.))<14. and not player.mode and not world.course.running:
-        if world.projection.elapsed<4.:pen(mx,h-58.,"E    结束放映",18,TEXT,zh,1,-1,true)
-        return
     var route=world.course
+    if world.projection and world.projection.active and not world.life.stars and player.mode==0 and not player.water.active and player.global_position.distance_to(Vector3(0.,0.,42.))<9.:
+        var show_time=world.projection.elapsed
+        if show_time<6.6 or show_time>86. or player.ground_speed>.67:
+            var a_fade=minf(1.,show_time*1.8)
+            fade(0,h-128.,w,128.,Color(NAVY,.0),Color(NAVY,.56*a_fade),true)
+            plane_brand(64.,h-67.,16.,Color(GOLD,a_fade))
+            pen(99,h-67.,"毕业放映    /    我的八封来信",22,Color(TEXT,a_fade),WEN,0,-1,true)
+            pen(w-55,h-67.,"P  拍照      V  切换视角      E  结束放映",18,Color(TEXT,a_fade),zh,2,-1,true)
+        return
     if world.fauna.camera_time>.0:
         return
     var camera=world.camera
@@ -174,7 +187,7 @@ func ambient_ui():
     var flying=player.mode==3
     var aboard=world.screen=="bus"
     var target=target_point()
-    if not world.interiors.room_name.is_empty() and not route.running:
+    if not world.athletics.active and not world.interiors.room_name.is_empty() and not route.running:
         var l=world.interiors
         var extent=width_of(l.room_name,19)+112.
         wash(mx-extent/2,110,extent,46,Color(NAVY,.76))
@@ -183,22 +196,25 @@ func ambient_ui():
     fade(0,h-173,w,173,Color(NAVY,.0),Color(NAVY,.39),true)
     fade(0,0,w,101,Color(NAVY,.29),Color(NAVY,.0),true)
     minimap()
-    if target.is_finite():aim_world(target,source.distance_to(target))
+    if target.is_finite() and not world.athletics.active:aim_world(target,source.distance_to(target))
     pen(w-51.,47.,sky.time_label(),34,TEXT,NUM,2,-1,true)
     if sky.live.active:
         pen(w-134.,48.,"北京    "+sky.live.summary(),20,TEXT,null,2,-1,true)
-        if a.had_coffee<=.1:
+        if maxf(a.had_coffee,a.meal_time)<=.1 and not world.life.stars:
             var status="模拟天气" if sky.live.weather.is_empty() else "Open-Meteo   ·   模型估算"
             pen(w-52.,79.,"L   此刻沙河     /     "+status,16,TEXT,zh,2,-1,true)
     else:
         pen(w-134.,48.,"第 %d 天     %s"%( [int(sky.day),sky.weather_label()] ),20,TEXT,null,2,-1,true)
-    if world.services.enabled and not flying and not route.running:
+    if world.services.enabled and not flying and not route.running and not world.life.stars and not world.athletics.active:
         local_service(source)
-    if a.had_coffee>.1:
+    if maxf(a.had_coffee,a.meal_time)>.1:
         var right_x=w-54.
-        pen(right_x,90.,"手冲咖啡    %d s"%ceili(a.had_coffee),17,GOLD,null,2,-1,true)
-        stroke(right_x-117.,109.,right_x,109.,GHOST,3.)
-        stroke(right_x-117.,109.,right_x-117.+1.17*a.had_coffee,109.,GOLD,2.4)
+        var meal=a.meal_time>a.had_coffee
+        var value=maxf(a.meal_time,a.had_coffee)
+        var y=163 if world.life.stars else 90
+        pen(right_x,y,("饭后体力" if meal else "手冲咖啡")+"    %d s"%ceili(value),17,GOLD,null,2,-1,true)
+        stroke(right_x-117.,y+19.,right_x,y+19.,GHOST,3.)
+        stroke(right_x-117.,y+19.,right_x-117.+117.*value/(120. if meal else 100.),y+19.,GOLD,2.4)
     if not route.running:
         if target.is_finite():
             diamond(Vector2(55.,48.),8.,GOLD)
@@ -243,19 +259,32 @@ func ambient_ui():
             diamond(dot_pos,6.7,Color(OIL,code.a*.75))
             diamond(dot_pos,4.8,code)
             if d<10.73:pen(dot_pos.x,dot_pos.y-23,agent.full_name,18,TEXT,zh,1,-1,true)
-    var tips="M   地图      J   手记      P   相机      G   挑战      L   此刻沙河      I   校园服务      F1   操作"
+    var tips="M   地图      J   手记      Z   挥手      P   相机      G   挑战      L   此刻沙河      I   校园服务      F1   操作"
     if diary.elapsed<22.:tips="WASD   移动      SHIFT   跑      M   地图      P   相机      L   此刻沙河      I   校园服务      F1   操作"
     if player.mode==1:tips="SHIFT   冲刺      SPACE   制动      H   车铃      F   停车"
     if player.mode==2:tips="W / S   前进与倒车      SPACE   制动      H   鸣笛      F   下车"
+    if player.mode in [1,2] and player.road.hint()!="":tips=player.road.hint()
     if flying:tips="A / D   转向      E / Q   升降      SHIFT   加速      F   返航"
-    if a.secondary and not player.mode:tips=a.secondary+"       "+tips
+    if a.secondary and not player.mode:
+        tips=a.secondary+"       "+tips
+        var focus=player.street.marker
+        if is_instance_valid(focus) and not player.street.active and player.street.alternate:
+            var at=focus.global_position+Vector3.UP*(3.12 if focus.is_bus else (1.85 if focus.type==2 else 1.44))
+            if not camera.is_position_behind(at):
+                var mark=camera.unproject_position(at)
+                if Rect2(46.,98.,w-92.,h-275.).has_point(mark):
+                    diamond(mark,9.,Color(NAVY,.76))
+                    diamond(mark,5.5,GOLD)
+    if player.street.active:tips="F / ESC     取消接手"
     if player.dancing:tips="B   结束跳舞       N   换一首歌"
-    if player.crouching:tips="C   站起       WASD   蹲行"
+    if player.crouching and not player.parkour.active:tips="C   站起       WASD   蹲行"
     if player.water.active:tips="Q   下潜      E   上浮      SHIFT   加速      空格   蹬水      F   回岸"
     if aboard:tips="鼠标   环顾      M   地图      F   下车"
     if route.running:tips="X   结束计时      "+("SHIFT   加速" if not flying else "A / D   转向      E / Q   升降")
-    pen(w-55.,h-50.,tips,18,TEXT,null,2,855.,true)
+    if world.athletics.active:scoreboard()
+    else:pen(w-55.,h-50.,tips,18,TEXT,null,2,855.,true)
     race_time()
+    status()
     popups()
 func local_service(source:Vector3):
     var feeds=world.services
@@ -301,23 +330,229 @@ func dialogue():
     pen(mx+632,h-28,"↑ ↓   选择      Enter   确定      Esc   道别",17,TEXT,null,2)
 func keys_screen():
     var action=world.moments
-    var base=h-215.
-    fade(0,h-346,w,346,Color(NAVY,.0),Color(NAVY,.92),true)
-    var x=mx-333.
-    pen(mx,base-57,"咏曼剧场     /     "+("风的来信" if action.tuned else "把这五个音送给风"),27,TEXT,WEN,1,-1,true)
-    pen(mx,base-16,"S     D     G     H     L",25,GOLD,NUM,1,-1,true)
+    var piano=action.instrument
+    var base=h-219.
+    var left=mx-351.
+    fade(0,h-372,w,372,Color(NAVY,.0),Color(NAVY,.96),true)
+    fade(0,0,590.,139.,Color(NAVY,.63),Color(NAVY,.0))
+    pen(54.,48.,"咏曼剧场   /   自由演奏",26,TEXT,WEN,0,-1,true)
+    var hint="风的来信" if action.tuned else "试着弹下     S   D   G   H   L"
+    pen(55.,86.,hint,20,GOLD,zh,0,-1,true)
+    var message=""
+    if piano.rec or piano.replay:
+        var seconds=int(piano.clock*.001)
+        message=("●   录音" if piano.rec else "回放")+"     %02d分%02d秒"%[seconds/60,seconds%60]
+    elif piano.flash>0.:message=piano.status
+    elif not piano.down.is_empty():
+        var names=PackedStringArray()
+        for n in piano.down:names.append(piano.note_name(n))
+        message="     ".join(names)
+    elif piano.last_pitch>=0:message=piano.note_name(piano.last_pitch)
+    else:message="按住 Shift 延音    ·    鼠标按住滑奏"
+    pen(mx,base-26,message,23,CORAL if piano.rec else TEXT,zh,1,690.,true)
+    wash(left-5,base-5,711,160,Color("0b171f"))
+    wash(left-1,base-4,702,4,RUST)
+    var hover=-1
+    if pointer_mode and Rect2(left,base,702.,149.).has_point(mouse_at):
+        hover=clampi(int((mouse_at.x-left)/78.),0,8)
+        if mouse_at.y<base+83.:
+            for j in 6:
+                if absf(mouse_at.x-left-78.*(1+piano.BLACK[j]))<21.:hover=j+9
     for i in 9:
-        var p=x+i*74
-        var q=action.piano_times[i]/.46
-        var c=CREAM.lerp(CORAL,q)
-        var offset=q*5.
-        wash(p+1,base+21.+offset,71,130.-offset,c)
-        pen(p+36.,base+111.,action.SCALE_NAMES[i],23,INK,NUM,1)
-        pen(p+36.,base+69.,note_labels[i],16,Color(INK,.56),NUM,1)
-        button(p,base+18.,73.,137.,"keyboard",i)
-    for i in [0,1,3,4,5,7]:
-        wash(x+(i+1)*74-13.,base+18.,27.,62.,Color("16252f"))
-    pen(w-56,h-49,"Esc    离开钢琴",20,TEXT,zh,2)
-    button(w-265.,h-85.,246,71.,"leave")
-    popups()
+        var x=left+78*i
+        var enabled=piano.enabled(i)
+        var amount=1. if piano.held(i) else action.piano_times[i]/.46
+        var shift=amount*4.
+        var c=CREAM.lerp(CORAL,amount) if enabled else INK
+        if hover==i and amount<.05 and enabled:c=GOLD
+        wash(x+1,base,75.,149.,Color("a49c8a") if enabled else NAVY)
+        fade(x+1,base+shift,75.,144.,c*.81,c,true)
+        if not enabled:continue
+        pen(x+38.,base+97.+shift,piano.note_name(piano.pitch(i)),16,Color(INK,.64),NUM,1)
+        pen(x+38.,base+125.+shift,action.SCALE_NAMES[i],25,INK,NUM,1)
+        button(x,base,78.,149.,"keyboard",i)
+    for j in 6:
+        var i=j+9
+        var x=left+(1+piano.BLACK[j])*78.-.5
+        var enabled=piano.enabled(i)
+        var q=1. if piano.held(i) else action.piano_times[i]/.46
+        wash(x-22.,base,45.,87.,Color(.02,.03,.04,.35))
+        wash(x-20.,base,40.,83.,Color("071119"))
+        var tone=Color("22323e").lerp(RUST,q)
+        if hover==i and enabled and q<.05:tone=Color("435d61")
+        fade(x-18.,base+1,36.,75.+4*q,Color("0b151e").lerp(RUST,q),tone,true)
+        stroke(x-17,base+76.+4*q,x+17,base+76.+4*q,Color(TEXT,.25))
+        if enabled:
+            pen(x,base+20,piano.note_name(piano.pitch(i)),14,Color(TEXT,.65),NUM,1)
+            pen(x,base+55.+q*4.,action.SCALE_NAMES[i],23,TEXT,NUM,1)
+        button(x-21.,base,42.,84.,"keyboard",i)
+    for s in [-1,1]:
+        var x=mx+s*409.
+        pen(x,base+62,"Z" if s<0 else "X",27,GOLD,NUM,1,-1,true)
+        pen(x,base+95,"低八度" if s<0 else "高八度",16,TEXT,zh,1,-1,true)
+        button(x-47.,base+23.,94,109.,"transpose",s)
+    var controls=[["V   镜头","view_keys"],["R   停录" if piano.rec else "R   录奏","record_keys"],["P   停止" if piano.replay else "P   回放","play_keys"],["Shift   延音",""],["Esc   离开","leave"]]
+    for i in controls.size():
+        var x=mx+(i-2)*146.
+        var color=GOLD if (i==3 and piano.pedal) or (i==2 and piano.replay) or (i==1 and piano.rec) else TEXT
+        pen(x,h-35.,controls[i][0],18,color,zh,1,-1,true)
+        if controls[i][1]!="":button(x-66.,h-58.,132.,51.,controls[i][1])
+    if piano.pedal:stroke(mx+94.,h-15.,mx+198.,h-15.,GOLD,2.)
+
+func wanted_star(at:Vector2,r:float,ink:Color):
+    var points=PackedVector2Array()
+    for j in range(10):
+        var angle=PI*(j*.2-.5)
+        points.append(at+Vector2.from_angle(angle)*r*(1. if j%2==0 else .46))
+    draw_colored_polygon(points,ink)
+    points.append(points[0])
+    draw_polyline(points,ink,1.,true)
+
+func status():
+    var life=world.life
+    var pos=Vector2(51,h-280)
+    var danger=Color("ff8364")
+    var health_color=CELADON if life.hp>=51 else (GOLD if life.hp>23 else danger)
+    var driving=player.mode in [1,2] and player.vehicle
+    var y=pos.y
+    var x=pos.x
+    # Two compact bars above the radar stay legible against snow or sky.
+    var bg=Color("041727a7")
+    wash(x-4,y-4,194,23,bg)
+    stroke(x+5,y+7.5,x+15,y+7.5,health_color,3.)
+    stroke(x+10,y+2.5,x+10,y+12.5,health_color,3.)
+    wash(x+24,y+5,122.,5,FAINT)
+    wash(x+24,y+5,122.*life.hp*.01,5.,health_color)
+    pen(x+182,y+6,"%d"%ceili(life.hp),20,TEXT,NUM,2)
+    if driving:
+        var value=player.vehicle.integrity
+        wash(x-4,y+21,194,22,bg)
+        var tint=GOLD if value>32. else danger
+        ring(Vector2(x+10,y+32),5.,tint,2.)
+        wash(x+24,y+29,122,5,FAINT)
+        wash(x+24,y+29,122.*value*.01,5,tint)
+        pen(x+182,y+30,"%d"%ceili(value),20,TEXT,NUM,2)
+        if value<90:pen(x+1,y-23,"Y   停车检修",16,TEXT,zh,0,-1,true)
+    if life.stars>0:
+        var top=Vector2(w-65,91)
+        fade(w-320.,68.,284.,75.,Color(NAVY,0.),Color(NAVY,.6))
+        pen(top.x-151,top.y,"通缉",19,TEXT,zh,2,-1,true)
+        for i in range(5):
+            var center=top-Vector2((4-i)*31.,0.)
+            wanted_star(center,13.9,Color(NAVY,.76))
+            wanted_star(center,11.47,(danger if life.stars>=4 else GOLD) if i<life.stars else Color(TEXT,.27))
+        var label=life.last_reason if life.notice_time>0 else ("巡逻队正在赶来" if life.patrol.team.is_empty() else "校园巡查    /    %d 人"%life.patrol.team.size())
+        pen(w-53.,top.y+33.,label,18,TEXT,zh,2,261.,true)
+        if life.patrol.pinch>.001:
+            wash(mx-107,h-227,214,54,Color(OIL,.88))
+            pen(mx,h-206,"正在被拦停",20,CREAM,zh,1)
+            wash(mx-86,h-188,172.,4.,FAINT)
+            wash(mx-86,h-188,172.*life.patrol.pinch,4.,danger)
+    var cam=world.camera
+    for p in world.people.live:
+        if p.hurt<=.0 or not p.actor or not p.actor.visible:continue
+        var source=p.actor.position+Vector3.UP*2.04
+        if cam.global_position.distance_squared_to(source)>760. or cam.is_position_behind(source):continue
+        var spot=cam.unproject_position(source)
+        if not Rect2(44,105,w-88,h-175).has_point(spot):continue
+        wash(spot.x-33,spot.y-4,66,9,Color(NAVY,.91))
+        wash(spot.x-31,spot.y-2,62.*p.health*.01,5.,danger if p.health<=45 else GOLD)
+    if life.flash>0.:
+        var tint=Color(.67,.099,.06,snappedf(life.flash*.58,.044))
+        fade(0.,0.,w,157,tint,Color(tint,0.),true)
+        fade(0.,h-149.,w,149.,Color(tint,0.),tint,true)
+        fade(0.,0.,151.,h,tint,Color(tint,0.))
+        fade(w-151.,0.,151.,h,Color(tint,0.),tint)
+
+func aftermath():
+    var life=world.life
+    var caught=life.recovery=="caught"
+    var f=clampf((3.35-life.timer)*3.,.0,1.)*smoothstep(.05,.56,life.timer)
+    wash(0.,0.,w,h,Color(NAVY,.49*f))
+    var color=Color(CORAL if caught else GOLD,f)
+    pen(mx,my-44.,"被巡逻队拦下" if caught else "暂时失去意识",65,color,WEN,1)
+    stroke(mx-105,my+18.,mx+105,my+18.,color,2.)
+    pen(mx,my+65.,"通缉解除    ·    返回世纪之钟" if caught else "送往沙河门诊部    ·    生命恢复",23,Color(TEXT,f),zh,1)
+
+
+func scoreboard():
+    var game=world.athletics
+    var tint=Color(game.COLOR[game.kind])
+    var label=game.TITLE[game.kind]
+    var primary=game.MAIN[game.kind]
+    var other=game.ALT[game.kind]
+    if not game.with_team and not game.is_net():other="低传"
+    if game.is_net() and game.owner_id==0:primary="发球"
+    var mode="对抗" if game.with_team else "单练"
+    var marker=game.to_global(game.ball.p)
+    var view=world.camera
+    if game.aiming and game.is_net() and game.last_shooter==2 and game.owner_id<0 and game.restart<=.0 and not game.round_over:
+        # Project the circle in the plane of the surface so its depth and
+        # size are legible while the camera orbits an incoming lob.
+        var landing=game.incoming_landing()
+        var radius=.31+clampf(game.ball.p.y*.086,.0,.35)
+        if landing.z<.0 and not game.first_bounce:
+            var arc=PackedVector2Array()
+            for i in 29:
+                var a=TAU*i/28.
+                var q=game.to_global(landing+Vector3(sin(a),.0,cos(a))*radius)
+                if view.is_position_behind(q):break
+                arc.append(view.unproject_position(q))
+            if arc.size()==29:
+                draw_polyline(arc,Color("1529388c"),4.6,true)
+                draw_polyline(arc,Color(tint,.98),2.25,true)
+    var tracked=not view.is_position_behind(marker)
+    if tracked:
+        var center=view.unproject_position(marker)
+        var rad=clampf(15.-.47*marker.distance_to(view.global_position),5.5,12.)
+        if game.kind=="tennis" and game.owner_id<0:
+            draw_arc(center,rad,.0,TAU,24,Color("14242abe"),3.,true)
+            draw_arc(center,rad,.0,TAU,24,Color(tint,.8),1.4,true)
+        if game.owner_id<0 and game.restart<=.0 and (game.ball.p-game.local_hero()).length()>5.:
+            diamond(center-Vector2(.0,rad+17.),5.,tint)
+        tracked=Rect2(36.,99.,w-72.,h-236.).has_point(center)
+    if not tracked and game.owner_id!=0:
+        var ray=marker-player.global_position
+        var bearing=atan2(ray.x,ray.z)-player.view_yaw
+        var point=mid+Vector2(-sin(bearing)*(mx-92.),-cos(bearing)*(my-174.))
+        diamond(point,17.,Color(NAVY,.77))
+        diamond(point,8.,tint)
+        pen(point.x,point.y+32.,"%d m"%roundi(ray.length()),18,TEXT,NUM,1,-1,true)
+    for i in game.guide.size():
+        var t=game.guide[i]
+        if view.is_position_behind(t):continue
+        var pt=view.unproject_position(t)
+        if i+1==game.guide.size():
+            draw_arc(pt,11.,.0,TAU,22,tint,2.42,true)
+            draw_circle(pt,3.1,TEXT)
+        else:draw_circle(pt,2.65,Color(tint,.88))
+    wash(mx-209.,40.,418.,69.,Color(NAVY,.892))
+    stroke(mx-209.,40.,mx-209.,109.,tint,4.)
+    pen(mx-181.,75.,label,25,tint,zh)
+    pen(mx-112.,75.,mode,18,TEXT,zh)
+    var text="%02d   ·   %02d"%[game.score[0],game.score[1]]
+    if not game.with_team:text="%02d"%game.score[0]
+    pen(mx+31.,75.,text,31,TEXT,NUM,1)
+    var attempts=("%d 拍"%game.rally if game.is_net() else "%d 次"%game.shots)
+    pen(mx+181.,75.,attempts,19,Color(TEXT,.83),zh,2)
+    if game.announce_left>.0:
+        var alpha=smoothstep(0.,.36,game.announce_left)
+        pen(mx,151.,game.announce_text,25,Color(tint,alpha),zh,1,-1,true)
+    if game.pressed:
+        var val=clampf(game.meter_power()/1.2,0.,1.)
+        var perfect=game.ideal_power/1.2
+        wash(mx-161.,h-192.,322.,63.,Color(NAVY,.86))
+        pen(mx,h-171.,(primary if game.pressed==1 else other)+"    "+str(roundi(val*100.))+"%",18,TEXT,zh,1)
+        wash(mx-136.,h-151.,272.,6.,Color(TEXT,.29))
+        if game.aiming:wash(mx-136.+(perfect-.05)*272.,h-153.,27.2,10.,Color("80d197"))
+        wash(mx-136.,h-151.,val*272.,6.,tint)
+        stroke(mx-136.+val*272.,h-158.,mx-136.+val*272.,h-140.,TEXT,2.)
+    elif game.is_net() and game.can_return(0):
+        wash(mx-95.,h-171.,190.,40.,Color(NAVY,.868))
+        pen(mx,h-150.,"现在回击",22,tint,zh,1)
+    var act="接球" if game.is_net() else ("换边" if game.owner_id==0 else "抢球")
+    var lineup="单练" if game.with_team else "叫球友"
+    var aiming="辅助" if game.aiming else "自由"
+    pen(w-56,h-83,"左键 / K  "+primary+"      右键 / L  "+other+"      按住蓄力      E  "+act,20,TEXT,zh,2,-1,true)
+    pen(w-56,h-45,"F  "+aiming+"瞄准      Q  "+lineup+"      R  重置球      X  离场",18,tint,zh,2,-1,true)
 

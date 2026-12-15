@@ -1,0 +1,20 @@
+沙河 · 风的来信    |    SHAHE / WIND LETTERS
+实机预告片  ·  90 秒
+
+35 个镜头取自《沙河 · 风的来信》0.6.0 的实时三维世界，使用开发用轨道摄影和角色按键回放逐帧采集。
+影片经剪辑、宽银幕裁切、调色、配乐、音效和片名制作。游戏未获校方委托或背书。人物、故事、室内布局均有艺术创作。
+2560 × 1080，48 fps 版保留游戏采集的每一帧。1920 × 1080，24 fps 版带上下黑边。
+两版均为 H.264 视频与 AAC 立体声音轨。公开转载时请保留下方素材署名。
+
+片中音乐《风的来信》与拟音由本项目原创。钢琴动机来自游戏内咏曼剧场，键盘顺序为 S D G H L 。
+实机摄影、剪辑脚本及音乐工程随项目放在 cinema 文件夹中。
+
+地图数据 © OpenStreetMap contributors，ODbL 1.0
+https://www.openstreetmap.org/copyright
+动物模型及原始动作来自 vinish.dev，游戏中调整尺寸、动作混合与渲染。
+Orange Tabby, Calico Cat, Tuxedo Cat, Pigeon, House Sparrow, Mallard Duck by vinish.dev, adapted under CC BY 4.0.
+https://vinish.dev/free-3d-models/cats
+https://vinish.dev/free-3d-models/birds
+https://creativecommons.org/licenses/by/4.0/
+引擎 Godot 4.8  ·  界面字体 霞鹜文楷、Ma Shan Zheng、Barlow Condensed
+更多信息见工程中的 THIRD-PARTY-NOTICES.md。

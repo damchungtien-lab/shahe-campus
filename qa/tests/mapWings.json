@@ -1,0 +1,72 @@
+[
+ {
+  "key": "M",
+  "ticks": 15,
+  "expect": {
+   "tab": 0,
+   "screen": "map"
+  }
+ },
+ {
+  "key": "Q",
+  "ticks": 12,
+  "expect": {
+   "tab": 4
+  },
+  "id": "newEntries"
+ },
+ {
+  "keylist": [
+   "PageDown",
+   "PageDown",
+   "PageDown"
+  ],
+  "ticks": 12,
+  "id": "newEntries4",
+  "expect": {
+   "tab": 4
+  }
+ },
+ {
+  "key": "Enter",
+  "ticks": 38,
+  "id": "newEntriesGate",
+  "expect": {
+   "ground": true,
+   "screen": "play"
+  }
+ },
+ {
+  "keys": [
+   "W"
+  ],
+  "ticks": 165,
+  "id": "newEntriesInside",
+  "expect": {
+   "ground": true
+  }
+ },
+ {
+  "keys": [],
+  "ticks": 9
+ },
+ {
+  "pos": [
+   140.71,
+   20.991,
+   -9.51
+  ],
+  "heading": 90,
+  "ticks": 24,
+  "expect": {
+   "story": 6
+  }
+ },
+ {
+  "key": "F5",
+  "ticks": 25,
+  "expect": {
+   "saved": true
+  }
+ }
+]

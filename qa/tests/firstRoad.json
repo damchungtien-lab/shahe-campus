@@ -1,0 +1,118 @@
+[
+ {
+  "ticks": 40
+ },
+ {
+  "street": {
+   "driver": 0
+  },
+  "ticks": 10,
+  "id": "sampleRoad",
+  "expect": {
+   "available": "driver"
+  }
+ },
+ {
+  "key": "F",
+  "ticks": 12,
+  "expect": {
+   "drive": true,
+   "took_moving": true
+  }
+ },
+ {
+  "ticks": 43,
+  "expect": {
+   "drive": true
+  },
+  "id": "startRoad"
+ },
+ {
+  "ticks": 32,
+  "id": "openRoad"
+ },
+ {
+  "ticks": 26,
+  "id": "liftRoad",
+  "expect": {
+   "door": [
+    0.95,
+    1
+   ]
+  }
+ },
+ {
+  "ticks": 21,
+  "id": "leanRoad"
+ },
+ {
+  "ticks": 22,
+  "id": "riseRoad"
+ },
+ {
+  "ticks": 22,
+  "id": "sealRoad"
+ },
+ {
+  "ticks": 72,
+  "id": "handRoad",
+  "expect": {
+   "mode": 2,
+   "transfer": 1,
+   "grip": [
+    0.2,
+    1
+   ],
+   "drivers": 24,
+   "plate": "沙 K·5747"
+  }
+ },
+ {
+  "key": "F",
+  "ticks": 14,
+  "id": "stoppedRoad",
+  "expect": {
+   "mode": 0,
+   "action": "talk"
+  }
+ },
+ {
+  "key": "E",
+  "ticks": 50,
+  "id": "wordsRoad",
+  "expect": {
+   "screen": "talk"
+  }
+ },
+ {
+  "key": "Enter",
+  "ticks": 39,
+  "id": "replyRoad",
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "key": "F",
+  "ticks": 37,
+  "id": "remountRoad",
+  "expect": {
+   "mode": 2,
+   "ride": "road-0"
+  }
+ },
+ {
+  "keys": [
+   "W"
+  ],
+  "ticks": 98,
+  "id": "gasRoad",
+  "expect": {
+   "mode": 2,
+   "move": [
+    8,
+    12
+   ]
+  }
+ }
+]

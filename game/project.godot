@@ -4,7 +4,7 @@ config_version=5
 [application]
 config/name="沙河 · 风的来信"
 config/description="沿着钟声，走到天空的倒影里。"
-config/version="0.6.0"
+config/version="0.9.1"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Shahe/WindLetters"
 run/main_scene="res://main.tscn"

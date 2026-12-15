@@ -9,19 +9,36 @@ class Face:
     def __init__(self,m,x,z,angle,L):
         self.m=m;self.x=x;self.z=z;self.yaw=angle;self.L=L
         self.gap=None
+        self.holes=[]
         self.n=(sin(angle),0,cos(angle));self.r=(cos(angle),0,-sin(angle))
     def at(self,u,y,v):
         return (self.x+self.r[0]*u+self.n[0]*v,y,self.z+self.r[2]*u+self.n[2]*v)
     def parts(self,x,y,w,h):
-        if not self.gap or y-h/2>=self.gap[2] or abs(x-self.gap[0])>=(w+self.gap[1])/2:
+        # Elevation panels, returned side faces and static collision share
+        # the same set of openings. Clip to each rectangle in facade space.
+        if not self.gap and not self.holes:
             yield (x,y,w,h)
             return
-        u,l,head=self.gap
-        top=y+h/2
-        if top>head+.0001:yield (x,(top+head)*.5,w,top-head)
-        b=y-h/2;t=min(head,top)
-        for a,e in [(x-w*.5,u-l*.5),(u+l*.5,x+w*.5)]:
-            if e-a>.0001 and t-b>.0001:yield ((a+e)*.5,(b+t)*.5,e-a,t-b)
+        holes=self.holes
+        if self.gap:
+            u,l,head=self.gap
+            holes=[(u,-100.,l,head),*holes]
+        rects=[(x-w*.5,x+w*.5,y-h*.5,y+h*.5)]
+        for cx,bottom,width,top in holes:
+            left,right=cx-width*.5,cx+width*.5
+            if x+w*.5<=left or x-w*.5>=right or y+h*.5<=bottom or y-h*.5>=top:continue
+            keep=[]
+            for a,b,c,d in rects:
+                if b<=left or a>=right or d<=bottom or c>=top:
+                    keep.append((a,b,c,d))
+                    continue
+                if left-a>1e-4:keep.append((a,left,c,d))
+                if b-right>1e-4:keep.append((right,b,c,d))
+                if bottom-c>1e-4:keep.append((max(a,left),min(b,right),c,bottom))
+                if d-top>1e-4:keep.append((max(a,left),min(b,right),top,d))
+            rects=keep
+        for a,b,c,d in rects:
+            if b-a>1e-4 and d-c>1e-4:yield ((a+b)*.5,(c+d)*.5,b-a,d-c)
     def box(self,x,y,v,w,h,d,tex=STONE,c=1,**kw):
         for px,py,pw,ph in self.parts(x,y,w,h):
             self.m.box(*self.at(px,py,v),pw,ph,d,tex,c,self.yaw,**kw)

@@ -1,0 +1,309 @@
+[
+ {
+  "id": "gate0",
+  "pos": [
+   22.59,
+   0.264,
+   428
+  ],
+  "heading": 0,
+  "time": 16.31,
+  "ticks": 16
+ },
+ {
+  "id": "gateOut0",
+  "walkto": [
+   [
+    22.59,
+    439
+   ],
+   [
+    10,
+    447
+   ],
+   [
+    10,
+    487
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gateBack0",
+  "walkto": [
+   [
+    10,
+    450
+   ],
+   [
+    22.59,
+    440
+   ],
+   [
+    22.59,
+    428
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gate1",
+  "pos": [
+   218,
+   0.264,
+   425
+  ],
+  "heading": 0,
+  "time": 16.31,
+  "ticks": 16
+ },
+ {
+  "id": "gateOut1",
+  "walkto": [
+   [
+    218,
+    456
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gateBack1",
+  "walkto": [
+   [
+    218,
+    425
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gate2",
+  "pos": [
+   476.5358070638823,
+   0.264,
+   36.263914843457435
+  ],
+  "heading": 92.52101448221451,
+  "time": 16.31,
+  "ticks": 16
+ },
+ {
+  "id": "gateOut2",
+  "walkto": [
+   [
+    507.5058039004902,
+    34.90035481892734
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gateBack2",
+  "walkto": [
+   [
+    476.5358070638823,
+    36.263914843457435
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gate3",
+  "pos": [
+   493,
+   0.264,
+   -214
+  ],
+  "heading": 90,
+  "time": 16.31,
+  "ticks": 16
+ },
+ {
+  "id": "gateOut3",
+  "walkto": [
+   [
+    524,
+    -214
+   ],
+   [
+    548,
+    -214
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gateBack3",
+  "walkto": [
+   [
+    493,
+    -214
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gate4",
+  "pos": [
+   219.3,
+   0.264,
+   -420.6
+  ],
+  "heading": 180,
+  "time": 16.31,
+  "ticks": 16
+ },
+ {
+  "id": "gateOut4",
+  "walkto": [
+   [
+    219.3,
+    -451.6
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gateBack4",
+  "walkto": [
+   [
+    219.3,
+    -420.6
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gate5",
+  "pos": [
+   -153.52,
+   0.264,
+   -427.14
+  ],
+  "heading": 180,
+  "time": 16.31,
+  "ticks": 16
+ },
+ {
+  "id": "gateOut5",
+  "walkto": [
+   [
+    -153.52,
+    -458.14
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gateBack5",
+  "walkto": [
+   [
+    -153.52,
+    -427.14
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gate6",
+  "pos": [
+   -434.19842503608123,
+   0.264,
+   81.70214869554799
+  ],
+  "heading": -86.96332215057217,
+  "time": 16.31,
+  "ticks": 16
+ },
+ {
+  "id": "gateOut6",
+  "walkto": [
+   [
+    -465.15489568299483,
+    83.34438043521669
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ },
+ {
+  "id": "gateBack6",
+  "walkto": [
+   [
+    -434.19842503608123,
+    81.70214869554799
+   ]
+  ],
+  "hurry": true,
+  "ticks": 9,
+  "expect": {
+   "ground": true,
+   "reached": true
+  }
+ }
+]

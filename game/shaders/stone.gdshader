@@ -131,6 +131,23 @@ void fragment(){
             EMISSION=color*vec3(.32,.56,.73)*(.73+.37*glint);
             rough=.51;
         }
+        // Pale oak cut steps, and curved slatted balcony fronts. Keep the
+        // scanned grain but remove the old dark decking and gap shadows.
+        if(mat==-25 || mat==-26){
+            vec2 q=UV*vec2(.31,.84);
+            float w=texture(albedo_maps,vec3(q,11.)).r;
+            color*=.83+.59*w;
+            rough=.435+.071*w;
+            if(mat==-26){
+                vec2 rel=world.xz-vec2(118.,-18.);
+                float line=atan(rel.x,rel.y)*160.;
+                float aa=max(fwidth(line),.001);
+                float flute=.5-abs(fract(line)-.5);
+                float k=mix(smoothstep(.067-aa*.43,.14+aa*.43,flute),.78,smoothstep(.14,.85,aa));
+                color*=.31+.69*k;
+                rough=.56;
+            }
+        }
         if(mat==-18){
             vec2 u=world.xz*.83333;
             vec2 d=.5-abs(fract(u)-.5);
@@ -141,6 +158,20 @@ void fragment(){
             color*=.846+(.84*speck)+hash(floor(u))*.047;
             color*=1.-seam*.51;
             rough=.316+speck.r*.32+seam*.33;
+            if(abs(world.y-.124)<.009 && length(world.xz-vec2(118.,-18.))<17.03){
+                vec2 delta=world.xz-vec2(118.,-18.);
+                float r=length(delta);
+                float line=abs(fract((r-4.11)/2.13+.5)-.5)*2.13;
+                float aa=clamp(fwidth(r),.002,.087);
+                float inlay=1.-smoothstep(.108-aa,.115+aa,line);
+                float disk=1.-smoothstep(2.79-aa,2.796+aa,r);
+                float rim=1.-smoothstep(.018-aa,.023+aa,min(abs(r-1.65),abs(r-1.25)));
+                vec3 slate=texture(albedo_maps,vec3(UV/4.1,17.)).rgb;
+                vec3 base=mix(vec3(.064,.056,.052),vec3(.486,.455,.417),max(inlay,disk));
+                base=mix(base,vec3(.149,.095,.051),rim);
+                color=(base*(.59+2.72*speck+.49*slate))*(1.-.28*seam);
+                rough=.184+speck.r*.212+.19*seam;
+            }
         }
         if(mat==-19){
             vec2 q=world.xz*vec2(.83333,1.66667);
