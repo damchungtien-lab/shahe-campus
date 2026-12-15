@@ -8,7 +8,7 @@
   }
  },
  {
-  "key": "Q",
+  "keylist": ["Q", "Q"],
   "ticks": 12,
   "expect": {
    "tab": 4

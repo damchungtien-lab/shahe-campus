@@ -1,0 +1,338 @@
+[
+ {
+  "id": "other0",
+  "pos": [
+   4.65,
+   0.21,
+   268.69
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": "box"
+  }
+ },
+ {
+  "id": "otherGrab0",
+  "key": "U",
+  "ticks": 43,
+  "expect": {
+   "carried": "box"
+  }
+ },
+ {
+  "id": "otherSet0",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "other1",
+  "pos": [
+   5.97,
+   0.21,
+   268.69
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": "water"
+  }
+ },
+ {
+  "id": "otherGrab1",
+  "key": "U",
+  "ticks": 43,
+  "expect": {
+   "carried": "water"
+  }
+ },
+ {
+  "id": "otherSet1",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "other2",
+  "pos": [
+   264.8,
+   0.21,
+   165.6
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": "water"
+  }
+ },
+ {
+  "id": "otherGrab2",
+  "key": "U",
+  "ticks": 43,
+  "expect": {
+   "carried": "water"
+  }
+ },
+ {
+  "id": "otherSet2",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "other3",
+  "pos": [
+   379,
+   0.21,
+   332
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": "ball"
+  }
+ },
+ {
+  "id": "otherGrab3",
+  "key": "U",
+  "ticks": 43,
+  "expect": {
+   "carried": "ball"
+  }
+ },
+ {
+  "id": "otherSet3",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "other4",
+  "pos": [
+   109,
+   0.21,
+   -7
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": "box"
+  }
+ },
+ {
+  "id": "otherGrab4",
+  "key": "U",
+  "ticks": 43,
+  "expect": {
+   "carried": "box"
+  }
+ },
+ {
+  "id": "otherSet4",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "other5",
+  "pos": [
+   436.15,
+   0.21,
+   -128
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": "water"
+  }
+ },
+ {
+  "id": "otherGrab5",
+  "key": "U",
+  "ticks": 43,
+  "expect": {
+   "carried": "water"
+  }
+ },
+ {
+  "id": "otherSet5",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "other6",
+  "pos": [
+   -260.85,
+   0.21,
+   -290
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": "water"
+  }
+ },
+ {
+  "id": "otherGrab6",
+  "key": "U",
+  "ticks": 43,
+  "expect": {
+   "carried": "water"
+  }
+ },
+ {
+  "id": "otherSet6",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "other7",
+  "pos": [
+   182.65,
+   0.21,
+   111.2
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": "book"
+  }
+ },
+ {
+  "id": "otherGrab7",
+  "key": "U",
+  "ticks": 43,
+  "expect": {
+   "carried": "book"
+  }
+ },
+ {
+  "id": "otherSet7",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "other8",
+  "pos": [
+   -8.2,
+   0.21,
+   147
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": "water"
+  }
+ },
+ {
+  "id": "otherGrab8",
+  "key": "U",
+  "ticks": 43,
+  "expect": {
+   "carried": "water"
+  }
+ },
+ {
+  "id": "otherSet8",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "other9",
+  "pos": [
+   85.4,
+   0.21,
+   305.25
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": "water"
+  }
+ },
+ {
+  "id": "otherGrab9",
+  "key": "U",
+  "ticks": 43,
+  "expect": {
+   "carried": "water"
+  }
+ },
+ {
+  "id": "otherSet9",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "other10",
+  "pos": [
+   372.2,
+   0.21,
+   92
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": "water"
+  }
+ },
+ {
+  "id": "otherGrab10",
+  "key": "U",
+  "ticks": 43,
+  "expect": {
+   "carried": "water"
+  }
+ },
+ {
+  "id": "otherSet10",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "other11",
+  "pos": [
+   16.2,
+   0.21,
+   262.25
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": "book"
+  }
+ },
+ {
+  "id": "otherGrab11",
+  "key": "U",
+  "ticks": 43,
+  "expect": {
+   "carried": "book"
+  }
+ },
+ {
+  "id": "otherSet11",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": ""
+  }
+ }
+]

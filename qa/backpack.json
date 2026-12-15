@@ -1,0 +1,243 @@
+[
+ {
+  "id": "empty",
+  "pos": [
+   5.97,
+   0.22,
+   268.69
+  ],
+  "heading": 180,
+  "ticks": 51,
+  "expect": {
+   "near_prop": "water"
+  }
+ },
+ {
+  "id": "emptyBag",
+  "key": "O",
+  "ticks": 12,
+  "expect": {
+   "packed": 0,
+   "screen": "bag"
+  }
+ },
+ {
+  "id": "emptyBack",
+  "key": "O",
+  "ticks": 9,
+  "expect": {}
+ },
+ {
+  "id": "bottle",
+  "key": "U",
+  "ticks": 46,
+  "expect": {
+   "carried": "water"
+  }
+ },
+ {
+  "id": "sip",
+  "key": "K",
+  "ticks": 76,
+  "expect": {
+   "water_left": 2
+  }
+ },
+ {
+  "id": "waterBag",
+  "key": "O",
+  "ticks": 15,
+  "expect": {
+   "screen": "bag"
+  }
+ },
+ {
+  "id": "waterPack",
+  "key": "Enter",
+  "ticks": 24,
+  "expect": {
+   "packed": 1,
+   "capacity_used": 1,
+   "first_packed": "bell.water"
+  }
+ },
+ {
+  "id": "ballSpot",
+  "pos": [
+   3.28,
+   0.22,
+   268.69
+  ],
+  "heading": 180,
+  "ticks": 51,
+  "expect": {
+   "near_prop": "ball"
+  }
+ },
+ {
+  "id": "ballLift",
+  "key": "U",
+  "ticks": 47,
+  "expect": {
+   "carried": "ball"
+  }
+ },
+ {
+  "id": "ballBag",
+  "key": "O",
+  "ticks": 12,
+  "expect": {
+   "screen": "bag"
+  }
+ },
+ {
+  "id": "ballPack",
+  "key": "Enter",
+  "ticks": 21,
+  "expect": {
+   "screen": "play",
+   "carried": "",
+   "packed": 2,
+   "capacity_used": 4
+  }
+ },
+ {
+  "id": "boxSpot",
+  "pos": [
+   4.65,
+   0.22,
+   268.69
+  ],
+  "heading": 180,
+  "ticks": 51,
+  "expect": {
+   "near_prop": "box"
+  }
+ },
+ {
+  "id": "heavy",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "box"
+  }
+ },
+ {
+  "id": "boxPage",
+  "key": "O",
+  "ticks": 15,
+  "expect": {
+   "screen": "bag"
+  }
+ },
+ {
+  "id": "tooBig",
+  "key": "Enter",
+  "ticks": 10,
+  "expect": {
+   "screen": "bag",
+   "packed": 2,
+   "carried": "box"
+  }
+ },
+ {
+  "id": "close",
+  "key": "O",
+  "ticks": 9,
+  "expect": {}
+ },
+ {
+  "id": "put",
+  "key": "U",
+  "ticks": 39,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "another",
+  "pos": [
+   263.8,
+   0.22,
+   165.6
+  ],
+  "heading": 180,
+  "ticks": 51,
+  "expect": {
+   "near_prop": "ball"
+  }
+ },
+ {
+  "id": "extra",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "ball"
+  }
+ },
+ {
+  "id": "fullBag",
+  "key": "O",
+  "ticks": 10,
+  "expect": {
+   "screen": "bag"
+  }
+ },
+ {
+  "id": "tooFull",
+  "key": "Enter",
+  "ticks": 10,
+  "expect": {
+   "screen": "bag",
+   "capacity_used": 4,
+   "carried": "ball"
+  }
+ },
+ {
+  "id": "exitBag",
+  "key": "Escape",
+  "ticks": 9,
+  "expect": {}
+ },
+ {
+  "id": "place",
+  "key": "U",
+  "ticks": 42,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "bagMenu",
+  "key": "O",
+  "ticks": 22,
+  "expect": {
+   "screen": "bag"
+  }
+ },
+ {
+  "id": "backpackMap",
+  "key": "M",
+  "ticks": 16,
+  "expect": {
+   "tab": 5,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "mapExit",
+  "key": "M",
+  "ticks": 11,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "id": "saveBag",
+  "key": "F5",
+  "ticks": 35,
+  "expect": {
+   "saved": true
+  }
+ }
+]

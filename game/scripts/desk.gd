@@ -5,7 +5,7 @@ const MENU=[
     ["漫游沙河","enter"],["选择旅程","slots"],["设置","settings"],["操作指南","guide"],["关于作品","credits"],["离开游戏","exit"]]
 const PAUSED=[
     ["继续漫游","continue"],["校园地图","map"],["来信与相册","journal"],["计时挑战","trials"],["保存旅程","save"],["设置","settings"],["操作指南","guide"],["回到标题","return"],["保存并离开","exit"]]
-const MAP_TABS=["地标","朋友","校园生活","校园各区","楼宇入口"]
+const MAP_TABS=["地标","朋友","校园生活","校园各区","楼宇入口","可拾物品"]
 const LOG_TABS=["来信","相册","纪念章","足迹","运动纪录"]
 const PINS=[
     ["世纪之钟",2.65,268.8,180],["南湖",-7,146,158],["天空之镜",0,43,180],["主楼连廊",0,-109,0],
@@ -19,7 +19,8 @@ const LIVING=[
     ["南场 · 小飞坡",71.,367.,90],["一号楼 · 开窗",87.96,304.25,180],
     ["篮球 · 东区半场",266.875,164.65,0],["篮球 · 体育馆",272.,343.08,0],
     ["足球 · 点球区",417.502,331.244,-12.949],["网球 · 单打",435.2,154.32,0],
-    ["排球 · 发球区",355.4,151.97,0]]
+    ["排球 · 发球区",355.4,151.97,0],
+    ["训练区 · 翻墙",350.,330.87,180],["训练区 · 攀台",346.,330.87,180],["训练区 · 拳击",355.,330.91,180]]
 const DISTRICT=["east","west","north","teaching1","teaching3","lab1","resort","conference","westhall","eastfood"]
 var previous_tab:=0
 var map_index:=0
@@ -61,6 +62,7 @@ func init(root):
             pos.z+=cos(entry.entry[2])*3.34
         doors.append([entry.name,pos,yaw,int(entry.id)])
     map_filters.append(doors)
+    map_filters.append([])
     map_list=map_filters[0]
 func reset_messages():
     messages.clear()
@@ -131,6 +133,9 @@ func _process(dt):
     queue_redraw()
 
 func select_map(index:int,nearest:=false):
+    if index==5:
+        map_filters[5].clear()
+        for i in world.hands.SITES.size():map_filters[5].append(world.hands.site_pin(i))
     map_list=map_filters[index]
     tab=index
     selection=0
@@ -190,6 +195,7 @@ func page_count()->int:
         "slots","trials":return 3
         "lift":return world.interiors.lift_now[2].size()
         "settings":return world.prefs.ROWS[tab].size()
+        "bag":return maxi(1,world.hands.bag_rows().size())
         "map":return map_list.size()
         "talk":return world.moments.choices.size()
         "journal":return [diary.LETTERS.size(),maxi(1,diary.state.photos.size()),diary.EMBLEMS.size(),1,1][tab]
@@ -212,6 +218,14 @@ func adjust(delta:int):
     world.prefs.change(world.prefs.ROWS[tab][selection],delta)
 func key_pressed(k):
     var page=world.screen
+    if page=="bag":
+        match k:
+            KEY_O,KEY_ESCAPE:world.back()
+            KEY_UP,KEY_W:advance(-1)
+            KEY_DOWN,KEY_S:advance(1)
+            KEY_ENTER,KEY_KP_ENTER:world.hands.transfer(selection)
+            KEY_M:find_items()
+        return
     if page=="services":
         match k:
             KEY_I,KEY_ESCAPE:world.back()
@@ -255,6 +269,11 @@ func key_pressed(k):
         match k:
             KEY_EQUAL,KEY_KP_ADD,KEY_PLUS:zoom_by(1,map_view.get_center())
             KEY_MINUS,KEY_KP_SUBTRACT:zoom_by(-1,map_view.get_center())
+            KEY_O:select_map(5,true)
+            KEY_Y:
+                select_map(2)
+                selection=LIVING.size()-3
+                if map_zoom>1.:centre_map()
             KEY_F,KEY_SPACE:map_pin()
             KEY_X:
                 diary.clear_mark()
@@ -402,6 +421,11 @@ func pointer(e):
         "record_keys":world.moments.instrument.record_toggle()
         "play_keys":world.moments.instrument.replay_toggle()
         "leave":world.moments.leave_piano()
+        "bag_focus":
+            selection=i
+            if e.double_click:world.hands.transfer(i)
+        "bag_move":world.hands.transfer(selection)
+        "find_items":find_items()
         "travel":map_go()
         "mark":map_pin()
         "unmark":diary.clear_mark()
@@ -416,6 +440,10 @@ func pointer(e):
         "page":advance(i)
         "zoom":zoom_by(i,map_view.get_center())
 
+
+func find_items():
+    world.change("map")
+    select_map(5,true)
 
 func open_services():
     if world.screen=="title":world.enter(true)

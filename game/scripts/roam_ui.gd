@@ -259,8 +259,8 @@ func ambient_ui():
             diamond(dot_pos,6.7,Color(OIL,code.a*.75))
             diamond(dot_pos,4.8,code)
             if d<10.73:pen(dot_pos.x,dot_pos.y-23,agent.full_name,18,TEXT,zh,1,-1,true)
-    var tips="M   地图      J   手记      Z   挥手      P   相机      G   挑战      L   此刻沙河      I   校园服务      F1   操作"
-    if diary.elapsed<22.:tips="WASD   移动      SHIFT   跑      M   地图      P   相机      L   此刻沙河      I   校园服务      F1   操作"
+    var tips="M   地图      O   背包      J   手记      Z   挥手      P   相机      G   挑战      L   此刻沙河      I   校园服务      F1   操作"
+    if diary.elapsed<22.:tips="WASD   移动      SHIFT   跑      M   地图      O   背包      P   相机      L   此刻沙河      I   校园服务      F1   操作"
     if player.mode==1:tips="SHIFT   冲刺      SPACE   制动      H   车铃      F   停车"
     if player.mode==2:tips="W / S   前进与倒车      SPACE   制动      H   鸣笛      F   下车"
     if player.mode in [1,2] and player.road.hint()!="":tips=player.road.hint()
@@ -280,6 +280,8 @@ func ambient_ui():
     if player.crouching and not player.parkour.active:tips="C   站起       WASD   蹲行"
     if player.water.active:tips="Q   下潜      E   上浮      SHIFT   加速      空格   蹬水      F   回岸"
     if world.hands.hint!="":tips=world.hands.hint
+    if player.parkour.climb.stage=="hang":
+        tips="握力  %d 秒      A / D   横移      SPACE   攀上或翻墙      X   松手"%ceili(player.parkour.climb.grip)
     if aboard:tips="鼠标   环顾      M   地图      F   下车"
     if route.running:tips="X   结束计时      "+("SHIFT   加速" if not flying else "A / D   转向      E / Q   升降")
     if world.athletics.active:scoreboard()

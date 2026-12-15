@@ -1,0 +1,307 @@
+[
+ {
+  "id": "trainingPin",
+  "keylist": [
+   "M",
+   "Y"
+  ],
+  "ticks": 12,
+  "expect": {
+   "tab": 2,
+   "choice": 22,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "wall",
+  "key": "Enter",
+  "ticks": 49,
+  "expect": {
+   "ground": true,
+   "screen": "play"
+  }
+ },
+ {
+  "id": "grab",
+  "ticks": 34,
+  "key": "Space",
+  "expect": {
+   "climb": "hang",
+   "ground": false,
+   "support": [
+    0,
+    0.16
+   ]
+  }
+ },
+ {
+  "id": "shimmy",
+  "ticks": 26,
+  "keys": [
+   "D"
+  ],
+  "yaw": 119,
+  "expect": {
+   "climb": "hang",
+   "move": [
+    0.35,
+    0.5
+   ]
+  }
+ },
+ {
+  "id": "hold",
+  "ticks": 8,
+  "keys": [],
+  "expect": {
+   "climb": "hang",
+   "support": [
+    0,
+    0.16
+   ]
+  }
+ },
+ {
+  "id": "release",
+  "ticks": 52,
+  "key": "X",
+  "expect": {
+   "climb": "",
+   "ground": true,
+   "vaults": 0
+  }
+ },
+ {
+  "id": "wallAgain",
+  "ticks": 43,
+  "pos": [
+   350,
+   0.21,
+   330.87
+  ],
+  "time": 16.1,
+  "heading": 180,
+  "expect": {
+   "ground": true
+  }
+ },
+ {
+  "id": "hang",
+  "ticks": 33,
+  "key": "Space",
+  "expect": {
+   "climb": "hang",
+   "grabs": 2
+  }
+ },
+ {
+  "id": "pull",
+  "ticks": 34,
+  "key": "Space",
+  "yaw": 110,
+  "expect": {
+   "climb": "pull",
+   "ground": false
+  }
+ },
+ {
+  "id": "cross",
+  "ticks": 139,
+  "expect": {
+   "ground": true,
+   "last_vault": "wall",
+   "vaults": 1,
+   "height": [
+    0,
+    0.3
+   ]
+  }
+ },
+ {
+  "id": "platform",
+  "ticks": 43,
+  "pos": [
+   346,
+   0.21,
+   330.87
+  ],
+  "time": 16.1,
+  "heading": 180,
+  "expect": {
+   "ground": true
+  }
+ },
+ {
+  "id": "platformHang",
+  "ticks": 34,
+  "key": "Space",
+  "expect": {
+   "climb": "hang"
+  }
+ },
+ {
+  "id": "summit",
+  "ticks": 112,
+  "key": "Space",
+  "expect": {
+   "last_vault": "climb",
+   "vaults": 2,
+   "ground": true,
+   "height": [
+    2.25,
+    2.42
+   ]
+  }
+ },
+ {
+  "id": "target",
+  "ticks": 43,
+  "pos": [
+   355,
+   0.21,
+   330.91
+  ],
+  "time": 16.1,
+  "heading": 180,
+  "expect": {
+   "ground": true
+  }
+ },
+ {
+  "id": "jab1",
+  "ticks": 13,
+  "key": "K",
+  "yaw": 120,
+  "expect": {
+   "left_hand": true,
+   "pad_hits": 1,
+   "hits": 0
+  }
+ },
+ {
+  "id": "defense",
+  "ticks": 60,
+  "keys": [
+   "Y"
+  ],
+  "expect": {
+   "guard": true,
+   "blocks": 1
+  }
+ },
+ {
+  "id": "jab2",
+  "ticks": 21,
+  "key": "K",
+  "keys": [],
+  "expect": {
+   "left_hand": false,
+   "pad_hits": 2
+  }
+ },
+ {
+  "id": "combo",
+  "ticks": 24,
+  "key": "K",
+  "expect": {
+   "combo": 3,
+   "pad_hits": 3
+  }
+ },
+ {
+  "id": "relax",
+  "ticks": 59,
+  "keys": [
+   "Y"
+  ],
+  "expect": {
+   "blocks": 2,
+   "wanted": 0
+  }
+ },
+ {
+  "id": "done",
+  "ticks": 20,
+  "keys": [],
+  "expect": {
+   "guard": false
+  }
+ },
+ {
+  "id": "offEdge",
+  "pos": [
+   351.68,
+   0.21,
+   330.87
+  ],
+  "ticks": 35
+ },
+ {
+  "id": "singleHandDenied",
+  "key": "Space",
+  "ticks": 33,
+  "expect": {
+   "climb": "",
+   "grabs": 3
+  }
+ },
+ {
+  "id": "retryWall",
+  "pos": [
+   350,
+   0.21,
+   330.87
+  ],
+  "ticks": 37
+ },
+ {
+  "id": "grabAgain",
+  "key": "Space",
+  "ticks": 45,
+  "expect": {
+   "climb": "hang"
+  }
+ },
+ {
+  "id": "edgeStop",
+  "keys": [
+   "D"
+  ],
+  "ticks": 129,
+  "expect": {
+   "climb": "hang",
+   "move": [
+    1.28,
+    1.56
+   ]
+  }
+ },
+ {
+  "id": "lowRoof",
+  "partition": [
+   350,
+   3.54,
+   329.52
+  ],
+  "keys": [],
+  "ticks": 12
+ },
+ {
+  "id": "noClearance",
+  "key": "Space",
+  "ticks": 35,
+  "expect": {
+   "climb": "hang",
+   "vaults": 2
+  }
+ },
+ {
+  "id": "tired",
+  "ticks": 470,
+  "expect": {
+   "climb": "",
+   "ground": true,
+   "vaults": 2
+  }
+ }
+]

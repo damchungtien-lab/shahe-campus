@@ -1,0 +1,62 @@
+[
+ {
+  "id": "restored",
+  "key": "O",
+  "ticks": 25,
+  "expect": {
+   "screen": "bag",
+   "packed": 2,
+   "first_packed": "bell.water",
+   "capacity_used": 4
+  }
+ },
+ {
+  "id": "remove",
+  "key": "Enter",
+  "ticks": 28,
+  "expect": {
+   "carried": "water",
+   "water_left": 2,
+   "packed": 1
+  }
+ },
+ {
+  "id": "drinkAgain",
+  "key": "K",
+  "ticks": 79,
+  "expect": {
+   "water_left": 1
+  }
+ },
+ {
+  "id": "release",
+  "key": "U",
+  "ticks": 51,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "returnBag",
+  "key": "O",
+  "ticks": 9,
+  "expect": {}
+ },
+ {
+  "id": "getBall",
+  "key": "Enter",
+  "ticks": 28,
+  "expect": {
+   "carried": "ball",
+   "packed": 0
+  }
+ },
+ {
+  "id": "pass",
+  "key": "K",
+  "ticks": 37,
+  "expect": {
+   "prop_passes": 1
+  }
+ }
+]

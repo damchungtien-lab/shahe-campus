@@ -15,6 +15,7 @@ func _draw():
         "piano":keys_screen()
         "now":now_page()
         "services":services_page()
+        "bag":backpack_page()
         "map":campus_map()
         "journal":logbook()
         "guide":how_to()
@@ -166,11 +167,11 @@ const GUIDE=[
     [
         ["W A S D","相对镜头移动，配合鼠标或方向键环顾"],
         ["SHIFT / CTRL","按住冲刺或慢走，V 切换视角"],
-        ["SPACE","跳跃、翻过矮障碍或从座位起身"],
+        ["SPACE","跳跃或抓墙，再按攀上，A/D 横移，X 松手"],
         ["E","交谈、坐下、弹琴、翻过敞开的窗台"],
-        ["M","打开地图，Enter 快速前往，F 标记位置"],
-        ["U / X","拾取或放下 / 松手掉落"],
-        ["左键 / K","空手出拳，持物时传球、喝水或放箱子"],
+        ["M","地图内按 Y 找训练区，O 找物品，Enter 前往"],
+        ["U / X / O","拾取或放下 / 松手 / 打开背包"],
+        ["左键 / K","使用物品或出拳，空手按住 Y 练习格挡"],
         ["J / HOME","手记 / 回到大钟广场"],
         ["F5 / ESC","保存旅程或暂停"]],
     [

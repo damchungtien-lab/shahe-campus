@@ -3,10 +3,34 @@ extends Node3D
 ## locomotion and the animation rig. UI, sport and instrument input take priority.
 const Prop=preload("res://scripts/loose_prop.gd")
 const UP=Vector3.UP
-const PLACES=[
-    ["ball",3.28,267.69],["box",4.65,267.69],["water",5.97,267.69],
-    ["ball",263.8,164.6],["water",264.8,164.6],["box",15.,261.25],
-    ["ball",379.,331.],["water",377.7,331.],["box",109.,-8.]]
+# Stable site and item keys are used in save files. Each row lists the first
+# item at the travel destination and the others along the same pavement.
+const SITES=[
+    ["bell","世纪之钟",267.69,["ball",3.28],["box",4.65],["water",5.97]],
+    ["court","东篮球场",164.6,["ball",263.8],["water",264.8]],
+    ["track","田径场",331.,["water",377.7],["ball",379.]],
+    ["library","图书馆圆庭",-8.,["book",107.8],["box",109.]],
+    ["east","东区食堂",-129.,["bread",435.],["water",436.15]],
+    ["west","西区食堂",-291.,["bread",-262.],["water",-260.85]],
+    ["coffee","树影咖啡",110.2,["bread",181.5],["book",182.65]],
+    ["lake","南湖岸边",146.,["book",-7.],["water",-8.2]],
+    ["class","一号教学楼",304.25,["book",86.6],["water",85.4]],
+    ["apron","航空展坪",91.,["book",371.],["water",372.2]],
+    ["post","摄影社旁",261.25,["box",15.],["book",16.2]]]
+const NOTES={
+    "library":["在南湖看晚霞，记得带上相机。","南湖岸边",-7.,146.],
+    "coffee":["钟声响起时，从广场向北拍。","世纪之钟",2.65,268.8],
+    "lake":["听说有人把飞行的愿望写在展坪。","航空展坪",371.,91.],
+    "class":["课后去圆庭看一眼穹顶。","图书馆圆庭",116.,-8.],
+    "apron":["去找那架停在校园里的老飞机。","老校机",444.,-4.],
+    "post":["从南岸拍一张天空的倒影。","天空之镜",0.,43.]}
+const CAPACITY=6
+var bag=[]
+var spent=[]
+var selected_item
+var gym=preload("res://scripts/training_yard.gd").new()
+var guarding:=false
+var buffered:=false
 var world
 var hero
 var props=[]
@@ -34,17 +58,27 @@ func setup(root):
     world=root
     hero=root.player
     process_physics_priority=12
+    add_child(gym)
 
 func reset():
     interrupt()
+    gym.reset()
+    bag.clear()
+    spent.clear()
+    selected_item=null
     if props.is_empty():
-        for row in PLACES:
-            var prop=Prop.new()
-            add_child(prop)
-            prop.setup(row[0],Vector3(row[1],.43,row[2]))
-            props.append(prop)
+        for i in SITES.size():
+            var site=SITES[i]
+            for item in site.slice(3):
+                var prop=Prop.new()
+                add_child(prop)
+                prop.site=i
+                prop.uid=site[0]+"."+item[0]
+                prop.setup(item[0],Vector3(item[1],.43,site[2]))
+                props.append(prop)
     else:
         for prop in props:prop.restore()
+    load_items(world.journey.state.inventory)
     last=null
     hits=0
     ball_contacts=0
@@ -52,6 +86,111 @@ func reset():
     drinks=0
     blocked=0
     bounce_count=0
+
+func used()->int:
+    var n=0
+    for item in bag:n+=item.slots()
+    return n
+
+func save_items():
+    var data={"packed":[],"spent":[],"water":{}}
+    for item in bag:data.packed.append(item.uid)
+    for item in spent:data.spent.append(item.uid)
+    for item in props:
+        if item.kind=="water":data.water[item.uid]=item.portions
+    world.journey.state.inventory=data
+
+func load_items(data):
+    if not data is Dictionary:return
+    var index={}
+    var water=data.get("water",{})
+    for item in props:
+        index[item.uid]=item
+        if item.kind=="water" and water is Dictionary:
+            var n=water.get(item.uid,3)
+            if n is float or n is int:item.portions=clampi(int(n),0,3)
+    for key in ["spent","packed"]:
+        var ids=data.get(key,[])
+        if not ids is Array:continue
+        for id in ids:
+            if not id is String or not index.has(id):continue
+            var item=index[id]
+            if not item.visible:continue
+            if key=="spent":
+                if item.kind!="bread":continue
+                spent.append(item)
+            else:
+                if not item.slots() or used()+item.slots()>CAPACITY:continue
+                bag.append(item)
+            item.grasp()
+            item.hide()
+
+func bag_rows():
+    return [held]+bag if held else bag
+
+func bag_reason(item)->String:
+    if not item:return "靠近物品按 U 拿起，再打开背包。"
+    if not eligible() or action!="" or not hero.is_on_floor():return "请在步行站稳后整理背包。"
+    if held and held!=item:return "手里还有"+held.label+"，请先收好或放下。"
+    if not item.slots():return "快递箱过大，只能手抱。"
+    if item==held and used()+item.slots()>CAPACITY:return "空间不足，先取出一件物品。"
+    return ""
+
+func transfer(i:int):
+    var rows=bag_rows()
+    if i<0 or i>=rows.size():return
+    var item=rows[i]
+    if bag_reason(item)!="":return
+    selected_item=item
+    world.back()
+
+# Only run after returning to the physics loop. A blocked withdrawal leaves
+# the original rigid body in the bag, so a retry cannot duplicate it.
+func finish_transfer():
+    var item=selected_item
+    selected_item=null
+    if not item or not bag_rows().has(item) or bag_reason(item)!="":return
+    if item==held:
+        held=null
+        item.hide()
+        bag.append(item)
+        world.announce("已收好"+item.label+"   ·   背包 %d / %d"%[used(),CAPACITY])
+    else:
+        var front=hero.forward(hero.heading)
+        var pos=hero.position+UP*(.64 if hero.crouching else 1.08)+front*.56
+        var query=PhysicsShapeQueryParameters3D.new()
+        query.shape=item.shape
+        query.exclude=[hero.get_rid(),item.get_rid()]
+        query.collision_mask=Prop.MASK
+        query.transform=Transform3D(Basis(UP,hero.heading),pos)
+        query.margin=.01
+        if not world.life.clear_line(pos-front*.56,pos,5) or not get_world_3d().direct_space_state.intersect_shape(query,1).is_empty():
+            world.announce("前方空间不足，物品仍在背包中")
+            return
+        bag.erase(item)
+        held=item
+        last=item
+        item.transform=query.transform
+        item.reset_physics_interpolation()
+        item.show()
+        world.announce("已取出"+item.label+"   ·   左键或 K "+Prop.USE[item.kind])
+    world.journey.pending_save=.65
+    world.sound.emit("mail",.09)
+
+func site_pin(i:int)->Array:
+    var site=SITES[i]
+    var names=PackedStringArray()
+    var dest=Vector3(site[3][1],.21,site[2]+1.)
+    var found=false
+    for item in props:
+        if item.site!=i:continue
+        if not item.visible or item==held or item.position.distance_to(item.home)>1.5:continue
+        names.append(item.label)
+        if not found:
+            dest.x=item.position.x
+            dest.z=item.position.z+1.
+            found=true
+    return [site[1]+"   ·   "+("、".join(names) if found else "已取走"),dest,PI]
 
 func busy()->bool:
     return held!=null or action!=""
@@ -70,6 +209,9 @@ func input(e)->bool:
     elif e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
         cmd="use"
     if cmd=="":return false
+    if action=="jab" and cmd=="use" and elapsed>.265:
+        buffered=true
+        return true
     if action=="" or cmd=="drop":request=cmd
     return true
 
@@ -80,7 +222,10 @@ func end_action():
 
 func interrupt():
     request=""
-    if hero:hero.figure.manual_grip=Vector2(-1.,-1.)
+    guarding=false
+    buffered=false
+    selected_item=null
+    if hero and hero.parkour.climb.stage=="":hero.figure.manual_grip=Vector2(-1.,-1.)
     hint=""
     nearby=null
     end_action()
@@ -104,7 +249,7 @@ func begin(cmd:String):
     if not hero.is_on_floor() or (hero.ground_speed>3.45 and not held):return
     if cmd=="lift":
         if not nearby or not accessible(nearby):
-            world.announce("面向身旁的篮球、水壶或快递箱，再按 U")
+            world.announce("面向身旁的物品，再按 U   ·   M 地图查找物品")
             return
         held=nearby
         last=held
@@ -115,6 +260,12 @@ func begin(cmd:String):
         if not held:cmd="jab"
         elif held.kind=="ball":cmd="pass"
         elif held.kind=="box":cmd="place"
+        elif held.kind=="book":
+            var note=NOTES[SITES[held.site][0]]
+            world.announce(note[0])
+            world.journey.mark(Vector3(note[2],.21,note[3]),note[1])
+            return
+        elif held.kind=="bread":cmd="eat"
         elif held.portions>0:cmd="drink"
         else:
             world.announce("水壶已空")
@@ -167,7 +318,7 @@ func follow_grip(target:Vector3,rotation_:Basis,dt:float)->bool:
 func carry(dt:float):
     var f=hero.forward(hero.heading)
     var r=hero.right(hero.heading)
-    var bottle=held.kind=="water"
+    var bottle=held.kind in ["water","bread"]
     var side=.229 if bottle else .0
     # Follow the animated torso throughout the crouch/stand crossfade.
     var shoulders=(hero.figure.shoulder(true)+hero.figure.shoulder(false))*.5
@@ -177,12 +328,12 @@ func carry(dt:float):
     if action=="place":
         height=lerpf(height,.18,smoothstep(.0,.32,elapsed))
         front+=.15
-    if action=="drink":
+    if action in ["drink","eat"]:
         var t=smoothstep(.0,.37,elapsed)*(1.-smoothstep(.75,1.09,elapsed))
         side*=1.-t
         height+=.445*t
         front-=.203*t
-        tilt=1.26*t
+        tilt=(1.26 if held.kind=="water" else .38)*t
     if action=="pass":
         var t=smoothstep(.0,.19,elapsed)
         front+=.156*t
@@ -206,6 +357,13 @@ func carry(dt:float):
         var pitch=clampf(hero.view_pitch+.27,-.55,1.15)
         drop(hero.velocity+(f*cos(pitch)+UP*sin(pitch))*7.6,true)
         passes+=1
+        end_action()
+    elif action=="eat" and elapsed>=1.09:
+        spent.append(held)
+        held.hide()
+        held=null
+        world.life.heal(12.)
+        world.announce("吃完了面包")
         end_action()
     elif action=="drink" and elapsed>=1.09:
         held.portions-=1
@@ -244,7 +402,8 @@ func jab():
     figure.reach_world(figure.shoulder(not left)+f*.246-UP*.205,weight*.9,not left)
     var fist=figure.rig.to_global(figure.rig.get_bone_global_pose(7 if left else 13).origin)+f*.061
     if not touched and elapsed>=.1 and elapsed<=.24:
-        var p=contact(previous_fist,fist,.092)
+        if gym.touch(self,previous_fist,fist):touched=true
+        var p=null if touched or gym.active else contact(previous_fist,fist,.092)
         if p and p.grace<=.0 and f.dot(p.actor.position-hero.position)>.35 and world.life.clear_line(start,p.actor.position+UP*1.18,5):
             touched=true
             hits+=1
@@ -252,7 +411,17 @@ func jab():
             world.life.incident(1,"与行人发生冲突")
             world.sound.emit("bump",.135,1.1)
     previous_fist=fist
-    if elapsed>=.51:end_action()
+    if elapsed>=.51 or (elapsed>=.411 and buffered):
+        end_action()
+        if buffered:request="use"
+        buffered=false
+
+func guard_pose():
+    var f=hero.forward(hero.heading)
+    for side in [true,false]:
+        var pos=hero.figure.shoulder(side)+f*.29+UP*.124
+        pos+=hero.right(hero.heading)*(.099 if side else -.099)
+        hero.figure.reach_world(pos,1.,side)
 
 func update_prop(obj):
     if obj.position.y< -12.:
@@ -284,7 +453,7 @@ func _physics_process(dt:float):
     if not world:return
     var paused=world.frozen or not world.journey.active
     for obj in props:
-        if obj!=held:obj.pause_motion(paused)
+        if obj.visible and obj!=held:obj.pause_motion(paused)
     if paused:
         request=""
         return
@@ -293,7 +462,7 @@ func _physics_process(dt:float):
     nearby=null
     var nearest=INF
     for obj in props:
-        if obj==held:continue
+        if obj==held or not obj.visible:continue
         update_prop(obj)
         if held or not accessible(obj):continue
         var dist=obj.position.distance_squared_to(hero.position)
@@ -302,27 +471,36 @@ func _physics_process(dt:float):
             nearby=obj
     hint=""
     if not available:return
+    if selected_item:finish_transfer()
     if request!="":
         begin(request)
         request=""
     elapsed+=dt
+    guarding=not busy() and hero.is_on_floor() and not hero.crouching and Input.is_action_pressed("guard")
+    gym.tick(self,dt)
     if action=="jab":jab()
     elif held:carry(dt)
+    elif guarding:guard_pose()
     var grip=Vector2(-1.,-1.)
-    if action=="jab":grip=Vector2(1.1,1.1)
+    if action=="jab" or guarding:grip=Vector2(1.1,1.1)
     elif held:
         if held.kind=="water":grip.y=.82
         elif held.kind=="ball":grip=Vector2(.36,.36)
         else:grip=Vector2(.22,.22)
     hero.figure.manual_grip=grip
     if held:
-        var use={"ball":"传球","water":"喝水","box":"放下"}[held.kind]
-        hint=held.label+"      U   放下      X   松手      左键 / K   "+use
+        var use=Prop.USE[held.kind]
+        hint=held.label+"      O   背包      U   放下      X   松手      左键 / K   "+use
     elif nearby:hint="U   拿起"+nearby.label+"      F1   操作"
+    else:
+        hint=gym.hint(hero)
+        if guarding and hint=="":hint="拳击防守    ·    松开 Y 解除"
 
 func inspect()->Dictionary:
     var obj=last if last else nearby
-    return {"carried":held.kind if held else "","near_prop":nearby.kind if nearby else "",
+    return {"packed":bag.size(),"capacity_used":used(),"spent_food":spent.size(),
+        "first_packed":bag[0].uid if bag else "","water_left":held.portions if held and held.kind=="water" else -1,
+        "carried":held.kind if held else "","near_prop":nearby.kind if nearby else "",
         "manual":action,"hits":hits,"ball_contacts":ball_contacts,"prop_passes":passes,"drinks":drinks,
         "obstructed":blocked,"prop_bounces":bounce_count,"prop_y":obj.position.y if obj else -1.,
         "prop_z":obj.position.z if obj else -1.,"prop_speed":obj.linear_velocity.length() if obj else .0}

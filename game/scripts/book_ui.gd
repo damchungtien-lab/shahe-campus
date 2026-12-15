@@ -109,7 +109,7 @@ func campus_map():
         button(x+355,my+193.,108,45,"unmark")
     label_button(x+1,my+281,205,"F    标记",false,"mark")
     label_button(x+220,my+281,245,"Enter    前往",true,"travel")
-    footer([["Q / E","分类"],["UP / DN","选择"],["WASD","平移"],["+ / -","缩放"],["F","标记"],["ENTER","前往"]])
+    footer([["Q / E","分类"],["O","物品"],["Y","训练"],["UP / DN","选择"],["WASD","平移"],["+ / -","缩放"],["F","标记"],["ENTER","前往"]])
 func label_button(x:float,y:float,ww:float,label:String,emphasis:bool,code:String):
     var rect=Rect2(x,y-26.,ww,52.)
     var hot=rect.has_point(mouse_at) and pointer_mode
@@ -314,3 +314,86 @@ func statistics():
         pen(x+528,y,"%d 次"%s.friends[people[i]],19,CELADON,zh,2)
     footer([["Q / E","分类"],["ESC","返回"]])
 
+
+func item_icon(kind:String,at:Vector2,scale_:float):
+    draw_set_transform(at,0,Vector2.ONE*scale_)
+    match kind:
+        "ball":
+            disc(Vector2.ZERO,42,Color("e58a48"))
+            ring(Vector2.ZERO,41,INK,2.8)
+            stroke(-40,0,40,0,INK,2.6)
+            stroke(0,-40,0,40,INK,2.6)
+            for side in [-1,1]:
+                var angle=PI if side==1 else .0
+                draw_arc(Vector2(side*57,0),38,angle-.94,angle+.94,32,INK,2.6,true)
+        "water":
+            wash(-19,-33,38,73,Color("4eabae"))
+            wash(-17,-45,34,12,GOLD)
+            wash(-19,-27,38,4,CREAM)
+            wash(-19,32,38,8,INK)
+            wash(-12,-15,4,34,Color(CREAM,.46))
+            plane_brand(3,1,8.,CREAM)
+        "book":
+            wash(-31,-38,64,80,INK)
+            wash(-31,-36,62,75,CREAM)
+            wash(-32,-41,64,75,Color("28717e"))
+            wash(-27,-41,3,75,CELADON)
+            plane_brand(4,-14,14.,GOLD)
+            stroke(-9,11,16,11,CREAM,2.)
+            wash(12,30,8,18,CORAL)
+        "box":
+            wash(-46,-32,92,67,Color("c79159"))
+            wash(-7,-32,14,20,GOLD)
+            wash(-37,7,34,17,CREAM)
+            for i in 7:stroke(-33+i*4,10,-33+i*4,21,INK,1.+i%2)
+        "bread":
+            for s in [-1,1]:disc(Vector2(19*s,0),27,Color("cd8647"))
+            wash(-19,-27,38,54,GOLD)
+            wash(-14,-29,28,58,Color("ba533a"))
+            plane_brand(0,0,10.,CREAM)
+    draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+
+func backpack_page():
+    start_book("随身背包","FIELD KIT")
+    var hands=world.hands
+    var rows=hands.bag_rows()
+    var item=rows[selection] if selection<rows.size() else null
+    var x=mx-704.
+    var y=my-276.
+    pen(x,y,"手中与包内",26,TEXT,WEN)
+    pen(x+746,y,"%d  /  %d 格"%[hands.used(),hands.CAPACITY],22,GOLD,zh,2)
+    for i in hands.CAPACITY:
+        wash(x+386+i*43,y-4,37,8,GOLD if i<hands.used() else FAINT)
+    if rows.is_empty():
+        plane_brand(x+354,my-52,50.,CELADON)
+        pen(x+354,my+52,"背包还是空的",32,TEXT,WEN,1)
+        pen(x+354,my+107,"按 M 找物品，走近按 U 拿起，再按 O 整理。",21,SOFT,zh,1)
+    for i in rows.size():
+        var obj=rows[i]
+        var top=y+74+i*75
+        var active=selection==i
+        if active:
+            wash(x,top-34,746,68,Color(GOLD,.115))
+            wash(x,top-34,4,68,GOLD)
+        item_icon(obj.kind,Vector2(x+48,top),.525)
+        pen(x+101,top,obj.label,24,GOLD if active else TEXT)
+        pen(x+277,top,hands.SITES[obj.site][1],19,SOFT)
+        pen(x+569,top,"手中" if obj==hands.held else "包内",19,GOLD if obj==hands.held else CELADON)
+        pen(x+716,top,"%d 格"%obj.slots() if obj.slots() else "—",19,SOFT,zh,2)
+        button(x,top-34,746,68,"bag_focus",i)
+    var cx=mx+411.
+    wash(cx-287,y-24,574,607,Color(NAVY,.64))
+    ring(Vector2(cx,my-157),103.,Color(CELADON,.21),1.6)
+    ring(Vector2(cx,my-157),89.,Color(CELADON,.14),1.)
+    if item:item_icon(item.kind,Vector2(cx,my-157),1.44)
+    else:plane_brand(cx,my-157,43.,GOLD)
+    pen(cx,my-4,item.label if item else "物品地图",36,TEXT,WEN,1)
+    pen(cx,my+52,item.detail() if item else "食堂有面包，球场有篮球，图书馆有手记。",21,SOFT,zh,1,508)
+    var reason=hands.bag_reason(item)
+    if reason!="":
+        pen(cx,my+126,reason,20,CORAL if item else CELADON,zh,1,508)
+    else:
+        var label="收进背包" if hands.held else "取到手中"
+        label_button(cx-236,my+148,472,"Enter    "+label,true,"bag_move")
+    label_button(cx-236,my+235,472,"M    去地图找物品",false,"find_items")
+    footer([["UP / DN","选择物品"],["ENTER","收纳或取出"],["M","物品地图"],["O","返回漫游"]])

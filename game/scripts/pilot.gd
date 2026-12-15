@@ -131,6 +131,9 @@ func run(root,path):
             "barred":p.parkour.blocked,"vertical":p.velocity.y,"height":p.position.y,
             "last_vault":p.parkour.last_kind,"impact":p.parkour.last_impact,
             "support":p.parkour.hand_contact.length(),"vault_phase":p.parkour.phase})
+        row.merge({"climb":p.parkour.climb.stage,"hang_time":p.parkour.climb.grip,"grabs":p.parkour.climb.grabs,
+            "pad_hits":world.hands.gym.strikes,"blocks":world.hands.gym.blocks,"guard":world.hands.guarding,
+            "combo":world.hands.gym.combo,"left_hand":world.hands.left})
         var court=world.athletics
         var orb=court.ball
         row.merge({"sport":court.kind,"court":court.court_id,"holding":court.owner_id,"last_touch":court.last_shooter,

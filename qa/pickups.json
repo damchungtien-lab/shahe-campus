@@ -1,0 +1,487 @@
+[
+ {
+  "id": "siteMap0",
+  "keylist": [
+   "M",
+   "O"
+  ],
+  "ticks": 8,
+  "expect": {
+   "tab": 5,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "site0",
+  "key": "Enter",
+  "ticks": 55,
+  "expect": {
+   "near_prop": "ball"
+  }
+ },
+ {
+  "id": "get0",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "ball"
+  }
+ },
+ {
+  "id": "put0",
+  "key": "U",
+  "ticks": 53,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "siteMap1",
+  "keylist": [
+   "M",
+   "O"
+  ],
+  "ticks": 8,
+  "expect": {
+   "tab": 5,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "select1",
+  "key": "Down",
+  "ticks": 7,
+  "expect": {
+   "choice": 1
+  }
+ },
+ {
+  "id": "site1",
+  "key": "Enter",
+  "ticks": 55,
+  "expect": {
+   "near_prop": "ball"
+  }
+ },
+ {
+  "id": "get1",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "ball"
+  }
+ },
+ {
+  "id": "put1",
+  "key": "U",
+  "ticks": 53,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "siteMap2",
+  "keylist": [
+   "M",
+   "O"
+  ],
+  "ticks": 8,
+  "expect": {
+   "tab": 5,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "select2",
+  "key": "Down",
+  "ticks": 7,
+  "expect": {
+   "choice": 2
+  }
+ },
+ {
+  "id": "site2",
+  "key": "Enter",
+  "ticks": 55,
+  "expect": {
+   "near_prop": "water"
+  }
+ },
+ {
+  "id": "get2",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "water"
+  }
+ },
+ {
+  "id": "put2",
+  "key": "U",
+  "ticks": 53,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "siteMap3",
+  "keylist": [
+   "M",
+   "O"
+  ],
+  "ticks": 8,
+  "expect": {
+   "tab": 5,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "select3",
+  "key": "Down",
+  "ticks": 7,
+  "expect": {
+   "choice": 3
+  }
+ },
+ {
+  "id": "site3",
+  "key": "Enter",
+  "ticks": 55,
+  "expect": {
+   "near_prop": "book"
+  }
+ },
+ {
+  "id": "get3",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "book"
+  }
+ },
+ {
+  "id": "readBook",
+  "key": "K",
+  "ticks": 25,
+  "expect": {
+   "pin": true
+  }
+ },
+ {
+  "id": "put3",
+  "key": "U",
+  "ticks": 53,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "siteMap4",
+  "keylist": [
+   "M",
+   "O"
+  ],
+  "ticks": 8,
+  "expect": {
+   "tab": 5,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "select4",
+  "key": "Down",
+  "ticks": 7,
+  "expect": {
+   "choice": 4
+  }
+ },
+ {
+  "id": "site4",
+  "key": "Enter",
+  "ticks": 55,
+  "expect": {
+   "near_prop": "bread"
+  }
+ },
+ {
+  "id": "get4",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "bread"
+  }
+ },
+ {
+  "id": "breadUse",
+  "key": "K",
+  "ticks": 81,
+  "expect": {
+   "spent_food": 1,
+   "carried": ""
+  }
+ },
+ {
+  "id": "siteMap5",
+  "keylist": [
+   "M",
+   "O"
+  ],
+  "ticks": 8,
+  "expect": {
+   "tab": 5,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "select5",
+  "key": "Down",
+  "ticks": 7,
+  "expect": {
+   "choice": 5
+  }
+ },
+ {
+  "id": "site5",
+  "key": "Enter",
+  "ticks": 55,
+  "expect": {
+   "near_prop": "bread"
+  }
+ },
+ {
+  "id": "get5",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "bread"
+  }
+ },
+ {
+  "id": "put5",
+  "key": "U",
+  "ticks": 53,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "siteMap6",
+  "keylist": [
+   "M",
+   "O"
+  ],
+  "ticks": 8,
+  "expect": {
+   "tab": 5,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "select6",
+  "key": "Down",
+  "ticks": 7,
+  "expect": {
+   "choice": 6
+  }
+ },
+ {
+  "id": "site6",
+  "key": "Enter",
+  "ticks": 55,
+  "expect": {
+   "near_prop": "bread"
+  }
+ },
+ {
+  "id": "get6",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "bread"
+  }
+ },
+ {
+  "id": "put6",
+  "key": "U",
+  "ticks": 53,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "siteMap7",
+  "keylist": [
+   "M",
+   "O"
+  ],
+  "ticks": 8,
+  "expect": {
+   "tab": 5,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "select7",
+  "key": "Down",
+  "ticks": 7,
+  "expect": {
+   "choice": 7
+  }
+ },
+ {
+  "id": "site7",
+  "key": "Enter",
+  "ticks": 55,
+  "expect": {
+   "near_prop": "book"
+  }
+ },
+ {
+  "id": "get7",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "book"
+  }
+ },
+ {
+  "id": "put7",
+  "key": "U",
+  "ticks": 53,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "siteMap8",
+  "keylist": [
+   "M",
+   "O"
+  ],
+  "ticks": 8,
+  "expect": {
+   "tab": 5,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "select8",
+  "key": "Down",
+  "ticks": 7,
+  "expect": {
+   "choice": 8
+  }
+ },
+ {
+  "id": "site8",
+  "key": "Enter",
+  "ticks": 55,
+  "expect": {
+   "near_prop": "book"
+  }
+ },
+ {
+  "id": "get8",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "book"
+  }
+ },
+ {
+  "id": "put8",
+  "key": "U",
+  "ticks": 53,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "siteMap9",
+  "keylist": [
+   "M",
+   "O"
+  ],
+  "ticks": 8,
+  "expect": {
+   "tab": 5,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "select9",
+  "key": "Down",
+  "ticks": 7,
+  "expect": {
+   "choice": 9
+  }
+ },
+ {
+  "id": "site9",
+  "key": "Enter",
+  "ticks": 55,
+  "expect": {
+   "near_prop": "book"
+  }
+ },
+ {
+  "id": "get9",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "book"
+  }
+ },
+ {
+  "id": "put9",
+  "key": "U",
+  "ticks": 53,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "siteMap10",
+  "keylist": [
+   "M",
+   "O"
+  ],
+  "ticks": 8,
+  "expect": {
+   "tab": 5,
+   "screen": "map"
+  }
+ },
+ {
+  "id": "select10",
+  "key": "Down",
+  "ticks": 7,
+  "expect": {
+   "choice": 10
+  }
+ },
+ {
+  "id": "site10",
+  "key": "Enter",
+  "ticks": 55,
+  "expect": {
+   "near_prop": "box"
+  }
+ },
+ {
+  "id": "get10",
+  "key": "U",
+  "ticks": 44,
+  "expect": {
+   "carried": "box"
+  }
+ },
+ {
+  "id": "put10",
+  "key": "U",
+  "ticks": 53,
+  "expect": {
+   "carried": ""
+  }
+ }
+]

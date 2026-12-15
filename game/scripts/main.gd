@@ -86,7 +86,7 @@ var boot_args:PackedStringArray
 var recovering:=false
 
 func bind_inputs():
-    for pair in [["forward",KEY_W],["back",KEY_S],["left",KEY_A],["right",KEY_D],["sprint",KEY_SHIFT],["jump",KEY_SPACE],["ascend",KEY_E],["descend",KEY_Q],["stroll",KEY_CTRL]]:
+    for pair in [["forward",KEY_W],["back",KEY_S],["left",KEY_A],["right",KEY_D],["sprint",KEY_SHIFT],["jump",KEY_SPACE],["ascend",KEY_E],["descend",KEY_Q],["stroll",KEY_CTRL],["guard",KEY_Y]]:
         if not InputMap.has_action(pair[0]):InputMap.add_action(pair[0])
         var key=InputEventKey.new()
         key.physical_keycode=pair[1]
@@ -431,7 +431,11 @@ func _input(e):
     if not screen in ["play","bus"]:
         ui.key_pressed(k)
         return
-    if player.parkour.active and k!=KEY_ESCAPE:return
+    if player.parkour.active and k!=KEY_ESCAPE:
+        if player.parkour.climb.stage=="hang":
+            if k==KEY_SPACE:player.parkour.climb.command="up"
+            if k==KEY_X:player.parkour.climb.command="drop"
+        return
     match k:
         KEY_ESCAPE:open_page("pause")
         KEY_F1:open_page("guide")
@@ -440,6 +444,8 @@ func _input(e):
         KEY_I:open_page("services")
         KEY_L:open_page("now")
         KEY_M:open_page("map")
+        KEY_O:
+            if screen=="play" and not athletics.active:open_page("bag")
         KEY_G:open_page("trials")
         KEY_J:open_page("journal")
         KEY_N:sound.next_station()
@@ -475,7 +481,8 @@ func _input(e):
             if player.in_seat:player.stand()
             if k==KEY_4:player.ride(1,"scooter")
             else:player.ride(k-KEY_0)
-        KEY_Y:life.repair()
+        KEY_Y:
+            if player.mode!=0:life.repair()
         KEY_Q:
             if player.mode==0 and not player.water.active and not course.running:player.street.cycle()
         KEY_H:

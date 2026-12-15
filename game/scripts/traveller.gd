@@ -487,6 +487,7 @@ func _physics_process(dt):
             if maxf(world.moments.had_coffee,world.moments.meal_time)>0. and boost and not world.course.running:desired*=1.16
             if Input.is_action_pressed("stroll"):desired=intent*1.26
             if crouching:desired=intent*1.21
+            if world.hands.guarding:desired=desired.limit_length(1.36)
             if world.hands.held:desired=desired.limit_length(2.35 if world.hands.held.kind=="box" else 4.24)
             if world.life.kick.length_squared()>.0001:
                 desired+=world.life.kick

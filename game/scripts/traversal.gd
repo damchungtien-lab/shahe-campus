@@ -8,6 +8,7 @@ var world
 var windows={}
 var window_requested=false
 var active=false
+var climb=preload("res://scripts/ledge_motion.gd").new()
 var through=false
 var start=Vector3.ZERO
 var finish=Vector3.ZERO
@@ -50,6 +51,11 @@ func setup(root,traveller):
         windows[cell].append([p,hero.forward(row[3]),float(row[4]),float(row[5]),float(row[6]),int(row[7]),int(row[8])])
 
 func cancel():
+    if climb.stage!="":
+        climb.clear()
+        hero.figure.manual_grip=Vector2(-1.,-1.)
+        hero.crouching=false
+        hero._shape()
     active=false
     window_requested=false
     cooldown=.0
@@ -160,6 +166,7 @@ func attempt(aim:Vector3,manual:bool)->bool:
     if cooldown>0. or not hero.is_on_floor() or world.life.stun>0. or world.course.running:return false
     var info=near_sash(hero.global_position,Vector3.ZERO if manual else aim)
     if manual and info.is_empty():return false
+    if info.is_empty() and climb.try_grab(self,aim):return true
     if not (plan_sash(info) if not info.is_empty() else plan_obstacle(aim)):
         if not info.is_empty():
             blocked+=1
@@ -205,6 +212,9 @@ func end_vault(passed:bool):
     hero.move_and_slide()
 
 func advance(dt:float):
+    if climb.stage!="":
+        climb.step(self,dt)
+        return
     if approach_time>.0:
         var from=hero.global_position
         var step=from.lerp(footplant,minf(1.,dt/approach_time))
