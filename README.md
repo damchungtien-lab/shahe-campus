@@ -2,7 +2,7 @@
 
 以北京航空航天大学沙河校区为蓝本的非官方 3D 校园漫游游戏。可以从世纪之钟骑车去南湖，在图书馆看穹顶，傍晚到咏曼剧场弹钢琴，或放飞滑翔机俯瞰校园。
 
-**Windows x64** · **Godot 4.8** · [下载游戏](https://github.com/damchungtien-lab/shahe-campus/releases/latest) · [完整操作说明](docs/运行说明.txt) · [开发协作规则](AGENTS.md)
+**Windows x64** · **Godot 4.8** · [下载 Windows 游戏包 v0.12.0](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.12.0/Shahe-v0.12.0-win64.zip) · [更新内容](https://github.com/damchungtien-lab/shahe-campus/releases/tag/v0.12.0) · [完整操作说明](docs/运行说明.txt) · [开发协作规则](AGENTS.md)
 
 ![雨中的世纪之钟，0.12.0 Windows 实机画面](docs/screenshots/rain-012.png)
 
@@ -10,8 +10,9 @@
 
 | 你想做什么 | 操作 |
 | --- | --- |
-| 直接玩 | 在 [Releases](https://github.com/damchungtien-lab/shahe-campus/releases) 下载以 `win64.zip` 结尾的文件。完整解压，双击 `Shahe.exe`，保留同目录的 `Shahe.pck`。 |
-| 体验主线 0.12.0 | 该版本还没有发布到 Releases。请按下方步骤[从源码运行](#从源码运行)。GitHub 的 Code → Download ZIP 不含游戏 EXE。 |
+| 直接玩 | [下载 Shahe-v0.12.0-win64.zip](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.12.0/Shahe-v0.12.0-win64.zip)（约 252 MiB）。完整解压后进入 `WindLetters` 文件夹，双击 `Shahe.exe`，保留同目录的 `Shahe.pck`。 |
+| 找其他版本或校验下载 | [全部发行版](https://github.com/damchungtien-lab/shahe-campus/releases) · [v0.12.0 校验文件](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.12.0/SHA256SUMS.txt) |
+| 继续开发 | [从源码运行](#从源码运行)。GitHub 自动生成的源码压缩包不含游戏 EXE。 |
 | 已有本地构建 | 若 `build/WindLetters/` 中有 EXE 和 PCK，可双击根目录的 `启动沙河.cmd`。 |
 
 Windows 10 / 11 64 位，需要支持 Vulkan 的显卡。首次启动会编译着色器。按 Esc 调整画质，卡顿时试试“均衡”和 85% 渲染比例。普通漫游可离线游玩。
@@ -33,6 +34,8 @@ Windows 10 / 11 64 位，需要支持 Vulkan 的显卡。首次启动会编译�
 | 相机、手记、计时挑战 | P、J、G |
 
 ### 0.12.0 的校园日常
+
+[查看从 v0.9.0 到 v0.12.0 的更新](docs/releases/v0.12.0.md)
 
 跑步、攀爬、游泳和蹬车会消耗体力。负重和湿衣增加消耗，坐下休息恢复得更快。雨雪会改变车辆的制动距离，行驶中按 F 会先刹停，再寻找落脚点。六处饮水点支持空手喝水和接满水壶，水量也会改变随身重量。[查看操作和测试记录](docs/日常体验.md)
 
