@@ -91,6 +91,7 @@ func solve_pair(a,b):
     var p=xy(a.actor.position-b.actor.position)
     var radius=.712 if a.bike or b.bike else .638
     if p.length_squared()>=radius*radius or not same_floor(a.actor.position,b.actor.position):return
+    if not world.life.clear_line(a.actor.position+UP,b.actor.position+UP,5):return
     var length=p.length()
     var n=p/length if length>.0001 else Vector3.RIGHT.rotated(UP,a.index*.724)
     var correction=n*(radius-length+.001)
@@ -122,9 +123,20 @@ func against_player(p):
     if p.bike:
         var axis=p.actor.basis.z
         d-=axis*clampf(d.dot(axis),-.567,.568)
+    # Keep the carried volume out of a pedestrian as well as the backpack.
+    var held=world.hands.held
+    var carried_offset=Vector3.ZERO
     var radius=.662 if not p.bike else .613
+    if held and held.position.y>here.y and held.position.y<here.y+1.68:
+        var gap_to_prop=xy(here-held.position)
+        var margin=.32+(.259 if held.kind=="box" else (.12 if held.kind=="ball" else .05))
+        if margin-gap_to_prop.length()>radius-d.length() and world.life.clear_line(held.position,here+UP,5):
+            d=gap_to_prop
+            radius=margin
+            carried_offset=xy(held.position-pos)
     var gap=d.length()
     if gap>=radius:return
+    if not world.life.clear_line(pos+UP,here+UP,5):return
     var n=d/gap if gap>.0001 else hero.right(hero.heading)
     var depth=radius-gap
     var solved=Vector3.ZERO
@@ -135,7 +147,7 @@ func against_player(p):
         if p.offset_hit.length_squared()>1.16 and p.offset_hit.dot(n)>0.:ratio=.0
         solved=displace(p,n*depth*ratio)
         push_player(-n*(depth-solved.dot(n)+.001))
-    var passed=xy(p.actor.position-hero.global_position).dot(n)
+    var passed=xy(p.actor.position-hero.global_position-carried_offset).dot(n)
     if passed<radius-.0005:displace(p,n*(radius-passed))
     human_contacts+=1
 

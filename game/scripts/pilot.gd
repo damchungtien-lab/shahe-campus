@@ -8,6 +8,22 @@ var results=[]
 var keys=[]
 var failures=0
 var camera_pass={}
+var divider:StaticBody3D
+
+# Thin partition for repeatable occlusion tests. Created only by a QA recipe.
+func partition(where):
+    if divider:
+        divider.free()
+        divider=null
+    if where.is_empty():return
+    divider=StaticBody3D.new()
+    var collider=CollisionShape3D.new()
+    collider.shape=BoxShape3D.new()
+    collider.shape.size=Vector3(4.,2.6,.06)
+    divider.add_child(collider)
+    world.add_child(divider)
+    divider.position=Blocks.position3(where)
+
 var frame_counter=0
 var recording_dir=""
 var csv=[]
@@ -71,6 +87,7 @@ func run(root,path):
                 m.position=Vector2(item.click[0],item.click[1])*px
                 Input.parse_input_event(m)
                 Input.flush_buffered_events()
+        if item.has("partition"):partition(item.partition)
         if item.has("pos"):
             p.teleport(Blocks.position3(item.pos),deg_to_rad(item.get("heading",180.)))
             await get_tree().physics_frame
@@ -133,6 +150,7 @@ func run(root,path):
             "range":instrument.played.size(),"held":instrument.down.size(),"pedal":instrument.pedal,
             "keys_view":instrument.angle,"take":instrument.rec,"playback":instrument.replay,
             "events":instrument.score.size(),"octave":instrument.shift,"exported":not instrument.saved_file.is_empty()})
+        row.merge(world.hands.inspect())
         var personal=world.life.spacing
         row.merge({"bodies":personal.human_contacts,"seated":personal.seat_contacts,"animals":personal.pet_contacts,
             "pairs":personal.pair_contacts,"nearest_npc":personal.nearest,"nearest_pet":personal.nearest_cat,

@@ -170,8 +170,8 @@ func release(dt:float):
         immunity=3.2
         world.announce("回到校园   ·   可以继续探索")
 
-func clear_line(a:Vector3,b:Vector3)->bool:
-    var q=PhysicsRayQueryParameters3D.create(a,b,1,[hero.get_rid()])
+func clear_line(a:Vector3,b:Vector3,mask:=1)->bool:
+    var q=PhysicsRayQueryParameters3D.create(a,b,mask,[hero.get_rid()])
     return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 func fall(speed:float):
@@ -272,14 +272,16 @@ func update_resident(p,dt:float):
     if not p.actor:return
     if p.shove.length_squared()>.005:
         var dx=p.shove*dt
-        var a=p.actor.position+Vector3.UP*.653
-        if clear_line(a,a+dx+p.shove.normalized()*.275):
+        var center=p.actor.position+p.offset_hit
+        var a=center+Vector3.UP*.653
+        if clear_line(a,a+dx+p.shove.normalized()*.275,5) and spacing.can_move(center+dx):
             p.offset_hit+=dx
         else:p.shove=Vector3.ZERO
         p.shove=p.shove.move_toward(Vector3.ZERO,dt*10.52)
     p.avoid_time=maxf(0.,p.avoid_time-dt)
     if p.stunned<=.0 and p.avoid_time<=.0:
-        p.offset_hit=p.offset_hit.move_toward(Vector3.ZERO,dt*(1.56 if p.hurt>0. else .604))
+        var corrected=p.offset_hit.move_toward(Vector3.ZERO,dt*(1.56 if p.hurt>0. else .604))
+        if spacing.can_move(p.actor.position+corrected):p.offset_hit=corrected
     p.actor.position+=p.offset_hit
     if p.stunned>.0:
         var u=clampf(p.stunned/.76,.0,1.)
@@ -378,6 +380,7 @@ func _physics_process(dt):
     var free=hero.visible and world.screen=="play" and not hero.street.active and not hero.in_seat and not hero.water.active and hero.mode!=3 and not world.course.running
     if free:
         for d in world.traffic.cars:traffic_and_player(d)
+    spacing.space=get_world_3d().direct_space_state
     if step%3==0:local_contacts()
     for p in world.people.live:
         if p.claimed:continue

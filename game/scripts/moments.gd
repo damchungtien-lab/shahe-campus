@@ -112,7 +112,7 @@ func detect():
     var closest=world.people.near_person(p,2.76)
     if closest:
         var host=closest.type=="host"
-        offer("talk","和"+closest.full_name+"聊聊",closest,p.distance_to(closest.where)*(.37 if host else .6)+(.0 if host else 2.3))
+        offer("talk","和"+closest.full_name+"聊聊",closest,p.distance_to(closest.actor.position)*(.37 if host else .6)+(.0 if host else 2.3))
     if world.fauna:world.fauna.offer(self,p)
     var distance=p.distance_to(piano_pos)
     if distance<3.03:offer("piano","弹一会儿钢琴",null,distance*.38)
@@ -139,7 +139,7 @@ func detect():
     for row in world.metadata.seats:
         var pos=Blocks.position3(row)
         var gap=p.distance_to(pos)
-        if gap<2.12 and not world.people.filled(pos):offer("sit","在这里坐一会儿",row,gap*.51+.46)
+        if gap<2.12 and not world.people.filled(pos) and world.life.clear_line(p+Vector3.UP*1.24,pos+Vector3.UP*.89,5):offer("sit","在这里坐一会儿",row,gap*.51+.46)
     var nearby=hero.street.options()
     if not nearby.is_empty():
         secondary="F   "+nearby[2]+("      Q  换车" if hero.street.alternate else "")

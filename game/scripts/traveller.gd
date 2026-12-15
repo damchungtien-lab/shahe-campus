@@ -146,6 +146,7 @@ func forward(a:float)->Vector3:return Vector3(sin(a),0,cos(a))
 func right(a:float)->Vector3:return Vector3(-cos(a),0,sin(a))
 
 func teleport(pos:Vector3,angle:float):
+    world.hands.interrupt()
     if street.active:street.cancel()
     if world.life:
         world.life.stun=.0
@@ -486,6 +487,7 @@ func _physics_process(dt):
             if maxf(world.moments.had_coffee,world.moments.meal_time)>0. and boost and not world.course.running:desired*=1.16
             if Input.is_action_pressed("stroll"):desired=intent*1.26
             if crouching:desired=intent*1.21
+            if world.hands.held:desired=desired.limit_length(2.35 if world.hands.held.kind=="box" else 4.24)
             if world.life.kick.length_squared()>.0001:
                 desired+=world.life.kick
                 world.life.kick=world.life.kick.move_toward(Vector3.ZERO,dt*10.)
@@ -551,6 +553,7 @@ func _physics_process(dt):
         jump_pending=false
         var was_floor=is_on_floor()
         var impact=-velocity.y
+        if mode==WALK and world.hands.held:velocity=world.hands.limit_walk(velocity,dt)
         var before_hit=velocity
         move_and_slide()
         if mode==WALK and water.maybe_enter(impact):return
@@ -582,7 +585,7 @@ func _physics_process(dt):
             if dancing and is_on_floor():anim="dance"
             if crouching and is_on_floor():anim="crouch"
             if gesture_time>0 and is_on_floor() and not crouching:anim=gesture
-            figure.carrying="latte" if not world.athletics.active and world.moments.had_coffee>74. and speed<3. else ""
+            figure.carrying="latte" if not world.hands.busy() and not world.athletics.active and world.moments.had_coffee>74. and speed<3. else ""
             figure.animate(dt,speed,anim)
             parkour.air_pose(dt)
             if is_on_floor() and anim=="walk" and not steps.ramp.is_empty():

@@ -60,6 +60,7 @@ var prefs=preload("res://scripts/preferences.gd").new()
 var course=preload("res://scripts/course.gd").new()
 var sound=preload("res://scripts/sound.gd").new()
 var life=preload("res://scripts/campus_life.gd").new()
+var hands=preload("res://scripts/hands.gd").new()
 var athletics=preload("res://scripts/athletics.gd").new()
 var moments=preload("res://scripts/moments.gd").new()
 var ui
@@ -177,6 +178,8 @@ func _ready():
         life.setup(self)
         add_child(athletics)
         athletics.setup(self)
+        add_child(hands)
+        hands.setup(self)
         projection=preload("res://scripts/projection.gd").new()
         add_child(projection)
         projection.initialize(self)
@@ -285,6 +288,7 @@ func enter(restore:=true):
     if projection:projection.stop()
     journey.begin(restore)
     life.begin()
+    hands.reset()
     if fauna:fauna.restart()
     intro_clock=1.9
     fading=.54
@@ -378,6 +382,7 @@ func _input(e):
             if key in [KEY_ESCAPE,KEY_F,KEY_X]:player.street.cancel()
         return
     if screen=="play" and athletics.active and athletics.input(e):return
+    if screen=="play" and hands.input(e):return
     if e is InputEventMouseMotion:
         if screen in ["play","photo"]:player.mouse_motion(e.relative)
         elif screen=="bus":

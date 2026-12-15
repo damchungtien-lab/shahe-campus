@@ -1,0 +1,260 @@
+[
+ {
+  "id": "blockedPickup",
+  "pos": [
+   3.28,
+   0.2,
+   268.73
+  ],
+  "partition": [
+   3.28,
+   1.2,
+   268.21
+  ],
+  "ticks": 53,
+  "expect": {
+   "near_prop": ""
+  }
+ },
+ {
+  "id": "noReach",
+  "key": "U",
+  "ticks": 35,
+  "expect": {
+   "carried": ""
+  }
+ },
+ {
+  "id": "blockedTalk",
+  "pos": [
+   13.49,
+   0.2,
+   262.09
+  ],
+  "partition": [
+   13.49,
+   1.2,
+   261.68
+  ],
+  "ticks": 41,
+  "expect": {
+   "action": ""
+  }
+ },
+ {
+  "id": "blockedHand",
+  "key": "K",
+  "ticks": 24,
+  "expect": {
+   "hits": 0,
+   "wanted": 0
+  }
+ },
+ {
+  "id": "noWall",
+  "partition": [],
+  "ticks": 17,
+  "expect": {
+   "action": "talk"
+  }
+ },
+ {
+  "id": "getParcel",
+  "pos": [
+   4.65,
+   0.2,
+   268.67
+  ],
+  "ticks": 25
+ },
+ {
+  "id": "raise",
+  "key": "U",
+  "ticks": 38,
+  "expect": {
+   "carried": "box"
+  }
+ },
+ {
+  "id": "carryWall",
+  "partition": [
+   4.65,
+   1.2,
+   267.34
+  ],
+  "keys": [
+   "W"
+  ],
+  "ticks": 37,
+  "expect": {
+   "carried": "box",
+   "obstructed": [
+    1,
+    50
+   ],
+   "speed": [
+    0,
+    0.1
+   ],
+   "prop_z": [
+    267.53,
+    267.58
+   ]
+  }
+ },
+ {
+  "id": "stopWall",
+  "keys": [],
+  "ticks": 66,
+  "expect": {
+   "carried": "",
+   "prop_y": [
+    0.2,
+    0.3
+   ],
+   "prop_z": [
+    267.52,
+    268.6
+   ]
+  },
+  "key": "X"
+ },
+ {
+  "id": "ballStart",
+  "partition": [],
+  "pos": [
+   3.28,
+   0.2,
+   268.64
+  ],
+  "ticks": 21,
+  "expect": {
+   "near_prop": "ball"
+  }
+ },
+ {
+  "id": "hold",
+  "key": "U",
+  "ticks": 35,
+  "expect": {
+   "carried": "ball"
+  }
+ },
+ {
+  "id": "throw",
+  "key": "K",
+  "pitch": 9,
+  "ticks": 21,
+  "expect": {
+   "prop_passes": 1
+  }
+ },
+ {
+  "id": "pause",
+  "key": "M",
+  "ticks": 47,
+  "expect": {
+   "screen": "map",
+   "prop_z": [
+    266.4,
+    267.1
+   ]
+  }
+ },
+ {
+  "id": "stay",
+  "ticks": 60,
+  "expect": {
+   "screen": "map",
+   "prop_z": [
+    266.4,
+    267.1
+   ]
+  }
+ },
+ {
+  "id": "unpause",
+  "key": "M",
+  "ticks": 50,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "id": "resume",
+  "ticks": 53,
+  "expect": {
+   "prop_z": [
+    253,
+    264
+   ],
+   "prop_bounces": [
+    1,
+    5
+   ]
+  }
+ },
+ {
+  "id": "track",
+  "pos": [
+   379,
+   0.22,
+   330.1
+  ],
+  "heading": 0,
+  "time": 14,
+  "ticks": 54,
+  "expect": {
+   "near_prop": "ball"
+  }
+ },
+ {
+  "id": "trackPickup",
+  "key": "U",
+  "ticks": 49,
+  "expect": {
+   "carried": "ball"
+  }
+ },
+ {
+  "id": "trackRelease",
+  "key": "K",
+  "ticks": 41,
+  "expect": {
+   "prop_passes": 2,
+   "ball_contacts": 1,
+   "hits": 0,
+   "wanted": 0
+  }
+ },
+ {
+  "id": "freshBottle",
+  "pos": [
+   377.7,
+   0.24,
+   330.1
+  ],
+  "heading": 0,
+  "ticks": 45,
+  "expect": {
+   "near_prop": "water"
+  }
+ },
+ {
+  "id": "flaskLift",
+  "key": "U",
+  "ticks": 52,
+  "expect": {
+   "carried": "water"
+  }
+ },
+ {
+  "id": "takeBike",
+  "key": "1",
+  "ticks": 69,
+  "expect": {
+   "mode": 1,
+   "carried": ""
+  }
+ }
+]

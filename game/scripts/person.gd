@@ -403,6 +403,8 @@ func lean_offset()->float:
     return .021*gait*sin(phase)
 
 
+var manual_grip:=Vector2(-1.,-1.)
+
 func shape_hands(dt:float,action:String):
     if joints.size()<47:return
     # Thumb opposition plus a graded curve from index finger to little finger.
@@ -417,6 +419,7 @@ func shape_hands(dt:float,action:String):
         if s==1 and hello.lift>0.:w=lerpf(w,.047+.025*hello.swing,hello.weight)
         if action=="drink" and s==1:w=.54
         if action=="pet":w=.11
+        if manual_grip[s]>=.0:w=manual_grip[s]
         grasp[s]=lerpf(grasp[s],w,1.-exp(-dt*13.)) if grasp[s]>=0 else w
         if absf(relaxed[s]-grasp[s])<(.009 if lod==0 else .158) and not (s==1 and hello.weight>0.):continue
         relaxed[s]=grasp[s]

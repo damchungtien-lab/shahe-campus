@@ -1,0 +1,261 @@
+[
+ {
+  "id": "home",
+  "ticks": 42,
+  "pos": [
+   2.65,
+   0.2,
+   268.8
+  ],
+  "heading": 180,
+  "time": 16.0,
+  "expect": {
+   "near_prop": "ball"
+  }
+ },
+ {
+  "id": "lift",
+  "ticks": 53,
+  "key": "U",
+  "yaw": 102,
+  "expect": {
+   "carried": "ball"
+  }
+ },
+ {
+  "id": "pass",
+  "ticks": 17,
+  "key": "K",
+  "expect": {
+   "prop_passes": 1,
+   "carried": "",
+   "prop_speed": [
+    6,
+    9
+   ]
+  }
+ },
+ {
+  "id": "bounce",
+  "ticks": 90,
+  "expect": {
+   "prop_z": [
+    256,
+    264
+   ],
+   "prop_y": [
+    0.19,
+    1.1
+   ],
+   "prop_bounces": [
+    1,
+    5
+   ]
+  }
+ },
+ {
+  "id": "carton",
+  "ticks": 42,
+  "pos": [
+   4.65,
+   0.2,
+   268.71
+  ],
+  "heading": 180,
+  "time": 16.0,
+  "expect": {
+   "near_prop": "box"
+  }
+ },
+ {
+  "id": "carry",
+  "ticks": 53,
+  "key": "U",
+  "yaw": 102,
+  "expect": {
+   "carried": "box"
+  }
+ },
+ {
+  "id": "carried",
+  "ticks": 36,
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "yaw": 180,
+  "expect": {
+   "speed": [
+    2.2,
+    2.5
+   ],
+   "carried": "box"
+  }
+ },
+ {
+  "id": "stopped",
+  "ticks": 16,
+  "keys": [],
+  "expect": {
+   "obstructed": 0
+  }
+ },
+ {
+  "id": "put",
+  "ticks": 53,
+  "key": "U",
+  "expect": {
+   "carried": "",
+   "prop_y": [
+    0.21,
+    0.32
+   ]
+  }
+ },
+ {
+  "id": "again",
+  "ticks": 42,
+  "key": "U",
+  "expect": {
+   "carried": "box"
+  }
+ },
+ {
+  "id": "flask",
+  "ticks": 42,
+  "pos": [
+   5.97,
+   0.2,
+   268.67
+  ],
+  "heading": 180,
+  "time": 16.0,
+  "expect": {
+   "carried": "",
+   "prop_z": [
+    265,
+    267
+   ],
+   "near_prop": "water"
+  }
+ },
+ {
+  "id": "water",
+  "ticks": 38,
+  "key": "U",
+  "expect": {
+   "carried": "water"
+  }
+ },
+ {
+  "id": "sip",
+  "ticks": 31,
+  "key": "K",
+  "yaw": 102,
+  "expect": {
+   "manual": "drink"
+  }
+ },
+ {
+  "id": "drank",
+  "ticks": 52,
+  "expect": {
+   "drinks": 1
+  }
+ },
+ {
+  "id": "letgo",
+  "ticks": 73,
+  "key": "X",
+  "expect": {
+   "carried": "",
+   "prop_y": [
+    0.12,
+    0.3
+   ]
+  }
+ },
+ {
+  "id": "miss",
+  "ticks": 42,
+  "pos": [
+   13.49,
+   0.2,
+   263.25
+  ],
+  "heading": 180,
+  "time": 16.0,
+  "expect": {
+   "hits": 0
+  }
+ },
+ {
+  "id": "missed",
+  "ticks": 42,
+  "key": "K",
+  "expect": {
+   "hits": 0,
+   "wanted": 0
+  }
+ },
+ {
+  "id": "meet",
+  "ticks": 42,
+  "pos": [
+   13.49,
+   0.2,
+   262.09
+  ],
+  "heading": 180,
+  "time": 16.0,
+  "expect": {
+   "action": "talk"
+  }
+ },
+ {
+  "id": "contact",
+  "ticks": 12,
+  "click": [
+   540,
+   360
+  ],
+  "yaw": 83,
+  "expect": {
+   "hits": 1,
+   "wanted": 1
+  }
+ },
+ {
+  "id": "recover",
+  "ticks": 44,
+  "expect": {
+   "hits": 1,
+   "manual": ""
+  }
+ },
+ {
+  "id": "fall",
+  "ticks": 42,
+  "pos": [
+   2.65,
+   8.0,
+   268.8
+  ],
+  "heading": 180,
+  "time": 16.0,
+  "expect": {
+   "ground": false
+  }
+ },
+ {
+  "id": "land",
+  "ticks": 69,
+  "expect": {
+   "ground": true,
+   "health": [
+    70,
+    90
+   ]
+  }
+ }
+]

@@ -281,7 +281,7 @@ func near_person(p:Vector3,radius:=2.65):
         if k.claimed or k.stunned>.0 or (k.type=="bike" and k.velocity>2.):continue
         var d=p.distance_to(k.actor.position)
         if k.type=="host":d*=.78
-        if d<threshold:
+        if d<threshold and k.actor.visible and world.life.clear_line(p+Vector3.UP*1.26,k.actor.position+Vector3.UP*(.91 if k.type=="sit" else 1.26),5):
             threshold=d
             best=k
     return best

@@ -279,6 +279,7 @@ func ambient_ui():
     if player.dancing:tips="B   结束跳舞       N   换一首歌"
     if player.crouching and not player.parkour.active:tips="C   站起       WASD   蹲行"
     if player.water.active:tips="Q   下潜      E   上浮      SHIFT   加速      空格   蹬水      F   回岸"
+    if world.hands.hint!="":tips=world.hands.hint
     if aboard:tips="鼠标   环顾      M   地图      F   下车"
     if route.running:tips="X   结束计时      "+("SHIFT   加速" if not flying else "A / D   转向      E / Q   升降")
     if world.athletics.active:scoreboard()

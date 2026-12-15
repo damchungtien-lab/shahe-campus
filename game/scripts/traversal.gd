@@ -165,6 +165,7 @@ func attempt(aim:Vector3,manual:bool)->bool:
             blocked+=1
             if manual:world.announce("窗台另一侧空间不足")
         return false
+    world.hands.interrupt()
     takeoff=hero.velocity
     var speed=Vector2(takeoff.x,takeoff.z).length()
     var dist=Vector2(finish.x-start.x,finish.z-start.z).length()
