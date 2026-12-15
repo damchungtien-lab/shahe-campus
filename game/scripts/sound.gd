@@ -110,7 +110,7 @@ func at(id:String,where:Vector3,gain:=.33,pitch:=1.,reach:=65.):
     s.stream=clip(id)
     s.global_position=where
     s.max_distance=reach
-    s.unit_size=4. if reach<122. else 42.
+    s.unit_size=(7. if id.begins_with("court_") else 4.) if reach<122. else 42.
     s.volume_db=linear_to_db(maxf(.00001,gain))
     s.pitch_scale=pitch
     s.play()
@@ -203,7 +203,7 @@ func _process(dt):
     fade("fountain",.122*near_pool*amb if world.climate.jet_obj.visible else .0,dt)
     fade("courtyard",(.014+minf(.077,.0066*close_people))*live*(.61 if indoor else 1.)*(1.0-.8*env.darkness),dt)
     fade("insects",.083*env.darkness*(1.-env.rain)*amb*(1.-env.snowfall),dt)
-    fade("birds",.077*(1.-env.rain)*(1.-env.darkness)*amb*(1.-env.snowfall*.63),dt)
+    fade("birds",(.023 if world.athletics.active else .071)*(1.-env.rain)*(1.-env.darkness)*amb*(1.-env.snowfall*.63),dt)
     var speed=absf(hero.ground_speed)
     fade("tires",.087*smoothstep(0.,8.,speed)*active if hero.mode==1 else .0,dt)
     loops.tires.pitch_scale=clampf(.48+speed*.091,.48,1.82)
@@ -216,6 +216,7 @@ func _process(dt):
     var channel=radio if radio>=0 else (1 if flight or hero.mode==2 else (2 if env.darkness>.54 else 0))
     var mix=score*(.38 if world.screen=="title" else .186)
     if world.screen in ["talk","journal","pause","map","settings"]:mix*=.56
+    if world.athletics.active:mix*=.72
     if dive:mix*=.44
     if world.projection and world.projection.active:mix*=1.-world.projection.gain
     if world.screen=="piano" or not music_on:mix=0.

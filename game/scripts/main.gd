@@ -59,6 +59,7 @@ var prefs=preload("res://scripts/preferences.gd").new()
 var course=preload("res://scripts/course.gd").new()
 var sound=preload("res://scripts/sound.gd").new()
 var life=preload("res://scripts/campus_life.gd").new()
+var athletics=preload("res://scripts/athletics.gd").new()
 var moments=preload("res://scripts/moments.gd").new()
 var ui
 var fauna=preload("res://scripts/fauna.gd").new()
@@ -172,6 +173,8 @@ func _ready():
         moments.initialize(self)
         add_child(life)
         life.setup(self)
+        add_child(athletics)
+        athletics.setup(self)
         projection=preload("res://scripts/projection.gd").new()
         add_child(projection)
         projection.initialize(self)
@@ -212,6 +215,9 @@ func inspect(path:String):
 
 func change(id:String):
     var prior=screen
+    if athletics.active and id!="play":
+        athletics.pressed=0
+        athletics.charge=.0
     screen=id
     frozen=not id in ["play","bus","title"]
     player.active=(id=="play" or id=="photo") and not (course.running and course.remaining>0.)
@@ -238,6 +244,7 @@ func back():
     sound.emit("click",.114,.91)
 
 func to_title():
+    if athletics.active:athletics.stop(true)
     if player.street.active:player.street.cancel()
     if journey.active:
         journey.save_now()
@@ -293,6 +300,7 @@ func update_title(dt:float):
     camera.fov=52.9
 
 func travel(pos:Vector3,yaw:float,label:String):
+    if athletics.active:athletics.stop(true)
     if traffic.player_aboard:moments.leave_bus()
     if course.running:course.cancel(false)
     resume_play()
@@ -301,6 +309,7 @@ func travel(pos:Vector3,yaw:float,label:String):
     fading=.46
 
 func start_trial(index:int):
+    if athletics.active:athletics.stop(true)
     if traffic.player_aboard:moments.leave_bus()
     if player.in_seat:player.stand()
     resume_play()
@@ -364,6 +373,7 @@ func _input(e):
             var key=e.physical_keycode if e.physical_keycode else e.keycode
             if key in [KEY_ESCAPE,KEY_F,KEY_X]:player.street.cancel()
         return
+    if screen=="play" and athletics.active and athletics.input(e):return
     if e is InputEventMouseMotion:
         if screen in ["play","photo"]:player.mouse_motion(e.relative)
         elif screen=="bus":

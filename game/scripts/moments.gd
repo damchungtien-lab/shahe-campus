@@ -101,12 +101,13 @@ func detect():
         return
     var p=hero.global_position
     if absf(hero.ground_speed)>3.9:return
-    if hero.parkour.active:return
+    if hero.parkour.active or world.athletics.active:return
     if hero.is_on_floor():
         var bay=hero.parkour.near_sash(p)
         if not bay.is_empty():
             var elevated=bay[5]>0 and bay[1].dot(p-bay[0])<.0 and world.wings.locate(p)>=0
             offer("vault","翻窗出去  ·  高处会受伤" if elevated else "翻过窗台  ·  也可按空格",null,-.56)
+    world.athletics.offer(self,p)
     world.interiors.offer(self,p)
     var closest=world.people.near_person(p,2.76)
     if closest:
@@ -152,6 +153,7 @@ func detect():
 func interact():
     detect()
     match command:
+        "sport":world.athletics.begin(candidate)
         "vault":hero.parkour.window_requested=true
         "stand":hero.stand()
         "lift","exhibit":world.interiors.invoke(command,candidate)

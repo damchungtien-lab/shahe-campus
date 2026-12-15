@@ -2,7 +2,11 @@
 from build_world import build
 import routes
 if __name__=='__main__':
-    import reading, fittings
+    import reading, fittings, equipment
+    equipment.basket()
+    equipment.soccer()
+    equipment.tennis()
+    equipment.volleyball()
     reading.kit()
     fittings.run()
     build()

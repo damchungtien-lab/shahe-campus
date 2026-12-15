@@ -107,13 +107,23 @@ func run(root,path):
         if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
         var fps=(Engine.get_frames_drawn()-frames)*1000./maxi(1,Time.get_ticks_msec()-ms)
         var row={"id":item.get("id",""),"pos":[p.position.x,p.position.y,p.position.z],"mode":p.mode,"speed":p.ground_speed,"move":start.distance_to(p.position),"yaw":rad_to_deg(p.heading),"game_fps":fps,"ground":p.is_on_floor(),"photo":p.photo,"ok":true}
-        row.merge({"air":p.road.air,"airtime":p.road.last_time,"range":p.road.travel,"takeoffs":p.road.launches,
-            "landings":p.road.landings,"peak":p.road.peak,"track":p.road.stage,"tilt":rad_to_deg(p.road.pitch),
+        row.merge({"air":p.road.air,"airtime":p.road.last_time,"jump_distance":p.road.travel,"takeoffs":p.road.launches,
+            "jump_landings":p.road.landings,"peak":p.road.peak,"track":p.road.stage,"tilt":rad_to_deg(p.road.pitch),
             "grade":rad_to_deg(p.road.grade),"slip":p.road.slip,"touchdown":p.road.touchdown,"along":p.road.along})
         row.merge({"vaulting":p.parkour.active,"crossed":p.parkour.crossed,"vaults":p.parkour.cleared,
             "barred":p.parkour.blocked,"vertical":p.velocity.y,"height":p.position.y,
             "last_vault":p.parkour.last_kind,"impact":p.parkour.last_impact,
             "support":p.parkour.hand_contact.length(),"vault_phase":p.parkour.phase})
+        var court=world.athletics
+        var orb=court.ball
+        row.merge({"sport":court.kind,"court":court.court_id,"holding":court.owner_id,"last_touch":court.last_shooter,
+            "team":court.squad.size(),"assist":court.aiming,"points":court.score[0],"opponent":court.score[1],
+            "shots":court.shots,"passes":court.passes,"steals":court.steals,"returns":court.returns,"catches":court.catches,
+            "bounces":orb.surface_hits,"rim":orb.rim_hits,"net":orb.net_hits,"board":orb.board_hits,"post":orb.post_hits,
+            "ballpos":[orb.p.x,orb.p.y,orb.p.z],"bvel":[orb.v.x,orb.v.y,orb.v.z],"bheight":orb.p.y,"bspeed":orb.v.length(),
+            "round_end":court.round_over,"squad_ball":str(court.squad[2].position) if court.squad.has(2) else "","squad_err":court.squad[2].motion.contact_error if court.squad.has(2) else .0,
+            "sport_event":court.last_event,"held_time":court.charge,"guide":court.guide.size(),"rally":court.rally,
+            "best_rally":court.best_rally,"contact_error":court.actor.contact_error,"juggle":court.rhythm,"hand_flips":court.hand_flips,"sport_badge":world.journey.state.badges.has("courts")})
         var diary=world.journey
         var album=diary.state
         row.merge({"screen":world.screen,"action":world.moments.command,"person":world.moments.person,"time":world.climate.time_label(),"weather":world.climate.mode,"cat":world.fauna.follower!=null,"called":world.fauna.call_time>0.,"saved":world.archive.current.size()>0,"recovered":world.archive.recovered,"slot":world.archive.slot,"letters":album.letters.size(),"subjects":diary.subject,"photos":album.album_count,"route":album.delivery,"badges":album.badges.size(),"choice":world.ui.selection,"tab":world.ui.tab,"sit":p.in_seat,"race":world.course.running,"event":world.course.event,"trial_time":world.course.elapsed,"record":world.course.old_record,"segment":world.course.segment,"music":world.moments.tuned,"pin":diary.pin.is_finite(),"badge":album.badges.has(item.get("badge","")),"rt":world.ray_on and world.ray.loaded,"rt_count":world.ray.trace_count,"clean":world.clean,"quality":world.prefs.prefs.quality,"sound":world.sound.measured})

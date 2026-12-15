@@ -104,6 +104,7 @@ func popups():
         var x=mx-ww*.5
         var y=85.-8.*(1.-alpha)
         if world.course.running:y=137.
+        if world.athletics.active:y=h-241.
         if world.screen=="piano":y=59.
         wash(x,y-26.,ww,52,Color(NAVY,.83*alpha))
         stroke(x,y-26.,x,y+26.,Color(GOLD,alpha),3.1)
@@ -183,7 +184,7 @@ func ambient_ui():
     var flying=player.mode==3
     var aboard=world.screen=="bus"
     var target=target_point()
-    if not world.interiors.room_name.is_empty() and not route.running:
+    if not world.athletics.active and not world.interiors.room_name.is_empty() and not route.running:
         var l=world.interiors
         var extent=width_of(l.room_name,19)+112.
         wash(mx-extent/2,110,extent,46,Color(NAVY,.76))
@@ -192,7 +193,7 @@ func ambient_ui():
     fade(0,h-173,w,173,Color(NAVY,.0),Color(NAVY,.39),true)
     fade(0,0,w,101,Color(NAVY,.29),Color(NAVY,.0),true)
     minimap()
-    if target.is_finite():aim_world(target,source.distance_to(target))
+    if target.is_finite() and not world.athletics.active:aim_world(target,source.distance_to(target))
     pen(w-51.,47.,sky.time_label(),34,TEXT,NUM,2,-1,true)
     pen(w-134.,48.,"第 %d 天     %s"%( [int(sky.day),sky.weather_label()] ),20,TEXT,null,2,-1,true)
     if maxf(a.had_coffee,a.meal_time)>.1:
@@ -269,7 +270,8 @@ func ambient_ui():
     if player.water.active:tips="Q   下潜      E   上浮      SHIFT   加速      空格   蹬水      F   回岸"
     if aboard:tips="鼠标   环顾      M   地图      F   下车"
     if route.running:tips="X   结束计时      "+("SHIFT   加速" if not flying else "A / D   转向      E / Q   升降")
-    pen(w-55.,h-50.,tips,18,TEXT,null,2,855.,true)
+    if world.athletics.active:scoreboard()
+    else:pen(w-55.,h-50.,tips,18,TEXT,null,2,855.,true)
     race_time()
     status()
     popups()
@@ -439,4 +441,86 @@ func aftermath():
     pen(mx,my-44.,"被巡逻队拦下" if caught else "暂时失去意识",65,color,WEN,1)
     stroke(mx-105,my+18.,mx+105,my+18.,color,2.)
     pen(mx,my+65.,"通缉解除    ·    返回世纪之钟" if caught else "送往沙河门诊部    ·    生命恢复",23,Color(TEXT,f),zh,1)
+
+
+func scoreboard():
+    var game=world.athletics
+    var tint=Color(game.COLOR[game.kind])
+    var label=game.TITLE[game.kind]
+    var primary=game.MAIN[game.kind]
+    var other=game.ALT[game.kind]
+    if not game.with_team and not game.is_net():other="低传"
+    if game.is_net() and game.owner_id==0:primary="发球"
+    var mode="对抗" if game.with_team else "单练"
+    var marker=game.to_global(game.ball.p)
+    var view=world.camera
+    if game.aiming and game.is_net() and game.last_shooter==2 and game.owner_id<0 and game.restart<=.0 and not game.round_over:
+        # Project the circle in the plane of the surface so its depth and
+        # size are legible while the camera orbits an incoming lob.
+        var landing=game.incoming_landing()
+        var radius=.31+clampf(game.ball.p.y*.086,.0,.35)
+        if landing.z<.0 and not game.first_bounce:
+            var arc=PackedVector2Array()
+            for i in 29:
+                var a=TAU*i/28.
+                var q=game.to_global(landing+Vector3(sin(a),.0,cos(a))*radius)
+                if view.is_position_behind(q):break
+                arc.append(view.unproject_position(q))
+            if arc.size()==29:
+                draw_polyline(arc,Color("1529388c"),4.6,true)
+                draw_polyline(arc,Color(tint,.98),2.25,true)
+    var tracked=not view.is_position_behind(marker)
+    if tracked:
+        var center=view.unproject_position(marker)
+        var rad=clampf(15.-.47*marker.distance_to(view.global_position),5.5,12.)
+        if game.kind=="tennis" and game.owner_id<0:
+            draw_arc(center,rad,.0,TAU,24,Color("14242abe"),3.,true)
+            draw_arc(center,rad,.0,TAU,24,Color(tint,.8),1.4,true)
+        if game.owner_id<0 and game.restart<=.0 and (game.ball.p-game.local_hero()).length()>5.:
+            diamond(center-Vector2(.0,rad+17.),5.,tint)
+        tracked=Rect2(36.,99.,w-72.,h-236.).has_point(center)
+    if not tracked and game.owner_id!=0:
+        var ray=marker-player.global_position
+        var bearing=atan2(ray.x,ray.z)-player.view_yaw
+        var point=mid+Vector2(-sin(bearing)*(mx-92.),-cos(bearing)*(my-174.))
+        diamond(point,17.,Color(NAVY,.77))
+        diamond(point,8.,tint)
+        pen(point.x,point.y+32.,"%d m"%roundi(ray.length()),18,TEXT,NUM,1,-1,true)
+    for i in game.guide.size():
+        var t=game.guide[i]
+        if view.is_position_behind(t):continue
+        var pt=view.unproject_position(t)
+        if i+1==game.guide.size():
+            draw_arc(pt,11.,.0,TAU,22,tint,2.42,true)
+            draw_circle(pt,3.1,TEXT)
+        else:draw_circle(pt,2.65,Color(tint,.88))
+    wash(mx-209.,40.,418.,69.,Color(NAVY,.892))
+    stroke(mx-209.,40.,mx-209.,109.,tint,4.)
+    pen(mx-181.,75.,label,25,tint,zh)
+    pen(mx-112.,75.,mode,18,TEXT,zh)
+    var text="%02d   ·   %02d"%[game.score[0],game.score[1]]
+    if not game.with_team:text="%02d"%game.score[0]
+    pen(mx+31.,75.,text,31,TEXT,NUM,1)
+    var attempts=("%d 拍"%game.rally if game.is_net() else "%d 次"%game.shots)
+    pen(mx+181.,75.,attempts,19,Color(TEXT,.83),zh,2)
+    if game.announce_left>.0:
+        var alpha=smoothstep(0.,.36,game.announce_left)
+        pen(mx,151.,game.announce_text,25,Color(tint,alpha),zh,1,-1,true)
+    if game.pressed:
+        var val=clampf(game.meter_power()/1.2,0.,1.)
+        var perfect=game.ideal_power/1.2
+        wash(mx-161.,h-192.,322.,63.,Color(NAVY,.86))
+        pen(mx,h-171.,(primary if game.pressed==1 else other)+"    "+str(roundi(val*100.))+"%",18,TEXT,zh,1)
+        wash(mx-136.,h-151.,272.,6.,Color(TEXT,.29))
+        if game.aiming:wash(mx-136.+(perfect-.05)*272.,h-153.,27.2,10.,Color("80d197"))
+        wash(mx-136.,h-151.,val*272.,6.,tint)
+        stroke(mx-136.+val*272.,h-158.,mx-136.+val*272.,h-140.,TEXT,2.)
+    elif game.is_net() and game.can_return(0):
+        wash(mx-95.,h-171.,190.,40.,Color(NAVY,.868))
+        pen(mx,h-150.,"现在回击",22,tint,zh,1)
+    var act="接球" if game.is_net() else ("换边" if game.owner_id==0 else "抢球")
+    var lineup="单练" if game.with_team else "叫球友"
+    var aiming="辅助" if game.aiming else "自由"
+    pen(w-56,h-83,"左键 / K  "+primary+"      右键 / L  "+other+"      按住蓄力      E  "+act,20,TEXT,zh,2,-1,true)
+    pen(w-56,h-45,"F  "+aiming+"瞄准      Q  "+lineup+"      R  重置球      X  离场",18,tint,zh,2,-1,true)
 

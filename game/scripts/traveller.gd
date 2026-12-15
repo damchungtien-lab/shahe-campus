@@ -479,7 +479,7 @@ func _physics_process(dt):
         if mode==WALK:
             var intent=right(view_yaw)*direction.x+forward(view_yaw)*direction.y
             if jump_pending or parkour.window_requested:
-                if parkour.attempt(intent.normalized() if intent.length()>.1 else forward(view_yaw),parkour.window_requested):
+                if not world.athletics.active and parkour.attempt(intent.normalized() if intent.length()>.1 else forward(view_yaw),parkour.window_requested):
                     parkour.advance(dt)
                     return
             var desired=intent*(6.7 if boost else 2.09)
@@ -582,7 +582,7 @@ func _physics_process(dt):
             if dancing and is_on_floor():anim="dance"
             if crouching and is_on_floor():anim="crouch"
             if gesture_time>0 and is_on_floor() and not crouching:anim=gesture
-            figure.carrying="latte" if world.moments.had_coffee>74. and speed<3. else ""
+            figure.carrying="latte" if not world.athletics.active and world.moments.had_coffee>74. and speed<3. else ""
             figure.animate(dt,speed,anim)
             parkour.air_pose(dt)
             if is_on_floor() and anim=="walk" and not steps.ramp.is_empty():
@@ -669,6 +669,11 @@ func update_camera(dt:float,snap:=false):
     var boom:float=[3.94,4.85,6.58,7.76][mode]*zoom
     if mode==CAR and vehicle.is_bus:boom*=1.33
     var side:float=[.37,.22,.0,.0][mode]
+    if world.athletics.active and mode==WALK:
+        var action=world.athletics
+        boom=zoom*(5.47 if action.is_net() else 4.64)
+        pivot.y+=.67 if action.is_net() else .197
+        side=.392 if action.kind=="basket" else (.84 if action.kind=="soccer" else .245)
     if water.active:
         boom=3.79*zoom
         side=.17

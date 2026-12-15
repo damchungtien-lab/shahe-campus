@@ -49,6 +49,8 @@ def surround(m,x,z,w,d):
         for dx in np.linspace(-w/2+2,w/2-2,4):lamps(m,x+dx,z+s*(d/2+.42),10.3,.76)
 def hoops(m,x,z,w=15.,d=28.,indoor=False):
     y=.154 if indoor else .138
+    title='综合体育馆' if indoor else ('东区篮球场' if x>0 else '北区篮球场')
+    m.extras.setdefault('courts',[]).append(['basket',x,y,z,.0,w,d,title])
     if not indoor:m.sheet(x,z,w+.6,d+.6,.127,RUBBER,'408c70')
     outline(m,x,z,w,d,.077,y)
     m.sheet(x,z,w,.078,y,SOLID,WHITE)
@@ -67,7 +69,9 @@ def hoops(m,x,z,w=15.,d=28.,indoor=False):
         m.bar((x,.89,bx),(x,3.21,bx-.58*s),.23,.22,PAINT,'0c5d65')
         m.bar((x,3.21,bx-.58*s),(x,3.55,board),.17,.18,METAL,'92a7a2')
         m.bar((x,2.24,bx-.32*s),(x,3.44,board-.07*s),.092,.11,PAINT,'175972')
-        m.box(x,3.59,board,1.82,1.08,.056,SOLID,'daebe6')
+        m.box(x,3.59,board,1.82,1.08,.056,SOLID,'daebe6',hit=True)
+        m.hit(x,1.84,bx-.31*s,.248,2.48,.386)
+        m.hit(x,3.13,cz,.48,.068,.477)
         m.limit=88
         for ww,hh,yy,cc in [(1.74,1,3.59,'184463'),(.62,.44,3.47,'c65036')]:
             for sign in [-1,1]:
@@ -95,6 +99,7 @@ def courts(m):
         for xx in np.linspace(x-w*.5+w/count[0]/2,x+w*.5-w/count[0]/2,count[0]):
             for zz in np.linspace(z-d*.5+d/count[1]/2,z+d*.5-d/count[1]/2,count[1]):
                 cw,cd=(10.97,23.77) if tennis else (9,18)
+                m.extras.setdefault('courts',[]).append(['tennis' if tennis else 'volley',xx,.137,zz,.0,cw,cd,'东区网球场' if tennis else '东区排球场'])
                 m.sheet(xx,zz,cw,cd,.124,RUBBER,'335f99' if tennis else 'c0775d')
                 outline(m,xx,zz,cw,cd,.071,.137)
                 for s in [-1,1]:
@@ -107,7 +112,8 @@ def courts(m):
                 if tennis:m.sheet(xx,zz,.074,12.84,.132,SOLID,WHITE)
                 net(m,(xx-cw/2-.59,zz),(xx+cw/2+.59,zz),.92,y-1.,'252938',15)
                 m.box(xx,y-.065,zz,cw+1.21,.052,.041,SOLID,WHITE)
-                m.hit(xx,y/2,zz,cw+1.23,y,.12)
+                m.hit(xx,y-.507,zz,cw+1.23,1.006,.117)
+                for side in (-1,1):m.hit(xx+side*(cw/2+.6),y*.5,zz,.122,y,.134)
     # Horizontal bars and the long exercise lane south of the outdoor exhibits.
     m.sheet(327,125.2,183.2,9.6,.124,RUBBER,'5589ac')
     for z in [121.,129.3]:
@@ -116,18 +122,23 @@ def courts(m):
         for j in range(4):
             m.pipe((x+1.6*j,0,122.4),(x+1.6*j,2.53,122.4),.056,PAINT,'154776',7)
         for j in range(3):m.pipe((x+1.6*j,2.43-.125*j,122.4),(x+1.6*(j+1),2.43-.125*j,122.4),.032,METAL,'d5d5d6',7)
-        m.hit(x+2.4,1.2,122.4,4.89,2.4,.1)
+        for j in range(4):
+            m.hit(x+1.6*j,1.26,122.4,.107,2.53,.107)
+            if j<3:m.hit(x+.8+1.6*j,2.43-.125*j,122.4,1.61,.082,.081)
     m.sheet(348,218,56,32,.118,RUBBER,'52736d')
     for i,x in enumerate(seq(323,368,6.2)):
         for z in [207.,218.,230.]:
             for s in [-1,1]:
                 m.box(x+s*.46,.72,z,.068,1.34,.088,PAINT,'e2b44f')
                 m.box(x+s*.46,1.36,z,.088,.084,2.26,METAL,'c7c2b6')
-            m.hit(x,.68,z,.98,1.36,2.26)
+            for s in [-1,1]:
+                m.hit(x+s*.46,.75,z,.098,1.41,.177)
+                m.hit(x+s*.46,1.36,z,.103,.121,2.26)
 
 def track_point(x,z):
     return xz(add((TRACK_X,0,TRACK_Z),yrot(TRACK_A,(x,0,z))))
 def stadium(m):
+    m.extras.setdefault('courts',[]).append(['soccer',TRACK_X,.154,TRACK_Z,TRACK_A,68.,105.,'东区田径场'])
     m.transform((TRACK_X,0,TRACK_Z),TRACK_A)
     # 84.39 m straights with a 36.5 m inner bend.
     half=42.195
@@ -159,6 +170,8 @@ def stadium(m):
             m.pipe((side*34,.13,goal),(side*34,1.83,goal),.024,PAINT,'eeeaaa',6)
             m.face([(side*34,1.83,goal),(side*34,1.46,goal),(side*34+.55,1.65,goal)],SOLID,'f4703a')
         m.pipe((-3.66,2.57,goal),(3.66,2.57,goal),.065,PAINT,'ebecee')
+        m.hit(0,2.57,goal,7.32,.128,.119)
+        for side in [-1,1]:m.hit(side*3.66,1.31,goal+s*.72,.072,2.46,1.38)
         net(m,(-3.66,goal+s*1.4),(3.66,goal+s*1.4),2.38,col='d4d5ce',density=7)
         m.hit(0,1.3,goal+s*1.4,7.32,2.48,.12)
     for i in range(9):

@@ -6,7 +6,7 @@ const MENU=[
 const PAUSED=[
     ["继续漫游","continue"],["校园地图","map"],["来信与相册","journal"],["计时挑战","trials"],["保存旅程","save"],["设置","settings"],["操作指南","guide"],["回到标题","return"],["保存并离开","exit"]]
 const MAP_TABS=["地标","朋友","校园生活","校园各区","楼宇入口"]
-const LOG_TABS=["来信","相册","纪念章","足迹"]
+const LOG_TABS=["来信","相册","纪念章","足迹","运动纪录"]
 const PINS=[
     ["世纪之钟",2.65,268.8,180],["南湖",-7,146,158],["天空之镜",0,43,180],["主楼连廊",0,-109,0],
     ["图书馆圆庭",116,-8,169],["航空展坪",371,91,117],["老校机",444,-4,44],["田径场",380.45,329,168],
@@ -16,7 +16,10 @@ const LIVING=[
     ["树影咖啡",181.5,110.2,90],["综合体育馆",272,312,0],["东篮球场",278,142,0],["西区蓝道",-243,205,-54],
     ["实验区站",-156,79,175],["图书馆站",94,64,174],["体育馆站",229,264,-90],["东门站",399,30,0],["学生公寓站",209,-121,90],["游泳馆",241.8,375.,90],["东区食堂",435.,-129.,90],["西区食堂",-262.,-291.,0],
     ["沙河门诊部",438.02,-34.,90],["东区 · 迎风道",261.,-286.,90],["北场 · 斜阳弯",425.,-373.,-90],
-    ["南场 · 小飞坡",71.,367.,90],["一号楼 · 开窗",87.96,304.25,180]]
+    ["南场 · 小飞坡",71.,367.,90],["一号楼 · 开窗",87.96,304.25,180],
+    ["篮球 · 东区半场",266.875,164.65,0],["篮球 · 体育馆",272.,343.08,0],
+    ["足球 · 点球区",417.502,331.244,-12.949],["网球 · 单打",435.2,154.32,0],
+    ["排球 · 发球区",355.4,151.97,0]]
 const DISTRICT=["east","west","north","teaching1","teaching3","lab1","resort","conference","westhall","eastfood"]
 var previous_tab:=0
 var map_index:=0
@@ -181,10 +184,10 @@ func page_count()->int:
         "settings":return world.prefs.ROWS[tab].size()
         "map":return map_list.size()
         "talk":return world.moments.choices.size()
-        "journal":return [diary.LETTERS.size(),maxi(1,diary.state.photos.size()),diary.EMBLEMS.size(),1][tab]
+        "journal":return [diary.LETTERS.size(),maxi(1,diary.state.photos.size()),diary.EMBLEMS.size(),1,1][tab]
     return 1
 func cycle_tab(delta:int,exact:=-1):
-    var maximum=MAP_TABS.size() if world.screen=="map" else (4 if world.screen in ["journal","guide"] else 3)
+    var maximum=MAP_TABS.size() if world.screen=="map" else (5 if world.screen=="guide" else (LOG_TABS.size() if world.screen=="journal" else 3))
     tab=posmod(tab+delta,maximum) if exact<0 else exact
     selection=0
     show_detail=false
@@ -244,7 +247,7 @@ func key_pressed(k):
             advance(-1 if k in [KEY_LEFT,KEY_A] else 1)
             return
         if k in [KEY_UP,KEY_DOWN,KEY_W,KEY_S]:
-            var n=[1,3,3,1][tab]
+            var n=[1,3,3,1,1][tab]
             advance(n*(-1 if k in [KEY_UP,KEY_W] else 1))
             return
     if page=="guide" and k in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
