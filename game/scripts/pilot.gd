@@ -123,7 +123,7 @@ func run(root,path):
         for i in int(item.get("ticks",36)):await get_tree().physics_frame
         if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
         var fps=(Engine.get_frames_drawn()-frames)*1000./maxi(1,Time.get_ticks_msec()-ms)
-        var row={"id":item.get("id",""),"pos":[p.position.x,p.position.y,p.position.z],"mode":p.mode,"speed":p.ground_speed,"move":start.distance_to(p.position),"yaw":rad_to_deg(p.heading),"game_fps":fps,"ground":p.is_on_floor(),"photo":p.photo,"ok":true}
+        var row={"id":item.get("id",""),"stopping":p.stopping,"pos":[p.position.x,p.position.y,p.position.z],"mode":p.mode,"speed":p.ground_speed,"move":start.distance_to(p.position),"yaw":rad_to_deg(p.heading),"game_fps":fps,"ground":p.is_on_floor(),"photo":p.photo,"ok":true}
         row.merge({"air":p.road.air,"airtime":p.road.last_time,"jump_distance":p.road.travel,"takeoffs":p.road.launches,
             "jump_landings":p.road.landings,"peak":p.road.peak,"track":p.road.stage,"tilt":rad_to_deg(p.road.pitch),
             "grade":rad_to_deg(p.road.grade),"slip":p.road.slip,"touchdown":p.road.touchdown,"along":p.road.along})
@@ -154,6 +154,7 @@ func run(root,path):
             "keys_view":instrument.angle,"take":instrument.rec,"playback":instrument.replay,
             "events":instrument.score.size(),"octave":instrument.shift,"exported":not instrument.saved_file.is_empty()})
         row.merge(world.hands.inspect())
+        row.merge(world.daily.inspect())
         var personal=world.life.spacing
         row.merge({"bodies":personal.human_contacts,"seated":personal.seat_contacts,"animals":personal.pet_contacts,
             "pairs":personal.pair_contacts,"nearest_npc":personal.nearest,"nearest_pet":personal.nearest_cat,

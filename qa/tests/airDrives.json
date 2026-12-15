@@ -63,7 +63,7 @@
   "keys": [
    "Space"
   ],
-  "ticks": 153,
+  "ticks": 231,
   "expect": {
    "ground": true,
    "airtime": [
@@ -131,14 +131,18 @@
   "keys": [
    "Space"
   ],
-  "ticks": 112,
+  "ticks": 162,
   "expect": {
    "ground": true,
    "jump_distance": [
     9,
     16
    ],
-   "jump_landings": 2
+   "jump_landings": 2,
+   "speed": [
+    -0.17,
+    0.17
+   ]
   }
  },
  {
@@ -187,14 +191,18 @@
   "keys": [
    "Space"
   ],
-  "ticks": 139,
+  "ticks": 310,
   "expect": {
    "ground": true,
    "jump_distance": [
     15,
     25
    ],
-   "jump_landings": 3
+   "jump_landings": 3,
+   "speed": [
+    -0.17,
+    0.17
+   ]
   }
  },
  {
@@ -205,7 +213,7 @@
  {
   "id": "fastStop",
   "pos": [
-   294,
+   289,
    0.3,
    -286
   ],
@@ -230,7 +238,7 @@
   "keys": [
    "Space"
   ],
-  "ticks": 78,
+  "ticks": 120,
   "expect": {
    "speed": [
     -0.06,
@@ -271,7 +279,7 @@
   "keys": [
    "Space"
   ],
-  "ticks": 70,
+  "ticks": 120,
   "expect": {
    "ground": true,
    "speed": [

@@ -20,6 +20,7 @@ var vehicle
 var street=preload("res://scripts/street.gd").new()
 var summons={}
 var park_time:=.0
+var stopping:=false
 var leave_from:Transform3D
 var leave_fov:=.0
 var collider:=CollisionShape3D.new()
@@ -200,6 +201,7 @@ func park_here():
     vehicle=null
 
 func _remove_vehicle():
+    stopping=false
     if vehicle:
         if mode==PLANE:
             vehicle.queue_free()
@@ -229,6 +231,9 @@ func ride(kind:int,model:String="",quiet:=false)->bool:
         return false
     if crouching and not change_height(false):return false
     dancing=false
+    if mode in [CAR,BIKE] and (absf(ground_speed)>.24 or road.air):
+        notice.emit("先停稳再换车   ·   F 自动刹停并下车")
+        return false
     if mode==kind and mode!=WALK:
         if mode!=BIKE or vehicle.electric==model.begins_with("scooter"):return dismount()
     if mode!=WALK:
@@ -282,6 +287,11 @@ func dismount()->bool:
     if road.air:
         notice.emit("落地后再下车")
         return false
+    if mode in [CAR,BIKE] and absf(ground_speed)>.24:
+        stopping=not stopping
+        notice.emit("正在刹停，停稳后下车   ·   F 取消" if stopping else "继续驾驶")
+        return false
+    stopping=false
     var prior=mode
     var out=global_position
     park_time=.0
@@ -453,6 +463,13 @@ func _physics_process(dt):
     var throttle=Input.get_axis("back","forward")
     var boost=Input.is_action_pressed("sprint")
     var handbrake=Input.is_action_pressed("jump")
+    if stopping:
+        throttle=.0
+        handbrake=true
+        if not road.air and (is_on_floor() or road.supported) and absf(ground_speed)<=.24:
+            dismount()
+            return
+    if not world.course.running and not world.athletics.active and world.daily.winded and (mode==WALK or (mode==BIKE and vehicle and not vehicle.electric)):boost=false
     var direction=Vector2(turn,throttle).limit_length()
     if world.life.stun>0.:
         direction=Vector2.ZERO
@@ -487,6 +504,9 @@ func _physics_process(dt):
             if maxf(world.moments.had_coffee,world.moments.meal_time)>0. and boost and not world.course.running:desired*=1.16
             if Input.is_action_pressed("stroll"):desired=intent*1.26
             if crouching:desired=intent*1.21
+            if not world.course.running and not world.athletics.active:
+                if boost:desired*=world.daily.pace()
+                if world.daily.open:desired=desired.limit_length(3.75)
             if world.hands.guarding:desired=desired.limit_length(1.36)
             if world.hands.held:desired=desired.limit_length(2.35 if world.hands.held.kind=="box" else 4.24)
             if world.life.kick.length_squared()>.0001:
@@ -497,7 +517,11 @@ func _physics_process(dt):
                 if not crouching:desired*=steps.limit_speed(intent,boost)
             else:steps.reset()
             var hvel=Vector3(velocity.x,0,velocity.z)
-            if is_on_floor():hvel=hvel.move_toward(desired,dt*24.)
+            if is_on_floor():
+                var accel=24.
+                if not world.course.running and not world.athletics.active:
+                    accel=world.daily.walk_accel(hvel,desired)
+                hvel=hvel.move_toward(desired,dt*accel)
             elif intent.length_squared()>.01:hvel=hvel.move_toward(desired,dt*3.65)
             else:hvel*=exp(-.143*dt)
             velocity.x=hvel.x
@@ -525,12 +549,12 @@ func _physics_process(dt):
                 top*=efficiency
                 accel*=efficiency
             vehicle.signal_brake(handbrake or (throttle<-.1 and ground_speed>.32))
-            if road.air:pass
-            elif handbrake:ground_speed=move_toward(ground_speed,0.,dt*17.)
-            elif absf(throttle)>.02:
+            var braking=world.daily.braking(bicycle)
+            # Brake forces belong to the contact step, after sampling wheel heights.
+            if not road.air and not handbrake and absf(throttle)>.02:
                 var target=throttle*(top if throttle>0. else (2.5 if bicycle else 4.2))
-                ground_speed=move_toward(ground_speed,target,dt*(accel if throttle*ground_speed>=0 else 10.8))
-            else:ground_speed=move_toward(ground_speed,0.,dt*(1.22 if bicycle else 1.83))
+                ground_speed=move_toward(ground_speed,target,dt*(minf(accel,braking) if throttle*ground_speed>=0 else minf(10.8,braking)))
+            elif not road.air and not handbrake:ground_speed=move_toward(ground_speed,0.,dt*(1.22 if bicycle else 1.83))
             var max_angle=(.62 if bicycle else .5)/(1.+.053*absf(ground_speed))
             steering=lerpf(steering,-turn*max_angle,1.-exp(-dt*(9. if bicycle else 6.)))
             var delta_angle=ground_speed*tan(steering)/(1.18 if bicycle else (3.34 if vehicle.is_bus else 2.77))*dt
@@ -586,7 +610,7 @@ func _physics_process(dt):
             if dancing and is_on_floor():anim="dance"
             if crouching and is_on_floor():anim="crouch"
             if gesture_time>0 and is_on_floor() and not crouching:anim=gesture
-            figure.carrying="latte" if not world.hands.busy() and not world.athletics.active and world.moments.had_coffee>74. and speed<3. else ""
+            figure.carrying="latte" if not world.daily.open and not world.hands.busy() and not world.athletics.active and world.moments.had_coffee>74. and speed<3. else ""
             figure.animate(dt,speed,anim)
             parkour.air_pose(dt)
             if is_on_floor() and anim=="walk" and not steps.ramp.is_empty():

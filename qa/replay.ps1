@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$Connected, [switch]$MobilityOnly, [switch]$Interiors)
+param([switch]$Connected, [switch]$MobilityOnly, [switch]$Interiors, [switch]$DailyLife)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $exe = (Resolve-Path (Join-Path $root 'build/WindLetters/Shahe.exe')).Path
@@ -19,9 +19,10 @@ if (!$MobilityOnly) {
     }
     if ($Connected) { $cases += @('connected','restore','services') }
 }
+if ($DailyLife) { $cases = @('commute','rain_day','water_stops','day_reload') }
 foreach ($case in $cases) {
-    $profile = if ($case -eq 'restore') { 'connected' } else { $case }
-    $extra = if ($case -in @('connected','services')) { '--menu' } elseif ($case -eq 'restore') { '--resume' } else { '' }
+    $profile = if ($case -eq 'restore') { 'connected' } elseif ($case -eq 'day_reload') { 'water_stops' } else { $case }
+    $extra = if ($case -in @('connected','services')) { '--menu' } elseif ($case -in @('restore','day_reload')) { '--resume' } else { '' }
     $job = Join-Path $output.FullName "$case.json"
     $log = Join-Path $output.FullName "$case.log"
     $interiorCase = $case -in @('map-buildings','pool','library','halls')
@@ -33,7 +34,7 @@ foreach ($case in $cases) {
         $base = if ($interiorCase) { Join-Path $PSScriptRoot 'tests' } else { $PSScriptRoot }
         Copy-Item -LiteralPath (Join-Path $base "$case.json") -Destination $job
     }
-    $timing = if ($interiorCase) { '--fixed-fps 30' } else { '' }
+    $timing = if ($interiorCase -or $DailyLife) { '--fixed-fps 30' } else { '' }
     $options = "--log-file `"$log`" --resolution 1600x900 $timing -- --profile ${id}_$profile --playtest `"$job`" --monitor-audio $extra"
     $process = Start-Process -FilePath $exe -ArgumentList $options -WorkingDirectory $root -WindowStyle Hidden -Wait -PassThru
     if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath "$job.result.json")) { throw "Failed $case. See $log" }

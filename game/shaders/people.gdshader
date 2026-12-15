@@ -4,6 +4,7 @@ uniform sampler2D wardrobe:source_color,filter_linear_mipmap_anisotropic,repeat_
 instance uniform vec4 shirt:source_color=vec4(1.);
 instance uniform vec4 trousers:source_color=vec4(1.);
 instance uniform vec4 hair:source_color=vec4(1.);
+instance uniform float soaked=0.;
 void fragment(){
     vec4 color=texture(wardrobe,UV);
     int group=int(round(UV2.x));
@@ -21,9 +22,10 @@ void fragment(){
         vec3 tint=mix(trousers.rgb,shirt.rgb,smoothstep(.40,.73,UV2.y));
         float value=dot(color.rgb,vec3(.25,.58,.17));
         ALBEDO=mix(color.rgb,(.38*color.rgb+value*1.54)*tint,shirt.a);
-        ROUGHNESS=.82;
+        ALBEDO*=1.-.31*soaked;
+        ROUGHNESS=.82-.31*soaked;
     }else if(group==3){
-        ALBEDO*=hair.rgb;
+        ALBEDO*=hair.rgb*(1.-.16*soaked);
         ROUGHNESS=.52;
     }else if(group==4){
         ROUGHNESS=.18;SPECULAR=.54;

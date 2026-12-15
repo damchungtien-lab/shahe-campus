@@ -107,6 +107,7 @@ func detect():
         if not bay.is_empty():
             var elevated=bay[5]>0 and bay[1].dot(p-bay[0])<.0 and world.wings.locate(p)>=0
             offer("vault","翻窗出去  ·  高处会受伤" if elevated else "翻过窗台  ·  也可按空格",null,-.56)
+    world.daily.taps.offer(self)
     world.athletics.offer(self,p)
     world.interiors.offer(self,p)
     var closest=world.people.near_person(p,2.76)
@@ -153,6 +154,7 @@ func detect():
 func interact():
     detect()
     match command:
+        "fountain":world.daily.taps.use(candidate)
         "sport":world.athletics.begin(candidate)
         "vault":hero.parkour.window_requested=true
         "stand":hero.stand()
@@ -364,6 +366,7 @@ func pick(i:int):
         "drink":
             state.drinks+=1
             had_coffee=100.
+            world.daily.restore(4.,10.,18.)
             diary.badge("brew")
             hero.perform("drink",2.86,npc.where)
             world.sound.emit("ding",.135,.75)

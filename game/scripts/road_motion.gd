@@ -205,7 +205,11 @@ func velocity_step(dt:float,throttle:float,turn:float,brake:bool):
     pitch=lerpf(pitch,clampf(grade,-.55,.55),damp)
     var is_ground=hero.is_on_floor() or (supported and height> -.17 and height<.19)
     var resist=sin(grade)*GRAVITY
-    if not brake and (absf(speed)>.2 or (absf(resist)>.43 and absf(throttle)<.05)):
+    if brake and is_ground:
+        # Static friction holds a parked vehicle until gravity exceeds grip.
+        var limit=world.daily.braking(bicycle)*cos(grade)
+        hero.ground_speed=move_toward(speed-dt*resist,.0,dt*limit)
+    elif not brake and (absf(speed)>.2 or (absf(resist)>.43 and absf(throttle)<.05)):
         if absf(speed)<.03 and absf(resist)>.43 and absf(throttle)<.05:hero.ground_speed=-signf(resist)*.043
         if throttle*speed>0.:resist*=.84
         hero.ground_speed-=dt*resist
@@ -215,7 +219,7 @@ func velocity_step(dt:float,throttle:float,turn:float,brake:bool):
         return
     # Limit lateral grip when turning sharply at speed. Wet roads release
     # earlier. Airborne wheels leave the velocity vector untouched.
-    var grip=lerpf(10.4,6.13,world.climate.wet)
+    var grip=10.4*world.daily.traction
     if brake:grip*=.52
     var right=hero.right(hero.heading)
     var lateral=hero.velocity.dot(right)

@@ -109,7 +109,7 @@ func campus_map():
         button(x+355,my+193.,108,45,"unmark")
     label_button(x+1,my+281,205,"F    标记",false,"mark")
     label_button(x+220,my+281,245,"Enter    前往",true,"travel")
-    footer([["Q / E","分类"],["O","物品"],["Y","训练"],["UP / DN","选择"],["WASD","平移"],["+ / -","缩放"],["F","标记"],["ENTER","前往"]])
+    footer([["Q / E","分类"],["O","物品"],["Y","训练"],["UP / DN","选择"],["F3","饮水"],["+ / -","缩放"],["F","标记"],["ENTER","前往"]])
 func label_button(x:float,y:float,ww:float,label:String,emphasis:bool,code:String):
     var rect=Rect2(x,y-26.,ww,52.)
     var hot=rect.has_point(mouse_at) and pointer_mode
@@ -356,6 +356,18 @@ func item_icon(kind:String,at:Vector2,scale_:float):
 func backpack_page():
     start_book("随身背包","FIELD KIT")
     var hands=world.hands
+    var daily=world.daily
+    var stats=[["体力",daily.stamina],["饱腹",daily.food],["水分",daily.water],["衣物湿度",daily.soaked*100.]]
+    for i in stats.size():
+        var left=mx-436.+i*201.
+        var value=stats[i][1]
+        var color=Color("89d7f5") if i==3 else (CELADON if value>=30 else GOLD)
+        pen(left,my-380,stats[i][0],20,TEXT)
+        pen(left+161,my-380,"%d%%"%roundi(value),22,color,NUM,2)
+        wash(left,my-355,161,5,FAINT)
+        wash(left,my-355,1.61*value,5,color)
+    pen(mx+534,my-381,"随身重量",19,SOFT,zh,2)
+    pen(mx+534,my-354,"%.2f kg"%daily.carried_mass(),23,GOLD,NUM,2)
     var rows=hands.bag_rows()
     var item=rows[selection] if selection<rows.size() else null
     var x=mx-704.

@@ -43,6 +43,8 @@ func init(root):
         var children=[]
         for row in group:children.append([row[0],Vector3(row[1],.18,row[2]),deg_to_rad(row[3])])
         map_filters.append(children)
+    for stop in world.daily.taps.STOPS:
+        map_filters[2].append(["饮水 · "+stop[0],Vector3(stop[1],.18,stop[2]+.89),PI])
     for id in FRIENDS:
         var p=root.people.observers[id]
         var point=diary.nav.safe_point(p.where+p.travel*2.11,4.) if id!="concert" else p.where+p.travel*2.11
@@ -270,6 +272,13 @@ func key_pressed(k):
             KEY_EQUAL,KEY_KP_ADD,KEY_PLUS:zoom_by(1,map_view.get_center())
             KEY_MINUS,KEY_KP_SUBTRACT:zoom_by(-1,map_view.get_center())
             KEY_O:select_map(5,true)
+            KEY_F3:
+                select_map(2)
+                selection=LIVING.size()
+                for i in range(selection+1,map_list.size()):
+                    var p=world.player.position
+                    if p.distance_squared_to(map_list[i][1])<p.distance_squared_to(map_list[selection][1]):selection=i
+                if map_zoom>1.:centre_map()
             KEY_Y:
                 select_map(2)
                 selection=LIVING.size()-3

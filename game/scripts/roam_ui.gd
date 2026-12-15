@@ -264,6 +264,7 @@ func ambient_ui():
     if player.mode==1:tips="SHIFT   冲刺      SPACE   制动      H   车铃      F   停车"
     if player.mode==2:tips="W / S   前进与倒车      SPACE   制动      H   鸣笛      F   下车"
     if player.mode in [1,2] and player.road.hint()!="":tips=player.road.hint()
+    if player.stopping:tips="自动刹停中      A / D   转向      F   取消下车"
     if flying:tips="A / D   转向      E / Q   升降      SHIFT   加速      F   返航"
     if a.secondary and not player.mode:
         tips=a.secondary+"       "+tips
@@ -280,6 +281,7 @@ func ambient_ui():
     if player.crouching and not player.parkour.active:tips="C   站起       WASD   蹲行"
     if player.water.active:tips="Q   下潜      E   上浮      SHIFT   加速      空格   蹬水      F   回岸"
     if world.hands.hint!="":tips=world.hands.hint
+    if world.daily.open:tips="F2   收伞      "+tips
     if player.parkour.climb.stage=="hang":
         tips="握力  %d 秒      A / D   横移      SPACE   攀上或翻墙      X   松手"%ceili(player.parkour.climb.grip)
     if aboard:tips="鼠标   环顾      M   地图      F   下车"
@@ -436,6 +438,17 @@ func status():
         wash(x+24,y+29,122.*value*.01,5,tint)
         pen(x+182,y+30,"%d"%ceili(value),20,TEXT,NUM,2)
         if value<90:pen(x+1,y-23,"Y   停车检修",16,TEXT,zh,0,-1,true)
+    var daily=world.daily
+    if daily.stamina<99. or daily.food<25. or daily.water<25.:
+        var tint=GOLD if daily.stamina<30. else CELADON
+        var top=y-29. if not driving else y-54.
+        wash(x-4,top,194,23,bg)
+        pen(x+2,top+11,"体力",16,tint)
+        wash(x+45,top+9,101,5,FAINT)
+        wash(x+45,top+9,1.01*daily.stamina,5,tint)
+        pen(x+182,top+10,"%d"%ceili(daily.stamina),20,TEXT,NUM,2)
+        if daily.water<25. or daily.food<25.:
+            pen(x,top-17,"口渴   M → F3 找水" if daily.water<25. else "饥饿   去食堂用餐",17,GOLD,zh,0,-1,true)
     if life.stars>0:
         var top=Vector2(w-65,91)
         fade(w-320.,68.,284.,75.,Color(NAVY,0.),Color(NAVY,.6))

@@ -67,7 +67,7 @@ var last_position:=HOME
 var mark_seen:={}
 
 func empty()->Dictionary:
-    return {"inventory":{},"daily":{},"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{},"sections":{},"houses":{},"sessions":{},"pool_best":0.,"base_camp":[],"meals":0,"health":100.,"wanted":0,"alert_timer":.0,"peak_wanted":0,"injuries":0,"takeovers":0,"caught":0,"fainted":0,"air_records":{},"jump_count":0,"sports":{}}
+    return {"condition":{},"inventory":{},"daily":{},"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{},"sections":{},"houses":{},"sessions":{},"pool_best":0.,"base_camp":[],"meals":0,"health":100.,"wanted":0,"alert_timer":.0,"peak_wanted":0,"injuries":0,"takeovers":0,"caught":0,"fainted":0,"air_records":{},"jump_count":0,"sports":{}}
 func initialize(root):
     world=root
     hero=root.player
@@ -136,6 +136,7 @@ func save_now(notify:=false)->bool:
     if not active:return false
     world.life.sync()
     world.hands.save_items()
+    world.daily.save_condition()
     var live=world.climate.live
     state.day=live.original_day if live.active else world.climate.day
     state.time=live.start_hour if live.active else world.atmosphere.clock

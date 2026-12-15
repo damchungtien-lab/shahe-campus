@@ -6,6 +6,7 @@ uniform vec3 wind=vec3(1.,0.,.2);
 uniform float rain=0.;
 uniform float snow=0.;
 uniform int brush=0;
+uniform vec4 canopy=vec4(0.);
 uniform sampler2D roof:filter_nearest,repeat_disable;
 uniform sampler2D botany:source_color,filter_linear_mipmap,repeat_disable;
 varying vec4 pigment;
@@ -67,6 +68,10 @@ void vertex(){
     float ground=textureLod(roof,p.xz/1088.+.5,0.).r*102.;
     visibility*=smoothstep(.115,.49,p.y-ground);
     visibility*=smoothstep(.61,1.82,length(p-eye));
+    if(canopy.w>0. && p.y<canopy.y){
+        float rr=length(p.xz-canopy.xz);
+        visibility*=smoothstep(canopy.w-.07,canopy.w,rr);
+    }
     pigment.a*=visibility;
     if(brush==2)pigment.a*=smoothstep(.18,2.,p.y)*(1.-smoothstep(7.,11.,p.y));
     vec3 world=p+(UV.x-.5)*side*size+(.5-UV.y)*vy*len;

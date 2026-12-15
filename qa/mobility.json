@@ -80,9 +80,22 @@
     "id": "bike_side"
   },
   {
-    "keys": [],
+    "id": "autoBrake",
     "key": "F",
-    "ticks": 50,
+    "keys": [],
+    "ticks": 18,
+    "expect": {
+      "mode": 1,
+      "stopping": true,
+      "speed": [
+        0.3,
+        10
+      ]
+    }
+  },
+  {
+    "keys": [],
+    "ticks": 100,
     "id": "stopped",
     "expect": {
       "mode": 0
@@ -143,6 +156,20 @@
     "yaw": 53,
     "pitch": -11,
     "id": "car_side"
+  },
+  {
+    "id": "stopCar",
+    "keys": [
+      "Space"
+    ],
+    "ticks": 136,
+    "expect": {
+      "mode": 2,
+      "speed": [
+        -0.1,
+        0.1
+      ]
+    }
   },
   {
     "key": "3",

@@ -1,0 +1,13 @@
+[
+ {"id": "rainShot", "ticks": 40, "expect": {"umbrella": true}, "pos": [2.65, 0.21, 268.8], "heading": 180, "weather": 2, "pitch": -10},
+ {"id": "exposed", "ticks": 125, "expect": {"umbrella": false, "wet_clothes": [0.025, 0.16]}, "key": "F2"},
+ {"id": "reopen", "ticks": 42, "expect": {"umbrella": true, "wet_clothes": [0.04, 0.055]}, "key": "F2"},
+ {"id": "shelter", "ticks": 40, "expect": {"umbrella": false, "shelter": true, "grip_ratio": [0.999, 1]}, "pos": [118, 0.21, 8], "heading": 180},
+ {"id": "snowShot", "ticks": 40, "expect": {"umbrella": true}, "pos": [2.65, 0.21, 268.8], "heading": 180, "weather": 4, "pitch": -26},
+ {"id": "walkSnow", "ticks": 122, "expect": {}, "keys": ["W"]},
+ {"id": "printsShot", "ticks": 19, "expect": {"prints": [2, 30]}, "keys": [], "pitch": -45, "yaw": 132, "zoom": 1.12},
+ {"id": "clear", "ticks": 48, "expect": {"umbrella": false}, "weather": 0},
+ {"id": "manual", "ticks": 32, "expect": {"umbrella": true}, "key": "F2"},
+ {"id": "packRain", "ticks": 38, "pos": [5.97, 0.21, 268.69], "heading": 180, "weather": 2, "expect": {"umbrella": true}},
+ {"id": "holdRain", "ticks": 52, "key": "U", "expect": {"umbrella": false, "carried": "water", "pack_mass": [0.1, 2]}}
+]

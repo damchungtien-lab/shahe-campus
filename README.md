@@ -1,4 +1,4 @@
-# 沙河 · 风的来信 0.11.0
+# 沙河 · 风的来信 0.12.0
 
 Windows x64 校园漫游游戏。基于 [上游主分支 9574bc5](https://github.com/damchungtien-lab/shahe-campus/tree/9574bc51036f904d7425cf14369fa0ea89bf4b7a) 在本地继续开发。校区建筑以 2026 年秋季为基准，时间、天气、校园公告和校园服务可选联网。非校方产品。
 
@@ -6,8 +6,10 @@ Windows x64 校园漫游游戏。基于 [上游主分支 9574bc5](https://github
 
 ## 开始玩
 
-本机双击根目录的 **启动沙河.cmd** 或打开 build/WindLetters/Shahe.exe，或把 build/Shahe-0.11.0-win64.zip 完整解压后运行。exe 与 pck 放在一起。初次启动会花时间编译着色器。普通漫游无需联网。建议从“高”画质开始，掉帧可改“均衡”或用 Low.cmd。Esc 暂停，F1 查操作，F5 保存。
+本机双击根目录的 **启动沙河.cmd** 或打开 build/WindLetters/Shahe.exe，或把 build/Shahe-0.12.0-win64.zip 完整解压后运行。exe 与 pck 放在一起。初次启动会花时间编译着色器。普通漫游无需联网。建议从“高”画质开始，掉帧可改“均衡”或用 Low.cmd。Esc 暂停，F1 查操作，F5 保存。
 
+- **天气与出行**。F9 雨季，F8 雪景，F10 放晴。空手在室外步行会自动撑伞，F2 手动开合。雨雪天留出更长的制动距离。在自行车或汽车上按 F，停稳后自动下车，刹停中再按 F 取消。
+- **途中补给**。O 查看体力、水分、饱腹、衣物湿度和随身重量。M → F3 → Enter 前往最近的游戏饮水点，面对出水口站稳按 E，空手捧水喝，手持水壶就接满。想带水出发，先把水壶收进背包再传送。[日常体验与测试](docs/日常体验.md)
 - **攀爬与拳击**。按 M 再按 Y，选翻墙、攀台或拳击后按 Enter。空格抓沿，再按攀上，A / D 横移，X 松手。拳靶前点左键或 K，按住 Y 练习格挡。[物品与训练区](docs/物品与训练区.md)
 - **背包**。按 M 再按 O 找物品。U 拿起，O 打开背包，Enter 收纳或取出，F5 保存。Home 回到世纪之钟，右前方有篮球、快递箱和水壶。靠近按 U 拿起或放下，X 松手，左键或 K 使用。Tab 可恢复小地图和按键提示。
 - **徒手与翻越**。空手时轻点左键或 K 出拳，击中行人会触发巡查。E 翻越敞开的金色窗框，高处落地可能受伤。详见[动作与碰撞验证](docs/动作与碰撞.md)。
@@ -69,5 +71,5 @@ New-Item -ItemType Directory -Force build/WindLetters | Out-Null
 ```
 
 - Godot 编辑器打开 game/project.godot。场景入口为 game/main.tscn，运行逻辑在 game/scripts/main.gd。修改图形相关资源后重新导入。上面最后一条命令只导出 exe 与 pck，说明、许可和压缩包需另行打包。
-- [旧 README](docs/README-legacy.md) 保留早期生成管线和素材背景。旧版的包名、键位、场景统计和玩法限制均已过期。上游发布页没有这份本地 0.11.0。复测独立版可用 qa/replay.ps1 -Interiors -Connected。楼内测试需要 Python，联网测试依赖校方页面、天气接口和本机硬件光追。
+- [旧 README](docs/README-legacy.md) 保留早期生成管线和素材背景。旧版的包名、键位、场景统计和玩法限制均已过期。上游发布页没有这份本地 0.12.0。复测独立版可用 qa/replay.ps1 -Interiors -Connected。楼内测试需要 Python，联网测试依赖校方页面、天气接口和本机硬件光追。
 - 授权见 [LICENSE](LICENSE) 和第三方说明。地图数据 © OpenStreetMap contributors。天气由 [Open-Meteo](https://open-meteo.com/) 提供，免费接口限非商业用途。游戏内的水深、建筑内部、人物、交通与活动均为创作，不用于实际出行。

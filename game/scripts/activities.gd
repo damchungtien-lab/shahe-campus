@@ -71,6 +71,7 @@ func act(choice:String):
         "wing_right":
             world.moments.display("正确",title,QUIZ[question][3]+" "+VIEW_TEXT[question%3],[["去天台","wing_roof"],["留在这里","bye"]])
         "wing_morning":
+            world.daily.rest(true)
             world.climate.live.stop(false)
             world.life.heal(100.)
             if world.atmosphere.clock>=7.:world.climate.day+=1
@@ -103,6 +104,7 @@ func act(choice:String):
             world.journey.mark(letter.view,letter.place)
             notice="信封上画的是   ·   "+letter.place
         "wing_wait":
+            world.daily.rest(false)
             world.climate.live.stop(false)
             world.life.heal(100.)
             world.atmosphere.clock+=1.
@@ -114,6 +116,7 @@ func act(choice:String):
         _:
             if choice.begins_with("wing_eat"):
                 state.meals+=1
+                world.daily.restore(76.,22.,45.)
                 world.moments.meal_time=120.
                 world.life.heal(42.)
                 notice=MEALS[int(choice.right(1))]+"   ·   饭后体力充沛"

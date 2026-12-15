@@ -216,6 +216,7 @@ func input(e)->bool:
     return true
 
 func end_action():
+    if held and held.kind=="water":held.open_lid(.0)
     action=""
     if straighten and hero.crouching:hero.change_height(false)
     straighten=false
@@ -268,7 +269,7 @@ func begin(cmd:String):
         elif held.kind=="bread":cmd="eat"
         elif held.portions>0:cmd="drink"
         else:
-            world.announce("水壶已空")
+            world.announce("水壶已空   ·   按 M 再按 F3 找饮水点")
             return
     if cmd in ["lift","place"] and not hero.crouching and (cmd=="place" or held.position.y-hero.position.y<.7):
         straighten=hero.change_height(true)
@@ -339,6 +340,14 @@ func carry(dt:float):
         front+=.156*t
         height+=.239*t
     var dest=hero.position+UP*height+r*side+f*front
+    if held.kind=="water":
+        var lid=.0
+        if action=="drink":lid=smoothstep(.0,.22,elapsed)*(1.-smoothstep(.8,1.09,elapsed))
+        if action=="refill":lid=smoothstep(.0,.24,elapsed)*(1.-smoothstep(1.34,1.65,elapsed))
+        held.open_lid(lid)
+    if action=="refill":
+        dest=world.daily.taps.fill_pose(dest,elapsed)
+
     if action=="lift":dest=lift_origin.lerp(dest,smoothstep(.155,.386,elapsed))
     if not follow_grip(dest,Basis(r,tilt)*Basis(UP,hero.heading),dt):
         blocked+=1
@@ -349,7 +358,9 @@ func carry(dt:float):
     var weight=smoothstep(.0,.17,elapsed) if action=="lift" else 1.
     hero.figure.reach_world(held.position+r*(.044 if bottle else width),weight,false)
     if not bottle:hero.figure.reach_world(held.position-r*width,weight,true)
-    if action=="lift" and elapsed>=.4:end_action()
+    if action=="refill":
+        if not world.daily.taps.flow(held,elapsed):end_action()
+    elif action=="lift" and elapsed>=.4:end_action()
     elif action=="place" and elapsed>=.32:
         drop(hero.velocity)
         end_action()
@@ -362,12 +373,14 @@ func carry(dt:float):
         spent.append(held)
         held.hide()
         held=null
+        world.daily.restore(27.,.0,12.)
         world.life.heal(12.)
         world.announce("吃完了面包")
         end_action()
     elif action=="drink" and elapsed>=1.09:
         held.portions-=1
         drinks+=1
+        world.daily.restore(.0,24.,8.)
         world.life.heal(4.)
         world.announce("喝了一口水   ·   剩余 %d 口"%held.portions)
         end_action()
@@ -479,6 +492,7 @@ func _physics_process(dt:float):
     guarding=not busy() and hero.is_on_floor() and not hero.crouching and Input.is_action_pressed("guard")
     gym.tick(self,dt)
     if action=="jab":jab()
+    elif action=="sip":world.daily.taps.sip(elapsed)
     elif held:carry(dt)
     elif guarding:guard_pose()
     var grip=Vector2(-1.,-1.)
@@ -488,7 +502,9 @@ func _physics_process(dt:float):
         elif held.kind=="ball":grip=Vector2(.36,.36)
         else:grip=Vector2(.22,.22)
     hero.figure.manual_grip=grip
-    if held:
+    if action=="sip":hint="正在捧水喝      移动中断"
+    elif action=="refill":hint="正在接水      移动或 X   中断"
+    elif held:
         var use=Prop.USE[held.kind]
         hint=held.label+"      O   背包      U   放下      X   松手      左键 / K   "+use
     elif nearby:hint="U   拿起"+nearby.label+"      F1   操作"

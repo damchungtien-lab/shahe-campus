@@ -10,7 +10,12 @@ var kind:String
 var label:String
 var home:Vector3
 var shape:Shape3D
-var portions:=3
+var lid:MeshInstance3D
+var portions:=3:
+    set(value):
+        portions=clampi(value,0,3)
+        # Empty flask and three 100 ml portions, in kilograms.
+        if kind=="water":mass=.18+.10*portions
 var previous:Vector3
 var paused:=false
 var saved_velocity:Vector3
@@ -98,11 +103,12 @@ func setup(type:String,at:Vector3):
             shape=CylinderShape3D.new()
             shape.radius=.05
             shape.height=.254
-            mass=.48
             ring(.049,.205,-.021,"2c7c83")
             ring(.05,.018,-.118,"173446")
             ring(.046,.014,.087,"e2e1d5")
+            ring(.035,.016,.10,"173446")
             ring(.041,.034,.11,"f7ac40")
+            lid=get_child(-1)
             ring(.05,.011,.042,"fff3cc")
     physics_material_override=mat
     var collider=CollisionShape3D.new()
@@ -110,11 +116,17 @@ func setup(type:String,at:Vector3):
     add_child(collider)
     restore()
 
+func open_lid(amount:float):
+    if not lid:return
+    var angle=-2.15*clampf(amount,0.,1.)
+    lid.rotation.z=angle
+    lid.position=Vector3(.04,.094,0)+Basis(Vector3.BACK,angle)*Vector3(-.04,.016,0)
+
 func slots()->int:
     return 3 if kind=="ball" else (0 if kind=="box" else 1)
 
 func detail()->String:
-    if kind=="water":return "剩余 %d 口，每口恢复 4 点生命"%portions
+    if kind=="water":return "还剩 %d 口，M → F3 找饮水点"%portions
     if kind=="ball":return "传球时抬高镜头，球会飞得更高"
     if kind=="box":return "太大，无法装进背包。按 U 放下"
     if kind=="book":return "读一页手记，标记下一处风景"
@@ -138,6 +150,7 @@ func grasp():
     collision_mask=0
 
 func release(v:Vector3,pass_ball:=false):
+    open_lid(.0)
     previous=position
     collision_layer=16
     collision_mask=MASK
