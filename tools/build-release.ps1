@@ -16,16 +16,19 @@ $template=(Resolve-Path ".tools/templates/windows_release_x86_64.exe").Path.Repl
 $tar=Join-Path $stage 'tracked.tar'
 & git archive --format=tar -o $tar $sha game tools/engine_notices.gd docs/PLAY.txt docs/运行说明.txt docs/校园服务.md docs/日常体验.md docs/此刻沙河.md docs/物品与训练区.md docs/动作与碰撞.md THIRD-PARTY-NOTICES.md LICENSE
 if ($LASTEXITCODE) {throw "Could not read revision"}
-& tar.exe -xf $tar -C $stage
+# The Windows tar build can decode UTF-8 paths with the system code page.
+# Use the packaging interpreter for both archive formats, including Chinese filenames.
+& python -X utf8 -c "import sys,tarfile; a=tarfile.open(sys.argv[1],encoding='utf-8',errors='strict'); a.extractall(sys.argv[2],filter='data'); a.close()" $tar $stage
 if ($LASTEXITCODE) {throw "Failed to unpack revision"}
 $src=Join-Path $stage 'game'
-$project=Get-Content -LiteralPath "$src/project.godot" -Raw
+$project=Get-Content -LiteralPath "$src/project.godot" -Encoding utf8 -Raw
 $campus=Get-Item -LiteralPath "$src/world/campus.bin"
 if ($campus.Length -lt 1000000) {throw "Missing world data. Run git lfs pull for game/world/campus.bin."}
 if ((Get-Item -LiteralPath "$src/cast/captured.dat").Length -lt 100000) {throw "Missing animation bank."}
+if ((Get-Item -LiteralPath "$src/art/kit.dat").Length -lt 100000) {throw "Missing equipment meshes."}
 if (!$project.Contains(('config/version="{0}"' -f $Version))) {throw "Commit version mismatch"}
 $preset=Join-Path $src "export_presets.cfg"
-[IO.File]::WriteAllText($preset, (Get-Content $preset -Raw).Replace('../.tools/templates/windows_release_x86_64.exe',$template),[Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText($preset, (Get-Content $preset -Encoding utf8 -Raw).Replace('../.tools/templates/windows_release_x86_64.exe',$template),[Text.UTF8Encoding]::new($false))
 $env:APPDATA=Join-Path $stage 'testprofile'
 $env:LOCALAPPDATA=$env:APPDATA
 New-Item -ItemType Directory -Force -Path $env:APPDATA | Out-Null
