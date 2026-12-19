@@ -14,12 +14,15 @@ New-Item -ItemType Directory -Force -Path $stage,$dest | Out-Null
 $g=(Resolve-Path ".tools/Godot_v4.8-stable_win64_console.exe").Path
 $template=(Resolve-Path ".tools/templates/windows_release_x86_64.exe").Path.Replace('\','/')
 $tar=Join-Path $stage 'tracked.tar'
-& git archive --format=tar -o $tar $sha game docs/PLAY.txt THIRD-PARTY-NOTICES.md LICENSE
+& git archive --format=tar -o $tar $sha game tools/engine_notices.gd docs/PLAY.txt docs/运行说明.txt docs/校园服务.md docs/日常体验.md docs/此刻沙河.md docs/物品与训练区.md docs/动作与碰撞.md THIRD-PARTY-NOTICES.md LICENSE
 if ($LASTEXITCODE) {throw "Could not read revision"}
 & tar.exe -xf $tar -C $stage
 if ($LASTEXITCODE) {throw "Failed to unpack revision"}
 $src=Join-Path $stage 'game'
 $project=Get-Content -LiteralPath "$src/project.godot" -Raw
+$campus=Get-Item -LiteralPath "$src/world/campus.bin"
+if ($campus.Length -lt 1000000) {throw "Missing world data. Run git lfs pull for game/world/campus.bin."}
+if ((Get-Item -LiteralPath "$src/cast/captured.dat").Length -lt 100000) {throw "Missing animation bank."}
 if (!$project.Contains(('config/version="{0}"' -f $Version))) {throw "Commit version mismatch"}
 $preset=Join-Path $src "export_presets.cfg"
 [IO.File]::WriteAllText($preset, (Get-Content $preset -Raw).Replace('../.tools/templates/windows_release_x86_64.exe',$template),[Text.UTF8Encoding]::new($false))
@@ -38,6 +41,14 @@ Invoke-ShaheBuildPass 'import' '--import'
 Invoke-ShaheBuildPass 'export' "--export-release `"Windows Desktop`" `"$dest/Shahe.exe`""
 foreach ($item in 'LICENSE','THIRD-PARTY-NOTICES.md') {Copy-Item -LiteralPath (Join-Path $stage $item) -Destination $dest}
 Copy-Item -LiteralPath "$stage/docs/PLAY.txt" -Destination "$dest/README.txt"
+Copy-Item -LiteralPath "$stage/docs/运行说明.txt" -Destination $dest
+$guide=Join-Path $dest "Guide"
+$licenses=Join-Path $dest "Licenses"
+New-Item -ItemType Directory -Force -Path $guide,$licenses | Out-Null
+Get-ChildItem -LiteralPath "$stage/docs" -Filter "*.md" | Copy-Item -Destination $guide
+Get-ChildItem -LiteralPath "$src/art/fonts" -Filter "*-OFL.txt" | Copy-Item -Destination $licenses
+Invoke-ShaheBuildPass 'notices' "--script `"$stage/tools/engine_notices.gd`" -- `"$licenses/Godot.txt`""
+[IO.File]::WriteAllText("$dest/Low.cmd", "@echo off`r`ncd /d `"%~dp0`"`r`nstart `"`" `"%~dp0Shahe.exe`" -- --low`r`n",[Text.Encoding]::ASCII)
 [IO.File]::WriteAllText("$dest/VERSION.txt", "v$Version`r`n$sha`r`n",[Text.UTF8Encoding]::new($false))
 foreach ($file in 'Shahe.exe','Shahe.pck') {
     if((Get-Item -LiteralPath "$dest/$file").Length -lt 1000000){throw "Invalid binary"}

@@ -9,7 +9,10 @@ def package(version):
     if label[0]!="v"+version:raise ValueError(label[0])
     out=Path("build")/("Shahe-v"+version+"-win64.zip")
     with ZipFile(out,"w",ZIP_DEFLATED,compresslevel=6) as archive:
-        for f in ["Shahe.exe","Shahe.pck","README.txt","VERSION.txt","LICENSE","THIRD-PARTY-NOTICES.md"]:
+        for f in ["Shahe.exe","Shahe.pck","README.txt","VERSION.txt","LICENSE","THIRD-PARTY-NOTICES.md",
+                  "Low.cmd","运行说明.txt","Guide/校园服务.md","Guide/日常体验.md","Guide/此刻沙河.md",
+                  "Guide/物品与训练区.md","Guide/动作与碰撞.md","Licenses/WenKai-OFL.txt",
+                  "Licenses/Barlow-OFL.txt","Licenses/MaShanZheng-OFL.txt","Licenses/Godot.txt"]:
             archive.write(folder/f,f)
     with ZipFile(out) as archive:
         bad=archive.testzip()
