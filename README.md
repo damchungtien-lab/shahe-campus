@@ -2,7 +2,7 @@
 
 以北京航空航天大学沙河校区为蓝本的非官方 3D 校园漫游游戏。可以从世纪之钟骑车去南湖，在图书馆看穹顶，傍晚到咏曼剧场弹钢琴，或放飞滑翔机俯瞰校园。
 
-**Windows x64** · **Godot 4.8** · [下载 Windows 游戏包 v0.12.0](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.12.0/Shahe-v0.12.0-win64.zip) · [更新内容](https://github.com/damchungtien-lab/shahe-campus/releases/tag/v0.12.0) · [完整操作说明](docs/运行说明.txt) · [开发协作规则](AGENTS.md)
+**Windows x64** · **Godot 4.8** · [下载 Windows 游戏包 v0.13.0](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.13.0/Shahe-v0.13.0-win64.zip) · [更新内容](https://github.com/damchungtien-lab/shahe-campus/releases/tag/v0.13.0) · [完整操作说明](docs/运行说明.txt) · [开发协作规则](AGENTS.md)
 
 ![雨中的世纪之钟，0.12.0 Windows 实机画面](docs/screenshots/rain-012.png)
 
@@ -10,14 +10,32 @@
 
 | 你想做什么 | 操作 |
 | --- | --- |
-| 直接玩 | [下载 Shahe-v0.12.0-win64.zip](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.12.0/Shahe-v0.12.0-win64.zip)（约 252 MiB）。完整解压后进入 `WindLetters` 文件夹，双击 `Shahe.exe`，保留同目录的 `Shahe.pck`。 |
-| 找其他版本或校验下载 | [全部发行版](https://github.com/damchungtien-lab/shahe-campus/releases) · [v0.12.0 校验文件](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.12.0/SHA256SUMS.txt) |
-| 继续开发 | [从源码运行](#从源码运行)。GitHub 自动生成的源码压缩包不含游戏 EXE。 |
-| 已有本地构建 | 若 `build/WindLetters/` 中有 EXE 和 PCK，可双击根目录的 `启动沙河.cmd`。 |
+| 直接玩 | [下载 Shahe-v0.13.0-win64.zip](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.13.0/Shahe-v0.13.0-win64.zip)。完整解压后双击 `Shahe.exe`，保留同目录的 `Shahe.pck`。 |
+| 找其他版本或校验下载 | [全部发行版](https://github.com/damchungtien-lab/shahe-campus/releases) · [v0.13.0 校验文件](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.13.0/SHA256SUMS.txt) |
+| 继续开发 | [从源码运行](#从源码运行)。也可下载[含完整世界数据的源码包](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.13.0/Shahe-v0.13.0-source.zip)。 |
+| 已有本地构建 | 双击根目录的 `启动沙河.cmd`，优先启动 `build/WindLetters-0.13.0/`，其次检查 `build/WindLetters/`。 |
 
 Windows 10 / 11 64 位，需要支持 Vulkan 的显卡。首次启动会编译着色器。按 Esc 调整画质，卡顿时试试“均衡”和 85% 渲染比例。普通漫游可离线游玩。
 
-## 本地开发版
+## v0.13.0 新增玩法
+
+**装备探索**　按 **M → G** 查看 21 处装备箱。按下表中的键筛选同一种装备的三个箱子，按 G 恢复全部。方向键选点，F 标记，Enter 前往。步行空手靠近按 E 搜查。每个箱子在游戏内次日补给，满载时保留箱中物品。原有的 11 处日用品仍在 M → O。
+
+| 5 | 6 | 7 | 8 | 9 | - | = |
+| --- | --- | --- | --- | --- | --- | --- |
+| 玄鸟手枪 | 风隼短卡宾枪 | 余烬投掷弹 | 长风霰弹枪 | 雨燕冲锋枪 | 岚烟雾弹 | 星轨脉冲步枪 |
+
+获得后按对应键切换，V 切换视角，X 检视，右键瞄准，左键使用，R 换弹，数字 0 收起。此玩法包含虚构战斗、受伤及血迹表现。触发通缉后，巡警可能发出预警并使用脉冲装置。装备、地点设置和剧情均为虚构，与现实校园无关。
+
+| 星轨检视 | 长风检视 | 装备地图 |
+| --- | --- | --- |
+| ![星轨](docs/screenshots/nova-013.png) | ![长风](docs/screenshots/gale-013.png) | ![装备地图](docs/screenshots/cases-013.png) |
+
+[观看实机录制（无声 MP4）](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.13.0/Shahe-v0.13.0-armory.mp4) · [本版更新与已知问题](docs/releases/v0.13.0.md)
+
+**碰撞与照护**　人物步态接入动捕，受撞后可能失衡、倒地再起身。走近按 E 可照看伤者，也可对受损路灯和倒地的垃圾桶发起报修。车身会在碰撞位置变形，停车按 Y 检修。
+
+### 带游客看沙河
 
 **J → Q → Q** 打开「观光车票」，选择站台并按 Enter。到站按 E 后，1 搭乘日常接驳，2 自己带团，3 车窗观光，4 查阅校方日常班次。观光途中可以手动接管或在停靠时拍照。两条游览线路为游戏创作。
 
@@ -67,12 +85,13 @@ Windows 10 / 11 64 位，需要支持 Vulkan 的显卡。首次启动会编译�
 
 ## 从源码运行
 
-在 Windows PowerShell 或 PowerShell 7 中执行。需要 Git、Git LFS、Python 3.11+ 和 `requests`。已克隆的仓库从项目根目录执行 `git lfs pull` 即可跳过克隆步骤。
+在 Windows PowerShell 或 PowerShell 7 中执行。需要 Git、Git LFS、Python 3.11+ 和 `requests`。以下命令检出本次发行标签。已下载完整源码包的玩家，解压后在含 `game` 的目录从 `python src/get_engine.py` 开始。
 
 ```powershell
 git lfs install
 git clone https://github.com/damchungtien-lab/shahe-campus.git
 Set-Location shahe-campus
+git switch --detach v0.13.0
 git lfs pull
 python src/get_engine.py
 $godot = (Resolve-Path .tools/Godot_v4.8-stable_win64_console.exe).Path
@@ -81,6 +100,8 @@ $godot = (Resolve-Path .tools/Godot_v4.8-stable_win64_console.exe).Path
 ```
 
 `src/get_engine.py` 下载并校验项目使用的 Godot 4.8 及 Windows 导出模板。已有同版编辑器也可直接打开 `game/project.godot`。如果场景加载失败，确认 `game/world/campus.bin` 是 Git LFS 完整文件，当前大小为 120,076,928 字节。修改玩法通常不需要重建世界。
+
+装备模型与音效已随工程提供。如需重新生成，安装 Python 包 `numpy`、`scipy`、`soundfile`，执行 `python src/armory_art.py` 并重新导入 Godot。
 
 ### 导出与验证
 

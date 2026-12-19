@@ -42,6 +42,15 @@
 - **Godot Engine 4.8**（MIT），<https://godotengine.org>，`src/get_engine.py` 在构建期下载并校验 SHA-256。
 - `meshoptimizer` Python 绑定（MIT）用于网格简化。
 
+## 0.13.0 装备与第一人称表现
+
+本版的装备网格、材质和合成音效由本项目制作。生成脚本见 `src/armory_art.py`。制作时查阅过以下项目的目录、资源组织和交互实现，未将这些项目的模型、贴图、动画、音效或源码打入游戏包。
+
+- [GDQuest · Godot 4 FPS Arms](https://github.com/gdquest-demos/godot-4-FPS-arms/tree/c76bc362b488e71c375837226eebdb15f5e4e5b2)
+- [Kenney · Starter Kit FPS](https://github.com/KenneyNL/Starter-Kit-FPS/tree/185fd2326d74a5cf858cffc616f87cf9696f9cc0)
+- [MilkAndBanana01 · Godot FPS Template](https://github.com/MilkAndBanana01/godot-fps-template/tree/c754afb661b4d3f5a64ef12b1c6e772987e6fe2a)
+- [twestpha · FirstPersonEngine](https://github.com/twestpha/FirstPersonEngine/tree/0d4c19667fbc46129220e7dacd208afe1a36aa54)
+
 ## 参考但未入库的资料
 
 以下资料仅用于人工核对现实事实与外观，**不随仓库分发**，也未作为游戏贴图或矢量采集底图：
