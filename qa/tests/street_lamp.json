@@ -1,0 +1,15 @@
+[
+ {"id": "before", "pos": [23.85, 0.18, 257], "heading": 180, "yaw": 180, "time": 22, "ticks": 28, "lens": {"angle": 37, "at": [23.85, 0, 244], "range": 11, "aim": 2.2, "height": 2.6, "fov": 48}, "expect": {"fixtures": 678, "replaced": 650, "wired": 542}},
+ {"id": "get_in", "key": "2", "ticks": 21, "lens": {"angle": 37, "at": [23.85, 0, 244], "range": 11, "aim": 2.2, "height": 2.6, "fov": 48}, "expect": {"mode": 2}},
+ {"id": "at_0", "keys": ["W", "Shift"], "ticks": 86, "lens": {"angle": 37, "at": [23.85, 0, 244], "range": 11, "aim": 2.2, "height": 2.6, "fov": 48}},
+ {"keys": ["W", "Shift"], "ticks": 12, "lens": {"angle": 37, "at": [23.85, 0, 244], "range": 11, "aim": 2.2, "height": 2.6, "fov": 48}},
+ {"id": "at_2", "keys": ["W", "Shift"], "ticks": 12, "lens": {"angle": 37, "at": [23.85, 0, 244], "range": 11, "aim": 2.2, "height": 2.6, "fov": 48}, "expect": {"fixture": "bouquet", "fixture_off": true, "lamp_lit": false, "wanted": 1, "dents": 1, "height": [0, 0.42]}},
+ {"id": "pause", "key": "Escape", "ticks": 45, "expect": {"screen": "pause", "fixture_off": true}},
+ {"id": "resume", "key": "Escape", "keys": ["Space"], "ticks": 35},
+ {"id": "fallen", "keys": [], "ticks": 165, "expect": {"incline": [-0.15, 0.36], "loose": 1}},
+ {"keys": ["S"], "ticks": 65},
+ {"keys": [], "ticks": 17},
+ {"id": "walk", "pos": [22.7, 0.15, 244.5], "ticks": 20, "expect": {"action": "maintenance"}},
+ {"id": "repair", "key": "E", "ticks": 21, "expect": {"beacon": true}},
+ {"id": "back", "pos": [40, 0.15, 288], "ticks": 755, "expect": {"loose": 0, "fixed": 1, "fixture_off": false, "incline": 1, "beacon": false}, "fast": 4}
+]

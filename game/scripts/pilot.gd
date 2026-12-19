@@ -233,6 +233,9 @@ func run(root,path):
             "fall_clear_wait":struck.wait_for_space if struck else .0,"pack_floor":struck.pack_floor if struck else .0,
             "face_down":struck.face_down if struck else false,"npc_fall_stage":post.down.stage if post else "","npc_face_down":post.down.face_down if post else false})
         row.merge({"health":life.hp,"wanted":life.stars,"reason":life.last_reason,"cause":life.last_cause,"arrests":album.caught,"injured":album.fainted,"recovery":life.recovery,"wardens":life.patrol.team.size(),"runners":life.patrol.team.filter(func(a):return a.on_bike).size(),"pressure":life.patrol.pinch,"distance":minf(1000.,life.patrol.nearest),"body_hits":life.walker_contacts,"bump":life.crowd_contacts,"collision":life.car_contacts,"traffic_hits":life.traffic_contacts,"integrity":car.integrity if car else 0.,"hurt":world.people.live.filter(func(x):return x.hurt>.0).size()})
+        row.merge(world.furniture.inspect())
+        row.merge({"dents":car.bent_panels if car else 0,"lamps_out":car.lamps_out.size() if car else 0,
+            "crumple":car.crumple if car else .0,"unique_skin":car!=null and car.body.mesh!=car.Shapes.get_model(car.source)})
         if item.has("patrol"):
             row.unit=life.patrol.team.map(func(a):return [a.body.position.x,a.body.position.y,a.body.position.z,a.jogging])
         if item.has("near_drivers"):

@@ -137,6 +137,7 @@ func enter(index:int,assisted:bool):
     bus.global_position=route.lane.at(chosen)
     bus.rotation.y=atan2(axis.x,axis.z)
     bus.integrity=100.
+    bus.restore_panels()
     bus.reset_physics_interpolation()
     active=true
     original_zoom=hero.zoom

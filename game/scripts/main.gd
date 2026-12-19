@@ -114,7 +114,7 @@ func _ready():
     bind_inputs()
     add_child(campus)
     batches=Blocks.read_into(campus,"res://world/campus.bin",atmosphere.materials)
-    Blocks.colliders(campus,metadata)
+    Blocks.colliders(campus,metadata,furniture.match_colliders(metadata))
     Blocks.signs(campus,metadata,font)
     camera.near=.1
     camera.far=3750
@@ -231,6 +231,7 @@ func change(id:String):
         athletics.charge=.0
     screen=id
     frozen=not id in ["play","bus","title"]
+    furniture.pause_motion(frozen or id=="title")
     player.active=(id=="play" or id=="photo") and not (course.running and course.remaining>0.)
     player.photo=id=="photo"
     player.jump_pending=false
@@ -285,6 +286,7 @@ func to_title():
     update_title(.0)
 
 func enter(restore:=true):
+    furniture.reset()
     ui.reset_messages()
     pages.clear()
     player.show()

@@ -576,6 +576,12 @@ func advance(p,dt:float,present:bool):
                     steering=.58 if gap.dot(side)<0. else -.58
                     if gap.length_squared()<.86 and absf(gap.dot(side))<.39:target*=.2
                     if other.travel.dot(face)>.64 and other.route and other.velocity>.2:target=minf(target,other.velocity*.86)
+    if present and not world.furniture.loose.is_empty():
+        var obstruction=world.furniture.clearance(p.where,face,.53,.46)
+        if obstruction<3.:
+            var bypass=world.furniture.detour(p.where,face,side)
+            steering=bypass
+            if absf(bypass)<.1 or obstruction<.47:target=minf(target,obstruction)
     p.velocity=move_toward(p.velocity,target,dt*(6.5 if target>2. else 5.1))
     p.along+=p.sign*p.velocity*dt
     if p.type!="track" and (p.along>p.route.total or p.along<0.):

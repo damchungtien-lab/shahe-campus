@@ -200,14 +200,14 @@ func fall(speed:float):
         stun=minf(1.63,(speed-9.)*.152)
         if speed>12.3:knock_down(hero.velocity.slide(Vector3.UP),speed*.68)
 
-func impact_vehicle(speed:float,factor:=1.):
+func impact_vehicle(speed:float,factor:=1.,retained:=.18):
     if car_interval>.0 or timer>.0 or not hero.vehicle or hero.mode==3:return
     car_interval=.44
     var s=absf(speed)
     car_contacts+=1
     last_speed=s
     use_brakes=s>5.1
-    hero.ground_speed*=.18
+    hero.ground_speed*=retained
     hero.velocity.x*=.19
     hero.velocity.z*=.19
     var car=hero.vehicle
@@ -230,11 +230,13 @@ func repair():
         world.announce("车辆状态良好")
         return
     hero.vehicle.integrity=100.
+    hero.vehicle.restore_panels()
     world.sound.emit("shut",.16)
     world.announce("车辆已修好")
 
-func contact(body,velocity:Vector3,normal:Vector3):
+func contact(body,velocity:Vector3,normal:Vector3,point:Vector3):
     if not is_instance_valid(body) or timer>.0 or hero.street.active:return
+    if world.furniture.contact(body,velocity,normal,point):return
     var car=body.get_parent()
     var other=Vector3.ZERO
     var is_vehicle=car is Vehicle
@@ -255,8 +257,10 @@ func contact(body,velocity:Vector3,normal:Vector3):
     if hero.mode in [1,2]:
         if car_interval>.0:return
         impact_vehicle(speed)
+        if not world.course.running:hero.vehicle.dent(point,normal,speed)
         if is_vehicle and speed>4.86:
             car.integrity=maxf(0.,car.integrity-(speed-2.)*1.74)
+            car.dent(point,-normal,speed)
             if velocity.dot(normal)<-3.:incident(1,"车辆相撞")
     elif hero.mode==0 and is_vehicle and other.length()>2.15:
         hit_on_foot(other,normal,speed)

@@ -293,6 +293,7 @@ func braking_limit(d)->float:
             if gap>1. and gap<10.6:safe=minf(safe,3.25)
             first=gap
         safe=oncoming(d,safe,side,center)
+        safe=minf(safe,world.furniture.clearance(me,heading,buffer,1.48 if d.rig.is_bus else 1.21))
         for person in walkers:
             var delta=person-me
             if delta.length_squared()>204.:continue

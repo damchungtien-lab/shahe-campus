@@ -2,6 +2,7 @@ extends CharacterBody3D
 const Person=preload("res://scripts/person.gd")
 const Vehicle=preload("res://scripts/vehicle.gd")
 const Shapes=preload("res://scripts/objects.gd")
+const Fixture=preload("res://scripts/street_fixture.gd")
 const WALK:=0
 const BIKE:=1
 const CAR:=2
@@ -83,6 +84,9 @@ func initialise(root,camera:Camera3D):
     collision_mask=1|8
     add_child(collider)
     _shape()
+    # Loose street furniture must never carry the vehicle as a moving platform.
+    platform_floor_layers=0
+    platform_on_leave=CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING
     floor_snap_length=.34
     floor_max_angle=deg_to_rad(49.)
     max_slides=6
@@ -588,12 +592,18 @@ func _physics_process(dt):
         if mode==WALK and world.hands.held:velocity=world.hands.limit_walk(velocity,dt)
         var before_hit=velocity
         move_and_slide()
+        var deflected=false
+        var solid_wall=false
         if mode==WALK and water.maybe_enter(impact):return
         if is_on_wall():
             for i in get_slide_collision_count():
                 var hit=get_slide_collision(i)
                 if absf(hit.get_normal().y)<.55:
-                    world.life.contact(hit.get_collider(),before_hit,hit.get_normal())
+                    var surface=hit.get_collider()
+                    world.life.contact(surface,before_hit,hit.get_normal(),hit.get_position())
+                    if surface is Fixture and surface.damaged:
+                        deflected=true
+                    else:solid_wall=true
         if mode==WALK and is_on_floor():water.dry_at(global_position)
         if is_on_floor() and global_position.y<.17 and global_position.y>.05:
             var lift=world.nav.floor_height(global_position)-global_position.y+.006
@@ -608,7 +618,8 @@ func _physics_process(dt):
             if absf(ground_speed)>4. and collision_timer<=0.:
                 collided.emit()
                 collision_timer=.52
-            ground_speed=signf(ground_speed)*minf(absf(ground_speed),Vector2(velocity.x,velocity.z).length())
+            if solid_wall or not deflected:
+                ground_speed=signf(ground_speed)*minf(absf(ground_speed),Vector2(velocity.x,velocity.z).length())
         if mode==WALK:
             var travel_xz=global_position-start
             var speed=Vector2(travel_xz.x,travel_xz.z).length()/maxf(dt,.0001)

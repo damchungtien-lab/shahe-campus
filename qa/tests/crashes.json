@@ -32,6 +32,7 @@
     1,
     98
    ],
+   "unique_skin": true, "dents": 1, "lamps_out": 1, "crumple": [0.1,0.26],
    "integrity": [
     1,
     98
@@ -48,7 +49,7 @@
   "ticks": 20,
   "id": "fixedCar",
   "expect": {
-   "integrity": 100
+   "integrity": 100, "unique_skin": false, "dents": 0, "lamps_out": 0, "crumple": 0
   }
  },
  {

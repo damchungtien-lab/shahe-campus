@@ -44,7 +44,7 @@ static func read_into(root: Node3D, path: String, materials: Array) -> Array:
 static func position3(row: Array) -> Vector3:
     return Vector3(row[0],row[1],row[2])
 
-static func colliders(root:Node3D, metadata:Dictionary):
+static func colliders(root:Node3D, metadata:Dictionary, replaced:Dictionary={}):
     var solid := StaticBody3D.new()
     solid.name = "Solids"
     root.add_child(solid)
@@ -58,7 +58,7 @@ static func colliders(root:Node3D, metadata:Dictionary):
     for h in metadata.get("houses",[]):skip[int(h.collider)]=true
     var columns=metadata.hit+metadata.get("indoor_hits",[])
     for i in columns.size():
-        if skip.has(i):continue
+        if skip.has(i) or replaced.has(i):continue
         var row=columns[i]
         var body=water if i>=bounds[0] and i<bounds[1] else solid
         var shape := BoxShape3D.new()

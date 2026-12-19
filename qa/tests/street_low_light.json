@@ -1,0 +1,12 @@
+[
+ {"id": "before", "pos": [16.62, 0.18, 39], "heading": 180, "yaw": 180, "time": 15, "ticks": 28, "lens": {"angle": 37, "at": [16.62, 0, 33], "range": 6, "aim": 0.97, "height": 2.6, "fov": 48}, "expect": {"fixtures": 678, "replaced": 650, "wired": 542}},
+ {"id": "get_in", "key": "4", "ticks": 21, "lens": {"angle": 37, "at": [16.62, 0, 33], "range": 6, "aim": 0.97, "height": 2.6, "fov": 48}, "expect": {"mode": 1}},
+ {"id": "at_0", "keys": ["W", "Shift"], "ticks": 75, "lens": {"angle": 37, "at": [16.62, 0, 33], "range": 6, "aim": 0.97, "height": 2.6, "fov": 48}},
+ {"keys": ["W", "Shift"], "ticks": 12, "lens": {"angle": 37, "at": [16.62, 0, 33], "range": 6, "aim": 0.97, "height": 2.6, "fov": 48}},
+ {"id": "at_2", "keys": ["W", "Shift"], "ticks": 12, "lens": {"angle": 37, "at": [16.62, 0, 33], "range": 6, "aim": 0.97, "height": 2.6, "fov": 48}},
+ {"keys": ["W", "Shift"], "ticks": 12, "lens": {"angle": 37, "at": [16.62, 0, 33], "range": 6, "aim": 0.97, "height": 2.6, "fov": 48}},
+ {"keys": ["W", "Shift"], "ticks": 10, "lens": {"angle": 37, "at": [16.62, 0, 33], "range": 6, "aim": 0.97, "height": 2.6, "fov": 48}},
+ {"id": "stop", "keys": ["Space"], "ticks": 39, "lens": {"angle": 37, "at": [16.62, 0, 33], "range": 6, "aim": 0.97, "height": 2.6, "fov": 48}},
+ {"id": "wait", "keys": [], "ticks": 143, "lens": {"angle": 37, "at": [16.62, 0, 33], "range": 6, "aim": 0.97, "height": 2.6, "fov": 48}, "expect": {"fixture": "bollard", "fixture_off": true}},
+ {"id": "exit", "key": "F", "ticks": 34, "lens": {"angle": 37, "at": [16.62, 0, 33], "range": 6, "aim": 0.97, "height": 2.6, "fov": 48}}
+]

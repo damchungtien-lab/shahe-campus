@@ -6,6 +6,7 @@ uniform sampler2DArray surface_maps : filter_linear_mipmap_anisotropic, repeat_e
 uniform sampler2D library_ao : filter_linear, repeat_disable;
 uniform sampler2D ground_ao : filter_linear, repeat_disable;
 uniform bool diving=false;
+instance uniform float line_power = 1.;
 uniform float wetness = 0.;
 uniform float winter=0.;
 uniform float rainfall = 0.;
@@ -100,7 +101,8 @@ void fragment(){
         if(mat==-2){metallic=.65;rough=.34;}
         if(mat==-3){metallic=.36;rough=.23;}
         if(mat==-4 || mat==-5){
-            EMISSION=color*((mat==-4?.47:.01)+darkness*(mat==-4?2.1:4.6));
+            EMISSION=color*((mat==-4?.47:.01)+darkness*(mat==-4?2.1:4.6))*line_power;
+            color *= mix(.35,1.,line_power);
             if(world.y<6. && abs(world.x)>18. && abs(world.x)<28. && world.z< -63. && world.z> -74.) EMISSION*=.36;
             rough=.24;
         }

@@ -28,6 +28,11 @@ var brake_glow:MeshInstance3D
 var rear_mat:StandardMaterial3D
 var parked:=false
 var integrity:=100.
+var bent_panels:=0
+var lamps_out:={}
+var plates=[]
+var crumple:=.0
+var plate_mounts=[]
 var electric:=false
 var door:MeshInstance3D
 var opening:=0.
@@ -92,6 +97,8 @@ func assemble(mode:int,model:String,player_controlled:=true):
             plate.alpha_cut=Label3D.ALPHA_CUT_DISCARD
             plate.visibility_range_end=30.
             add_child(plate)
+            plates.append(plate)
+            plate_mounts.append(plate.transform)
             if is_bus:
                 var sign=plate.duplicate()
                 sign.position=Vector3(0,2.274,2.961*s)
@@ -141,7 +148,7 @@ func travel(dt:float,velocity:float,turn:float,night:float,drive:bool=true):
         if kmh!=readout:
             kmh=readout
             dial.text="%02d"%kmh
-    for h in lamps:h.visible=night>.3 and not parked
+    for h in lamps:h.visible=night>.3 and not parked and not lamps_out.has(signf(h.position.x))
 
 func hold_wheel(person):
     if not helm:return
@@ -269,3 +276,80 @@ func unpark():
             var kind="bike_wheel" if type==BIKE else "wheel"
             if i.mesh!=Shapes.get_model(kind):i.mesh=Shapes.get_model(kind)
 
+
+# A local deformation field is sampled in body space. Seams in the body,
+# trim and closed door use the same field, even when their pivots differ.
+func dent(point:Vector3,normal:Vector3,speed:float):
+    if type!=CAR or speed<3.05 or bent_panels>=12:return
+    var local=to_local(point)
+    var inward=(global_basis.inverse()*normal).slide(Vector3.UP).normalized()
+    var extent=size3()*.5
+    local.y=clampf(local.y,.43,.85)
+    if absf(inward.z)>.68:
+        local.z=-signf(inward.z)*extent.z
+        local.x=clampf(local.x,-extent.x*.89,extent.x*.89)
+    else:
+        local.x=-signf(inward.x)*extent.x
+    var amount=minf(.254,.019*(speed-2.81))
+    var radius=.43+amount*1.7
+    var broken=.0
+    if local.z>extent.z-.28 and speed>8.25 and absf(local.x)>.21:
+        broken=signf(local.x)
+        lamps_out[broken]=true
+        for h in lamps:
+            if signf(h.position.x)==broken:h.visible=false
+    for surface in [body,door]:
+        if not surface:continue
+        var source_mesh=surface.mesh
+        var new_skin=ArrayMesh.new()
+        var touched=false
+        for i in source_mesh.get_surface_count():
+            var a=source_mesh.surface_get_arrays(i)
+            var vertices:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+            var normals:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+            var colors:PackedColorArray=a[Mesh.ARRAY_COLOR]
+            var mat:PackedVector2Array=a[Mesh.ARRAY_TEX_UV2]
+            for j in vertices.size():
+                var sample=vertices[j]+surface.position
+                if broken!=.0 and sample.z>extent.z-.56 and sample.x*broken>.0 and roundi(mat[j].x) in [-4,-5]:
+                    mat[j].x=-3.
+                    colors[j]=Color("404945")
+                    touched=true
+                var delta=sample-local
+                var d=delta.length()/radius
+                if d>=1.:continue
+                var t=1.-smoothstep(.0,1.,d)
+                var wave=delta.y*34.+delta.x*5.+delta.z*7.
+                var dent_depth=amount*t*(.92+.08*sin(wave))
+                vertices[j]+=inward*dent_depth+Vector3.UP*(amount*.31*t*sin(wave*.54))
+                var n=normals[j]
+                var grad=-delta.normalized()*6.*amount*d*(1.-d)/radius
+                normals[j]=(n-grad.slide(n)*inward.dot(n)).normalized()
+                if t>.46 and sin(wave*2.43+sample.z*21.)>.55 and absf(n.dot(inward))>.22:
+                    colors[j]=colors[j].lerp(Color("95968c"),minf(.69,amount*3.)*t)
+                touched=true
+            a[Mesh.ARRAY_VERTEX]=vertices
+            a[Mesh.ARRAY_NORMAL]=normals
+            a[Mesh.ARRAY_COLOR]=colors
+            a[Mesh.ARRAY_TEX_UV2]=mat
+            new_skin.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+            new_skin.surface_set_material(i,source_mesh.surface_get_material(i))
+        if touched:surface.mesh=new_skin
+    for plate in plates:
+        var gap=plate.position.distance_to(local)
+        var bend=amount*(1.-smoothstep(.0,radius+.15,gap))
+        if bend>.001:
+            plate.position+=inward*bend
+            plate.rotate_y(-local.x*bend*3.)
+            plate.rotate_x(bend*.6)
+    bent_panels+=1
+    crumple=maxf(crumple,amount)
+
+func restore_panels():
+    if bent_panels==0:return
+    body.mesh=Shapes.get_model(source)
+    if door:door.mesh=Shapes.get_model(source+"_door")
+    for i in plates.size():plates[i].transform=plate_mounts[i]
+    lamps_out.clear()
+    bent_panels=0
+    crumple=.0

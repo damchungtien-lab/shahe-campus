@@ -108,6 +108,7 @@ func detect():
             var elevated=bay[5]>0 and bay[1].dot(p-bay[0])<.0 and world.wings.locate(p)>=0
             offer("vault","翻窗出去  ·  高处会受伤" if elevated else "翻过窗台  ·  也可按空格",null,-.56)
     world.life.response.offer(self,p)
+    world.furniture.offer(self,p)
     world.daily.taps.offer(self)
     world.athletics.offer(self,p)
     world.interiors.offer(self,p)
@@ -156,6 +157,7 @@ func interact():
     detect()
     match command:
         "assist":world.life.response.begin(world,candidate)
+        "maintenance":world.furniture.report(candidate)
         "check_on":speak(candidate)
         "fountain":world.daily.taps.use(candidate)
         "sport":world.athletics.begin(candidate)
