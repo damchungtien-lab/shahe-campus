@@ -152,7 +152,7 @@ func grasp():
 func release(v:Vector3,pass_ball:=false):
     open_lid(.0)
     previous=position
-    collision_layer=16
+    collision_layer=16|preload("res://scripts/body_clearance.gd").BOX_LAYER if kind=="box" else 16
     collision_mask=MASK
     freeze=false
     sleeping=false

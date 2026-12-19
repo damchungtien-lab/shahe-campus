@@ -277,7 +277,7 @@ func to_title():
         player.collision_layer=1
     if projection:projection.stop()
     player.hide()
-    if player.in_seat:player.stand()
+    if player.in_seat:player.stand(true)
     moments.finale=.0
     moments.had_coffee=.0
     moments.meal_time=.0
@@ -331,7 +331,7 @@ func travel(pos:Vector3,yaw:float,label:String):
     if traffic.player_aboard:moments.leave_bus()
     if course.running:course.cancel(false)
     resume_play()
-    if player.in_seat:player.stand()
+    if player.in_seat:player.stand(true)
     armory.holster()
     journey.go(pos,yaw,label)
     fading=.46
@@ -340,7 +340,7 @@ func start_trial(index:int):
     if tour.active:tour.finish(false,false)
     if athletics.active:athletics.stop(true)
     if traffic.player_aboard:moments.leave_bus()
-    if player.in_seat:player.stand()
+    if player.in_seat:player.stand(true)
     resume_play()
     course.start(index)
     fading=.41
@@ -509,7 +509,7 @@ func _input(e):
                 if not player.crouching or player.change_height(false):player.dancing=not player.dancing
         KEY_1,KEY_2,KEY_3,KEY_4:
             if course.running:course.cancel(false)
-            if player.in_seat:player.stand()
+            if player.in_seat and not player.stand():return
             if k==KEY_4:player.ride(1,"scooter")
             else:player.ride(k-KEY_0)
         KEY_Y:

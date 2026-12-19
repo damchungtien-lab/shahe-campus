@@ -19,7 +19,7 @@ func partition(where):
     divider=StaticBody3D.new()
     var collider=CollisionShape3D.new()
     collider.shape=BoxShape3D.new()
-    collider.shape.size=Vector3(4.,2.6,.06)
+    collider.shape.size=Vector3(where[3],where[4],where[5]) if where.size()==6 else Vector3(4.,2.6,.06)
     divider.add_child(collider)
     world.add_child(divider)
     divider.position=Blocks.position3(where)
@@ -236,6 +236,24 @@ func run(root,path):
             "keys_view":instrument.angle,"take":instrument.rec,"playback":instrument.replay,
             "events":instrument.score.size(),"octave":instrument.shift,"exported":not instrument.saved_file.is_empty()})
         row.merge(world.hands.inspect())
+        row.crouching=p.crouching
+        row.foot_x=p.position.x
+        row.foot_z=p.position.z
+        if item.has("observe_prop"):
+            for obj in world.hands.props:
+                if obj.uid!=item.observe_prop:continue
+                row.observed=[obj.position.x,obj.position.y,obj.position.z]
+                row.prop_push=Vector2(obj.position.x-obj.home.x,obj.position.z-obj.home.z).length()
+                row.prop_clearance=(obj.position-p.position).dot(p.forward(p.heading))
+                row.item_speed=obj.linear_velocity.length()
+        if divider:
+            var probe=PhysicsShapeQueryParameters3D.new()
+            probe.shape=p.collider.shape
+            probe.transform=p.collider.global_transform
+            probe.exclude=[p.get_rid()]
+            row.in_fixture=false
+            for hit in p.get_world_3d().direct_space_state.intersect_shape(probe):
+                if hit.collider==divider:row.in_fixture=true
         row.merge(world.armory.inspect())
         row.merge(world.daily.inspect())
         var personal=world.life.spacing

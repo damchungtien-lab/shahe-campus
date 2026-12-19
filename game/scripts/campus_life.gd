@@ -162,7 +162,7 @@ func release(dt:float):
         if hero.street.active:hero.street.cancel()
         if world.traffic.player_aboard:world.moments.leave_bus()
         hero.active=false
-        if hero.in_seat:hero.stand()
+        if hero.in_seat:hero.stand(true)
         var caught=recovery=="caught"
         if caught:
             world.journey.go(Vector3(2.65,.145,268.8),PI,"世纪之钟")
