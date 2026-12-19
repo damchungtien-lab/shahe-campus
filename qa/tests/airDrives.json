@@ -179,11 +179,31 @@
   "ticks": 359
  },
  {
-  "id": "northApex",
+  "id": "northLip",
   "ticks": 61,
   "expect": {
+   "air": false,
+   "takeoffs": 2,
+   "height": [
+    2.35,
+    2.95
+   ],
+   "speed": [
+    14.4,
+    15.2
+   ]
+  }
+ },
+ {
+  "id": "northApex",
+  "ticks": 29,
+  "expect": {
    "air": true,
-   "takeoffs": 3
+   "takeoffs": 3,
+   "peak": [
+    3.7,
+    4.8
+   ]
   }
  },
  {
