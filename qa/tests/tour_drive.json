@@ -1,0 +1,199 @@
+[
+ {
+  "id": "libManArrival",
+  "pos": [
+   94,
+   0.21,
+   64.3
+  ],
+  "time": 16.7,
+  "ticks": 36,
+  "expect": {
+   "action": "stop"
+  }
+ },
+ {
+  "id": "libManService",
+  "key": "E",
+  "ticks": 18,
+  "expect": {
+   "screen": "talk"
+  }
+ },
+ {
+  "id": "libManStart",
+  "key": "2",
+  "ticks": 56,
+  "expect": {
+   "mode": 2,
+   "tour": "boarding",
+   "drive_auto": false
+  }
+ },
+ {
+  "id": "libManBoard",
+  "ticks": 70
+ },
+ {
+  "id": "libManQueue",
+  "ticks": 81
+ },
+ {
+  "id": "libManReady",
+  "ticks": 151,
+  "expect": {
+   "guests": 4
+  }
+ },
+ {
+  "id": "libManLeave",
+  "ticks": 85,
+  "expect": {
+   "tour": "road",
+   "tour_board": true,
+   "door": 0
+  }
+ },
+ {
+  "id": "grip",
+  "key": "V",
+  "ticks": 52,
+  "expect": {
+   "tour_view": 1,
+   "grip_error": [
+    0,
+    0.063
+   ]
+  }
+ },
+ {
+  "id": "gripDrive",
+  "keys": [
+   "W"
+  ],
+  "ticks": 76,
+  "expect": {
+   "tour_view": 1,
+   "speed": [
+    4.8,
+    6.55
+   ],
+   "grip_error": [
+    0,
+    0.063
+   ]
+  }
+ },
+ {
+  "id": "gripTurn",
+  "keys": [
+   "W",
+   "A"
+  ],
+  "ticks": 28,
+  "expect": {
+   "tour_view": 1,
+   "speed": [
+    6.5,
+    8.25
+   ],
+   "grip_error": [
+    0,
+    0.063
+   ]
+  }
+ },
+ {
+  "id": "turnStop",
+  "keys": [
+   "Space"
+  ],
+  "ticks": 55,
+  "expect": {
+   "speed": [
+    0,
+    0.13
+   ],
+   "tour_bump": 0
+  }
+ },
+ {
+  "id": "sideLook",
+  "keys": [],
+  "key": "V",
+  "ticks": 70,
+  "expect": {
+   "tour_view": 2
+  }
+ },
+ {
+  "id": "rearLook",
+  "mouse": [
+   540,
+   28
+  ],
+  "ticks": 13,
+  "expect": {
+   "tour_view": 2
+  }
+ },
+ {
+  "id": "tripPhoto",
+  "key": "V",
+  "ticks": 61,
+  "expect": {
+   "tour_view": 0,
+   "guests": 4
+  }
+ },
+ {
+  "id": "switchAuto",
+  "key": "Q",
+  "ticks": 72,
+  "expect": {
+   "drive_auto": true,
+   "tour": "road",
+   "speed": [
+    2,
+    10
+   ]
+  }
+ },
+ {
+  "id": "takeWheel",
+  "keys": [
+   "W"
+  ],
+  "ticks": 38,
+  "expect": {
+   "drive_auto": false,
+   "speed": [
+    3,
+    11.6
+   ],
+   "tour_bump": 0
+  }
+ },
+ {
+  "id": "busHonk",
+  "keys": [],
+  "key": "H",
+  "ticks": 6,
+  "expect": {
+   "mode": 2,
+   "tour": "road"
+  }
+ },
+ {
+  "id": "stopSight",
+  "key": "X",
+  "ticks": 132,
+  "expect": {
+   "mode": 0,
+   "ground": true,
+   "tour": "",
+   "tour_count": 0,
+   "visitors": 0
+  }
+ }
+]

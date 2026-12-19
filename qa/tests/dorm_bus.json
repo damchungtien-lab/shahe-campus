@@ -1,0 +1,74 @@
+[
+ {
+  "pos": [
+   209.5,
+   0.22,
+   -121
+  ],
+  "ticks": 47,
+  "id": "dorm0",
+  "expect": {
+   "action": "stop"
+  },
+  "buses": true
+ },
+ {
+  "ticks": 367,
+  "id": "dorm1",
+  "expect": {
+   "action": "shuttle"
+  },
+  "buses": true
+ },
+ {
+  "key": "F",
+  "ticks": 75,
+  "id": "dorm2",
+  "badge": "shuttle",
+  "expect": {
+   "screen": "bus",
+   "badge": true
+  },
+  "buses": true
+ },
+ {
+  "ticks": 738,
+  "id": "dorm3",
+  "expect": {
+   "screen": "bus",
+   "move": [
+    26,
+    96
+   ]
+  },
+  "buses": true
+ },
+ {
+  "key": "M",
+  "ticks": 31,
+  "expect": {
+   "screen": "map"
+  },
+  "buses": true,
+  "id": "dorm4"
+ },
+ {
+  "key": "Escape",
+  "ticks": 41,
+  "expect": {
+   "screen": "bus"
+  },
+  "buses": true,
+  "id": "dorm5"
+ },
+ {
+  "key": "F",
+  "ticks": 118,
+  "id": "dorm6",
+  "expect": {
+   "screen": "play",
+   "ground": true
+  },
+  "buses": true
+ }
+]

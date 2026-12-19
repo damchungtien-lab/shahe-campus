@@ -13,6 +13,8 @@ def main():
     ap.add_argument('--width',type=int,default=1024)
     ap.add_argument('--fps',type=int,default=15)
     ap.add_argument('--screenshots',action='store_true')
+    ap.add_argument('--live',action='store_true',help='Run at wall clock speed without a simulation frame cap')
+    ap.add_argument('--audio',action='store_true',help='Monitor the in-game mix for sound checks')
     ap.add_argument('--batch',type=Path,help='Use a folder of additional local recipes')
     ap.add_argument('--name',default='qa-'+str(int(time.time())))
     o=ap.parse_args()
@@ -29,6 +31,7 @@ def main():
     report={}
     for name in o.jobs or sorted(p.stem for p in recipes.glob('*.json')):
         recipe=(o.batch or recipes)/(name+'.json')
+        if not recipe.exists() and not o.batch:recipe=root/'qa'/(name+'.json')
         steps=json.loads(recipe.read_text(encoding='utf-8-sig'))
         survey=isinstance(steps,dict) and steps.get('check_windows')
         fast=o.headless or survey
@@ -42,8 +45,14 @@ def main():
         log=out/(name+'.log')
         results=Path(str(fixture)+'.result.json')
         args=base+(['--headless','--disable-render-loop'] if fast else ['--resolution',f'{o.width}x{o.width*9//16}'])
-        args+=['--disable-vsync','--fixed-fps',str(60 if fast else o.fps),'--quit-after','90000',
-               '--audio-driver','Dummy','--','--profile',name,'--playtest',fixture.as_posix()]
+        earlier={'backpack_reload':'backpack','restore':'connected','day_reload':'water_stops','tour_reload':'postcard_trip'}
+        profile=earlier.get(name,name)
+        args+=['--disable-vsync']
+        if not o.live or fast:args+=['--fixed-fps',str(60 if fast else o.fps)]
+        args+=['--quit-after','90000','--audio-driver','Dummy','--','--profile',profile,'--playtest',fixture.as_posix()]
+        if name in earlier:args.append('--resume')
+        if name in {'services','connected'}:args.append('--menu')
+        if o.audio:args.append('--monitor-audio')
         start=time.time()
         with log.open('wb') as file:
             proc=subprocess.run(args,cwd=root,env=env,stdout=file,stderr=subprocess.STDOUT,

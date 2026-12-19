@@ -1,0 +1,111 @@
+[
+ {
+  "id": "dormsAutoArrival",
+  "pos": [
+   209.5,
+   0.22,
+   -121
+  ],
+  "time": 18.32,
+  "ticks": 36,
+  "expect": {
+   "action": "stop"
+  },
+  "weather": 3
+ },
+ {
+  "id": "dormsAutoService",
+  "key": "E",
+  "ticks": 18,
+  "expect": {
+   "screen": "talk"
+  }
+ },
+ {
+  "id": "dormsAutoStart",
+  "key": "3",
+  "ticks": 56,
+  "expect": {
+   "mode": 2,
+   "tour": "boarding",
+   "drive_auto": true
+  }
+ },
+ {
+  "id": "dormsAutoBoard",
+  "ticks": 70
+ },
+ {
+  "id": "dormsAutoQueue",
+  "ticks": 81
+ },
+ {
+  "id": "dormsAutoReady",
+  "ticks": 151,
+  "expect": {
+   "guests": 4
+  }
+ },
+ {
+  "id": "dormsAutoLeave",
+  "ticks": 85,
+  "expect": {
+   "tour": "road",
+   "tour_board": true,
+   "door": 0
+  }
+ },
+ {
+  "id": "eastCut1",
+  "journey_to": 1,
+  "ticks": 97,
+  "expect": {
+   "tour_cut": true,
+   "tour_pass": 1,
+   "tour": "pause"
+  }
+ },
+ {
+  "id": "eastCut2",
+  "journey_to": 2,
+  "ticks": 97,
+  "expect": {
+   "tour_cut": true,
+   "tour_pass": 2,
+   "tour": "pause"
+  }
+ },
+ {
+  "id": "eastCut3",
+  "journey_to": 3,
+  "ticks": 97,
+  "expect": {
+   "tour_cut": true,
+   "tour_pass": 3,
+   "tour": "pause"
+  }
+ },
+ {
+  "id": "eastCut4",
+  "journey_to": 4,
+  "ticks": 97,
+  "expect": {
+   "tour_cut": true,
+   "tour_pass": 4,
+   "tour": "pause"
+  }
+ },
+ {
+  "id": "dormsAutoFinish",
+  "journey_to": -1,
+  "ticks": 18,
+  "expect": {
+   "tour": "",
+   "mode": 0,
+   "ground": true,
+   "tour_count": 1,
+   "tour_pass": 4,
+   "visitors": 4
+  }
+ }
+]

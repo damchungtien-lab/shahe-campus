@@ -148,8 +148,8 @@ def car(carname,color):
     m.save(carname);door.save(carname+'_door')
 
 def shuttle():
-    m=Model();door=Model()
-    shell='e9e7e1';accent='145075';ink='20292c';glass='2c4353';lamp='f5ebd1'
+    m=Model();door=Model();leaf=Model()
+    shell='e9e7e1';accent='145075';ink='20292c';lamp='f5ebd1'
     door.transform((-1.107,0.,-2.485))
     rounded(m,0,.343,0,2.19,.318,5.72,PAINT,shell,.117)
     m.box(0,.501,0,2.178,.069,5.67,-21,'414746')
@@ -160,6 +160,13 @@ def shuttle():
     for s in [-1,1]:
         for t in range(5):
             z=(t-2)*1.05
+            if s<0 and t in [1,4]:
+                # Leave real gaps for the independently sliding curb doors.
+                m.box(-1.082,.48,z,.13,.061,1.05,METAL,'82909c')
+                m.box(-1.12,.48,z,.047,.042,1.047,PAINT,'e6b142')
+                for sz in (-1,1):
+                    m.box(-1.121,1.421,z+sz*.519,.073,1.882,.043,PAINT,ink)
+                continue
             a=door if s==1 and t==4 else m
             a.box(s*1.082,.813,z,.091,.742,1.047,PAINT,shell)
             a.box(s*1.131,.651,z,.025,.532,1.049,PAINT,accent)
@@ -174,11 +181,19 @@ def shuttle():
         for e in [-1,1]:
             m.box(s*1.046,1.412,e*2.722,.181,2.058,.319,PAINT,shell)
         if s<0:
-            for v in [-1.31,1.89]:
-                for z in [v-.297,v+.297]:
-                    m.box(s*1.157,1.24,z,.071,2.13,.562,PAINT,ink)
-                    m.box(s*1.205,1.37,z,.027,1.74,.438,PAINT,glass)
-                    m.box(s*1.239,1.179,z,.034,.047,.37,METAL,'bb9154')
+            for u in [-.237,.237]:
+                leaf.box(0,1.385,u,.045,1.891,.041,METAL,ink)
+            for y in [.48,1.16,2.316]:
+                leaf.box(.0,y,0,.045,.081,.49,METAL,ink)
+            leaf.box(.0,.818,.0,.027,.629,.44,PAINT,accent)
+            leaf.box(-.027,.958,.0,.013,.061,.438,PAINT,'49afbc')
+            leaf.box(-.026,1.177,.0,.024,.023,.385,METAL,'dcb642')
+            sideglass(leaf,-1,[(0,1.18,-.22),(0,2.312,-.22),(0,2.312,.22),(0,1.18,.22)])
+            for v in [-1.05,2.1]:
+                m.box(-1.145,.324,v,.323,.056,1.028,METAL,'5a6b73')
+                m.box(-1.302,.335,v,.018,.039,.985,PAINT,'f4bc41')
+                m.box(-1.148,2.325,v,.15,.121,1.11,PAINT,ink)
+                m.box(-1.231,2.327,v,.026,.05,.76,LIGHT,'ffde8c')
         obj=door if s>0 else m
         m.bar((s*.987,2.17,2.52),(s*1.31,2.24,2.67),.062,.083,METAL,ink)
         m.box(s*1.3,2.,2.67,.153,.437,.2,PAINT,ink)
@@ -203,9 +218,47 @@ def shuttle():
         m.box(s*.597,2.293,0.,.061,.032,5.39,LIGHT,'ffe7a5')
     for j in [-1,1]:m.bar((j*.33,1.19,2.933),(j*.33+.38,1.29,2.933),.032,.017,METAL,ink)
     m.box(.504,1.061,2.61,1.07,.401,.226,PAINT,'3c464c')
-    m.ring((.616,1.368,2.338),(0,.69,-.72),.209,.029,PAINT,'233235',24,6)
+    # Rotating steering rim, thumb pads, switches and backlit dash binnacle.
+    wheel=Model()
+    wheel.ring((0,0,0),Z,.209,.019,PAINT,'202729',66,10)
+    wheel.ring((0.,0.,-.003),Z,.199,.005,METAL,'84908d',52,6)
+    wheel.box(0,.204,-.019,.029,.024,.005,PAINT,'a58453')
+    for s in [-1,1]:
+        wheel.bar((s*.058,.0,.005),(s*.205,.019,.0),.053,.028,PAINT,'252c31')
+        wheel.bar((s*.036,-.021,.005),(s*.07,-.189,.0),.032,.023,METAL,'9aa5a8')
+        for n in range(3):
+            wheel.box(s*(.109+.019*n),.006,-.012,.015,.029,.005,PAINT,'121720')
+            wheel.box(s*(.109+.019*n),.009,-.015,.007,.003,.002,LIGHT,'b0c2bb')
+    wheel.ball((0,0,-.012),(.107,.071,.045),PAINT,'343b40',24,14)
+    wheel.ring((0,0,-.055),Z,.028,.0021,METAL,'d7e1dc',26,5)
+    wheel.bar((-.015,-.005,-.058),(.015,.005,-.058),.0039,.004,METAL,'d7e1dc')
+    wheel.save('shuttle_steer')
+    m.box(.61,1.336,2.648,.648,.184,.195,PAINT,'1d252b')
+    m.box(.61,1.341,2.543,.598,.153,.021,SOLID,'12252e')
+    for j in [-1,1]:
+        x=.61+j*.193
+        for n in range(17):
+            a=n*pi/12.-pi/6
+            m.bar((x+.051*cos(a),1.33+.051*sin(a),2.531),
+                (x+.061*cos(a),1.33+.061*sin(a),2.531),.002,.0027,LIGHT,'f5bc76' if n<3 else 'afcfca')
+        m.bar((x,1.33,2.529),(x-.029*j,1.37,2.529),.004,.004,LIGHT,'e76a55')
+    m.box(.148,1.416,2.531,.216,.148,.037,PAINT,'202930')
+    m.box(.148,1.418,2.509,.188,.121,.008,SOLID,'143643')
+    for n in range(4):
+        m.pipe((.087+n*.038,1.418,2.501),(.087+n*.038,1.418,2.503),.009,LIGHT,'8bdbc6',10)
+    m.bar((.086,1.417,2.503),(.204,1.417,2.503),.004,.004,LIGHT,'8bdbc6')
+    for dx in [-1,1]:
+        for n in range(7):m.box(.611+.376*dx,1.142+n*.014,2.488,.115,.006,.036,PAINT,'141c1d')
     m.pipe((.616,1.146,2.57),(.616,1.368,2.338),.052,METAL,ink)
-    m.save('shuttle');door.save('shuttle_door')
+    # Standee rail and loops. The right aisle is clear at both doors.
+    m.pipe((.07,2.215,-2.09),(.07,2.215,1.866),.019,METAL,'d8ba77',9)
+    for j in range(6):
+        v=-1.644+j*.612
+        m.pipe((.07,2.211,v),(.07,2.063,v),.012,PAINT,'272c2a',6)
+        m.ring((.07,2.,v),X,.058,.009,PAINT,'ffba51',13,5)
+    for j in range(4):
+        m.box(.45+j*.1,1.266,2.536,.066,.023,.121,LIGHT,'70b2aa')
+    m.save('shuttle');door.save('shuttle_door');leaf.save('shuttle_leaf')
 
 
 def scooter(id_,paint='f3cca2',basket=True):

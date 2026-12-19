@@ -45,7 +45,7 @@ func enable_rt(value:bool)->bool:
 func _exit_tree():
     if is_instance_valid(camera):camera.compositor=null
     if ray:ray.shutdown()
-    for optional in [sound,course,life]:
+    for optional in [sound,course,life,tour,athletics]:
         if is_instance_valid(optional) and not optional.get_parent():optional.free()
 
 var rides=[]
@@ -62,6 +62,7 @@ var sound=preload("res://scripts/sound.gd").new()
 var life=preload("res://scripts/campus_life.gd").new()
 var daily=preload("res://scripts/daily_life.gd").new()
 var hands=preload("res://scripts/hands.gd").new()
+var tour=preload("res://scripts/tour.gd").new()
 var athletics=preload("res://scripts/athletics.gd").new()
 var moments=preload("res://scripts/moments.gd").new()
 var ui
@@ -177,6 +178,8 @@ func _ready():
         moments.initialize(self)
         add_child(life)
         life.setup(self)
+        add_child(tour)
+        tour.init(self)
         add_child(athletics)
         athletics.setup(self)
         add_child(hands)
@@ -252,6 +255,7 @@ func back():
     sound.emit("click",.114,.91)
 
 func to_title():
+    if tour.active:tour.finish(false,false)
     if athletics.active:athletics.stop(true)
     if player.street.active:player.street.cancel()
     if journey.active:
@@ -312,6 +316,7 @@ func update_title(dt:float):
     camera.fov=52.9
 
 func travel(pos:Vector3,yaw:float,label:String):
+    if tour.active:tour.finish(false,false)
     if athletics.active:athletics.stop(true)
     if traffic.player_aboard:moments.leave_bus()
     if course.running:course.cancel(false)
@@ -321,6 +326,7 @@ func travel(pos:Vector3,yaw:float,label:String):
     fading=.46
 
 func start_trial(index:int):
+    if tour.active:tour.finish(false,false)
     if athletics.active:athletics.stop(true)
     if traffic.player_aboard:moments.leave_bus()
     if player.in_seat:player.stand()
@@ -364,6 +370,7 @@ func finish(code:int):
     if player:player.active=false
     quit_pending=true
     if projection:projection.stop()
+    if tour.active:tour.finish(false,false)
     if moments.instrument:
         if screen=="piano":moments.instrument.leave()
         moments.instrument.shutdown()
@@ -385,6 +392,7 @@ func _input(e):
             var key=e.physical_keycode if e.physical_keycode else e.keycode
             if key in [KEY_ESCAPE,KEY_F,KEY_X]:player.street.cancel()
         return
+    if screen=="play" and tour.active and tour.input(e):return
     if screen=="play" and athletics.active and athletics.input(e):return
     if screen=="play" and hands.input(e):return
     if e is InputEventMouseMotion:

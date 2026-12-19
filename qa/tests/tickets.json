@@ -1,0 +1,153 @@
+[
+ {
+  "id": "tHelp",
+  "keylist": [
+   "F1",
+   "Q",
+   "Q"
+  ],
+  "ticks": 24,
+  "expect": {
+   "screen": "guide",
+   "tab": 4
+  }
+ },
+ {
+  "id": "tStats",
+  "keylist": [
+   "Escape",
+   "J",
+   "Q"
+  ],
+  "ticks": 24,
+  "expect": {
+   "screen": "journal",
+   "tab": 5
+  }
+ },
+ {
+  "id": "tGrand",
+  "key": "Q",
+  "ticks": 26,
+  "expect": {
+   "tab": 4,
+   "choice": 0
+  }
+ },
+ {
+  "id": "tEast",
+  "key": "A",
+  "ticks": 16,
+  "expect": {
+   "tab": 4,
+   "choice": 4
+  }
+ },
+ {
+  "id": "tMark",
+  "key": "F",
+  "ticks": 24,
+  "expect": {
+   "pin": true,
+   "screen": "play"
+  }
+ },
+ {
+  "id": "tGo",
+  "keylist": [
+   "J",
+   "Q",
+   "Q",
+   "Enter"
+  ],
+  "ticks": 58,
+  "expect": {
+   "action": "stop",
+   "screen": "play",
+   "pin": false
+  }
+ },
+ {
+  "id": "tChoose",
+  "key": "E",
+  "ticks": 24,
+  "expect": {
+   "screen": "talk"
+  }
+ },
+ {
+  "id": "tBoard",
+  "key": "3",
+  "ticks": 442,
+  "expect": {
+   "tour": "road",
+   "drive_auto": true,
+   "guests": 4
+  }
+ },
+ {
+  "id": "tRead",
+  "keylist": [
+   "J",
+   "Q",
+   "Q",
+   "A"
+  ],
+  "ticks": 21,
+  "expect": {
+   "screen": "journal",
+   "tab": 4,
+   "choice": 4,
+   "guests": 4,
+   "tour": "road"
+  }
+ },
+ {
+  "id": "tUnpause",
+  "key": "Enter",
+  "ticks": 25,
+  "expect": {
+   "screen": "play",
+   "tour": "road",
+   "guests": 4
+  }
+ },
+ {
+  "id": "tBrake",
+  "key": "E",
+  "ticks": 85,
+  "expect": {
+   "tour": "road",
+   "speed": [
+    0,
+    0.15
+   ],
+   "drive_auto": true
+  }
+ },
+ {
+  "id": "tContinue",
+  "key": "E",
+  "ticks": 81,
+  "expect": {
+   "tour": "road",
+   "speed": [
+    1,
+    10
+   ],
+   "drive_auto": true
+  }
+ },
+ {
+  "id": "tStop",
+  "key": "X",
+  "ticks": 126,
+  "expect": {
+   "tour": "",
+   "ground": true,
+   "mode": 0,
+   "guests": 0,
+   "tour_count": 0
+  }
+ }
+]

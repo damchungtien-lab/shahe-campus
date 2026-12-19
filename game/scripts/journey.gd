@@ -32,6 +32,9 @@ const EMBLEMS=[
     ["run","追上昨天","完成一圈田径场计时"],
     ["bike","沙河环游","完成骑行之约"],
     ["flight","从鸟的眼睛看","完成航模社穿环挑战"],
+    ["excursion","一车风景","在观光停靠时为三个不同的景点拍下明信片"],
+    ["guide","风从车窗吹进来","带着游客完整走完任意一条观光线"],
+    ["tour_pair","沙河向导","完成南风环线和晨光东线"],
     ["courts","下课别走","在篮球、足球、网球和排球中各得一次分"],
     ["airsport","一瞬失重","从试车道起跳，腾空超过九米后落地"],
     ["ramble","校园熟客","走到二十处不同的校园地标"],
@@ -67,7 +70,7 @@ var last_position:=HOME
 var mark_seen:={}
 
 func empty()->Dictionary:
-    return {"condition":{},"inventory":{},"daily":{},"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{},"sections":{},"houses":{},"sessions":{},"pool_best":0.,"base_camp":[],"meals":0,"health":100.,"wanted":0,"alert_timer":.0,"peak_wanted":0,"injuries":0,"takeovers":0,"caught":0,"fainted":0,"air_records":{},"jump_count":0,"sports":{}}
+    return {"condition":{},"inventory":{},"daily":{},"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{},"sections":{},"houses":{},"sessions":{},"pool_best":0.,"base_camp":[],"meals":0,"health":100.,"wanted":0,"alert_timer":.0,"peak_wanted":0,"injuries":0,"takeovers":0,"caught":0,"fainted":0,"air_records":{},"jump_count":0,"sports":{},"tour_lines":{},"tour_pics":{},"tour_best":0,"tours":0,"visitors":0}
 func initialize(root):
     world=root
     hero=root.player
@@ -266,6 +269,7 @@ func photograph():
         return
     recording=true
     var letter=evaluate()
+    var scenic=world.tour.lens.scene if world.tour.lens.running else ""
     var current_slot=archive.slot
     world.ui.hide()
     world.sound.emit("shutter",.34)
@@ -296,6 +300,12 @@ func photograph():
             state.daily[live.today]=letter
             world.announce("今日邮戳   ·   "+LETTERS[letter].place+"   "+live.today)
             world.sound.emit("achievement",.22)
+    if scenic!="":
+        info.place=scenic
+        info["tour"]=world.tour.route.label
+        state.tour_pics[scenic]=info.file
+        world.tour.stills+=1
+        if state.tour_pics.size()>=3:badge("excursion")
     state.photos.push_front(info)
     state.album_count+=1
     # The entire archive stays on disk. Bound the contact sheet's cost.

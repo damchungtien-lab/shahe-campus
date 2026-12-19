@@ -1,0 +1,292 @@
+[
+ {
+  "id": "libAutoArrival",
+  "pos": [
+   94,
+   0.21,
+   64.3
+  ],
+  "time": 16.7,
+  "ticks": 36,
+  "expect": {
+   "action": "stop"
+  }
+ },
+ {
+  "id": "libAutoService",
+  "key": "E",
+  "ticks": 18,
+  "expect": {
+   "screen": "talk"
+  }
+ },
+ {
+  "id": "libAutoStart",
+  "key": "3",
+  "ticks": 56,
+  "expect": {
+   "mode": 2,
+   "tour": "boarding",
+   "drive_auto": true
+  }
+ },
+ {
+  "id": "libAutoBoard",
+  "ticks": 70
+ },
+ {
+  "id": "libAutoQueue",
+  "ticks": 81
+ },
+ {
+  "id": "libAutoReady",
+  "ticks": 151,
+  "expect": {
+   "guests": 4
+  }
+ },
+ {
+  "id": "libAutoLeave",
+  "ticks": 85,
+  "expect": {
+   "tour": "road",
+   "tour_board": true,
+   "door": 0
+  }
+ },
+ {
+  "id": "lookahead",
+  "ticks": 99
+ },
+ {
+  "id": "tourDriver",
+  "key": "V",
+  "ticks": 55
+ },
+ {
+  "id": "tourWindow",
+  "key": "V",
+  "ticks": 70
+ },
+ {
+  "id": "tourMap",
+  "key": "M",
+  "ticks": 24
+ },
+ {
+  "id": "tourMapOff",
+  "key": "Escape",
+  "ticks": 21
+ },
+ {
+  "id": "tourView",
+  "key": "V",
+  "ticks": 31
+ },
+ {
+  "id": "tourFirst",
+  "journey_to": 1,
+  "ticks": 99,
+  "expect": {
+   "tour_pass": 1,
+   "tour": "pause",
+   "tour_cut": true,
+   "tour_shots": 1
+  }
+ },
+ {
+  "id": "tourFirstCard",
+  "key": "P",
+  "ticks": 36,
+  "expect": {
+   "tour_stills": 1
+  }
+ },
+ {
+  "id": "tourWing",
+  "journey_to": 2,
+  "ticks": 99,
+  "expect": {
+   "tour_pass": 2,
+   "tour": "pause",
+   "tour_cut": true,
+   "tour_shots": 2
+  }
+ },
+ {
+  "id": "leaveShot",
+  "mouse": [
+   40,
+   0
+  ],
+  "ticks": 36,
+  "expect": {
+   "tour_cut": false
+  }
+ },
+ {
+  "id": "nextStop",
+  "key": "E",
+  "ticks": 33,
+  "expect": {
+   "tour": "road"
+  }
+ },
+ {
+  "id": "tourTheatre",
+  "journey_to": 3,
+  "ticks": 99,
+  "expect": {
+   "tour_pass": 3,
+   "tour": "pause",
+   "tour_cut": true,
+   "tour_shots": 3
+  }
+ },
+ {
+  "id": "tourTheatreCard",
+  "key": "P",
+  "ticks": 36,
+  "expect": {
+   "tour_stills": 2
+  }
+ },
+ {
+  "id": "tourBell",
+  "journey_to": 4,
+  "ticks": 99,
+  "expect": {
+   "tour_pass": 4,
+   "tour": "pause",
+   "tour_cut": true,
+   "tour_shots": 4
+  }
+ },
+ {
+  "id": "tourWest",
+  "journey_to": 5,
+  "ticks": 99,
+  "expect": {
+   "tour_pass": 5,
+   "tour": "pause",
+   "tour_cut": true,
+   "tour_shots": 5
+  }
+ },
+ {
+  "id": "tourMirror",
+  "journey_to": 6,
+  "ticks": 99,
+  "expect": {
+   "tour_pass": 6,
+   "tour": "pause",
+   "tour_cut": true,
+   "tour_shots": 6
+  }
+ },
+ {
+  "id": "tourMirrorCard",
+  "key": "P",
+  "ticks": 36,
+  "expect": {
+   "tour_stills": 3
+  }
+ },
+ {
+  "id": "tourHome",
+  "journey_to": 7,
+  "ticks": 99,
+  "expect": {
+   "tour_pass": 7,
+   "tour": "pause",
+   "tour_cut": true,
+   "tour_shots": 7
+  }
+ },
+ {
+  "id": "tourUnload",
+  "key": "E",
+  "ticks": 115,
+  "expect": {
+   "tour": "leaving",
+   "door": 1
+  }
+ },
+ {
+  "id": "tourDone",
+  "journey_to": -1,
+  "ticks": 61,
+  "badge": "excursion",
+  "expect": {
+   "tour_count": 1,
+   "visitors": 4,
+   "tour": "",
+   "mode": 0,
+   "ground": true,
+   "trip_pics": 3,
+   "badge": true,
+   "tour_bump": 0
+  }
+ },
+ {
+  "id": "tourJournal",
+  "keylist": [
+   "J",
+   "E"
+  ],
+  "ticks": 25,
+  "expect": {
+   "screen": "journal"
+  }
+ },
+ {
+  "id": "tourOpenCard",
+  "key": "Enter",
+  "ticks": 25,
+  "expect": {
+   "screen": "journal"
+  }
+ },
+ {
+  "id": "tourLeaveJournal",
+  "keylist": [
+   "Escape",
+   "Escape"
+  ],
+  "ticks": 18,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "id": "tourTickets",
+  "keylist": [
+   "J",
+   "Q",
+   "Q"
+  ],
+  "ticks": 28,
+  "expect": {
+   "tab": 4,
+   "trip_pics": 3,
+   "tour_lines": 1
+  }
+ },
+ {
+  "id": "tourTicketEast",
+  "key": "A",
+  "ticks": 23,
+  "expect": {
+   "tab": 4,
+   "choice": 4
+  }
+ },
+ {
+  "id": "tourBack",
+  "key": "Escape",
+  "ticks": 14,
+  "expect": {
+   "screen": "play"
+  }
+ }
+]

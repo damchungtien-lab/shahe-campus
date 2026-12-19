@@ -43,6 +43,10 @@ class Driver:
     var lane_shift:=.0
     var requested_shift:=.0
     var diverted:=.0
+    var tour_wait:=false
+    var refuge:=.0
+    var passing:=false
+    var slip_angle:=.0
 
 func populate(root):
     world=root
@@ -72,12 +76,16 @@ func populate(root):
             d.id=cars.size()
             d.route_index=r
             d.route=route
-            d.pace=route.rate*rng.randf_range(.89,1.08)
+            # One of the five buses covers the dormitory–east gate branch.
+            if r==6 and i==2:
+                d.route_index=5
+                d.route=world.nav.drives[5]
+            d.pace=d.route.rate*rng.randf_range(.89,1.08)
             d.speed=d.pace*.8
             d.at=route.total*fposmod((i+rng.randf_range(.0,.50))/n,1.)
             if bus:
-                d.target_stop=i%route.stops.size()
-                d.at=route.stops[d.target_stop][0]-18.
+                d.target_stop=(1 if d.route_index==5 else i)%d.route.stops.size()
+                d.at=d.route.stops[d.target_stop][0]-18.
             var model=["ev","pearl","black","pearl","coffee"][(r*3+i)%5] if not bus else "shuttle"
             d.skin=Person.STYLES[(d.id*7+2)%Person.STYLES.size()]
             d.accent=(d.id*3+17)%46
@@ -88,6 +96,7 @@ func populate(root):
             d.rig=v
             add_child(v)
             v.assemble(2,model,false)
+            if bus and d.route_index==5:v.destination("支线    学生公寓")
             read_transform(d)
             v.reset_physics_interpolation()
             cars.append(d)
@@ -105,7 +114,7 @@ func read_transform(d):
     d.origin=p
     d.head=fx
     d.rig.position=p
-    d.rig.rotation.y=atan2(fx.x,fx.z)
+    d.rig.rotation.y=atan2(fx.x,fx.z)+d.slip_angle
 
 func seat(d):
     if not d.occupant:
@@ -140,6 +149,7 @@ func update_nearby(d,dist:float,dt:float):
             d.occupant.wheel_turn=car.steering
             d.occupant.head_yaw=-car.steering*.48
             d.occupant.animate(dt*n,0.,"drive")
+            if car.is_bus and dist<144.:car.hold_wheel(d.occupant)
         car.signal_brake(d.braking or d.speed<.14)
     elif dist>5625. and d.occupant:
         d.occupant.queue_free()
@@ -162,6 +172,56 @@ func coming_to(p:Vector3,ahead:=9.)->bool:
         if d.head.dot(dif)>0. and absf(d.head.cross(dif).y)<1.9:return true
     return false
 
+func room_to_yield(d,side:Vector3,offset:float,metres:float)->bool:
+    # Test the lateral path as well as the shoulder. A vehicle may not
+    # escape a scrape by driving onto a pedestrian or a parked bicycle.
+    var length=minf(9.2,maxf(2.9,metres))
+    var center=d.origin+side*(offset-d.lane_shift)*.5+d.head*length*.5
+    var ext=d.rig.size3()*.5
+    var box=BoxShape3D.new()
+    box.size=Vector3(ext.x*2.+absf(offset-d.lane_shift)+.22,ext.y*2.-.19,ext.z*2.+length)
+    var probe=PhysicsShapeQueryParameters3D.new()
+    probe.shape=box
+    probe.transform=Transform3D(Basis(Vector3.UP,atan2(d.head.x,d.head.z)),center+Vector3.UP*(ext.y+.19))
+    probe.collision_mask=1|4|8
+    probe.exclude=[world.player.get_rid(),d.rig.blocker.get_rid()] if d.rig.blocker else [world.player.get_rid()]
+    if not get_world_3d().direct_space_state.intersect_shape(probe,1).is_empty():return false
+    var target=d.origin+side*(offset-d.lane_shift)
+    for person in walkers:
+        var gap=person-target
+        if absf(gap.y)>2.:continue
+        if absf(gap.dot(side))<ext.x+.76 and absf(gap.dot(d.head)-.5*length)<.5*length+ext.z+.94:return false
+    return world.nav.valid(target+d.head*length)
+
+func oncoming(d,limit:float,side:Vector3,center:Vector3)->float:
+    var player=world.player
+    if not player or player.mode!=2 or not player.vehicle or d.delay>.0 or d.claimed:
+        d.passing=false
+        return limit
+    var gap=player.global_position-center
+    var ahead=d.head.dot(gap)
+    if gap.length_squared()>523. or absf(gap.y)>2.39 or ahead< -6.83:
+        d.passing=false
+        return limit
+    var forward=player.forward(player.heading)
+    var alignment=d.head.dot(forward)
+    var across=gap.dot(side)
+    var other=player.vehicle.size3()*.5
+    var margin=other.x*absf(alignment)+other.z*absf(forward.dot(side))+d.rig.size3().x*.5+.57
+    if d.passing and (absf(across)>margin+1.42 or alignment>-.39):d.passing=false
+    if not d.passing:
+        if ahead<4.1 or alignment>-.77 or absf(across)>margin:return limit
+        var sign_=signf(across) if absf(across)>.08 else 1.
+        var offset=-sign_*minf(1.08 if d.rig.is_bus else 1.39,margin-absf(across)+.17)
+        if not room_to_yield(d,side,offset,ahead-4.1):return limit
+        d.refuge=offset
+        d.passing=true
+    if d.passing:
+        if absf(d.requested_shift)>.06 and d.requested_shift*d.refuge<.0:return .0
+        if absf(d.requested_shift)<absf(d.refuge):d.requested_shift=d.refuge
+        return minf(limit,4.2)
+    return limit
+
 func braking_limit(d)->float:
     var safe:float=d.pace
     var buffer:float=3.9 if d.rig.is_bus else 3.0
@@ -170,13 +230,27 @@ func braking_limit(d)->float:
     safe*=lerpf(.37,1.,smoothstep(.35,.994,d.head.dot(upcoming)))
     var me=d.origin
     var heading=d.head
+    if world.tour.active:safe=world.tour.reserve_turn(d,safe)
+    elif d.tour_wait:d.tour_wait=false
     if world.player and world.player.mode!=3 and player_aboard!=d:
         var gap=world.player.global_position-me
         if gap.length_squared()<395. and absf(gap.y)<2.6:
             var ahead=gap.dot(heading)
-            if ahead>0. and absf(heading.cross(gap).y)<(2.62 if world.player.mode==2 else 1.93):
-                safe=minf(safe,maxf(0.,ahead-buffer-1.38))
-                if ahead<4.87:safe=0.
+            var lateral=1.93
+            var clearance=1.38
+            if world.player.mode==2 and world.player.vehicle:
+                # A bus turning through the junction occupies nearly six
+                # metres across our lane. Project both axes of the hull.
+                var ext=world.player.vehicle.size3()*.5
+                var along=world.player.forward(world.player.heading)
+                var c=absf(heading.dot(along))
+                var s=absf(heading.cross(along).y)
+                clearance=c*ext.z+s*ext.x+.29
+                lateral=s*ext.z+c*ext.x+(1.35 if d.rig.is_bus else 1.21)
+            if ahead>0. and absf(heading.cross(gap).y)<lateral:
+                var gap_left=maxf(.0,ahead-buffer-clearance)
+                safe=minf(safe,minf(gap_left,sqrt(gap_left*10.6)))
+                if ahead<maxf(4.87,buffer+clearance):safe=0.
     for other in cars:
         if d==other:continue
         var delta=other.origin-me
@@ -218,6 +292,7 @@ func braking_limit(d)->float:
             d.requested_shift=t*(1.-smoothstep(5.65,17.6,gap))*smoothstep(-4.97,-2.85,gap)
             if gap>1. and gap<10.6:safe=minf(safe,3.25)
             first=gap
+        safe=oncoming(d,safe,side,center)
         for person in walkers:
             var delta=person-me
             if delta.length_squared()>204.:continue
@@ -236,7 +311,7 @@ func _physics_process(dt):
         walkers.clear()
         if world.people:
             for p in world.people.live:
-                if p.figure!=null:walkers.append(p.where)
+                if p.figure!=null and p.actor:walkers.append(p.actor.position)
     for d in cars:
         var dist=eye.distance_squared_to(d.origin)
         d.interesting=dist<19600.
@@ -248,6 +323,7 @@ func _physics_process(dt):
                 if d.delay<=0.:
                     d.current_stop=-1
                     d.target_stop=(d.target_stop+1)%d.route.stops.size()
+            d.rig.slide_gates(dt,d.delay>.84 and d.speed<.26)
             d.stop_in=fposmod(d.route.stops[d.target_stop][0]-d.at,d.route.total)
         if frame%4==d.id%4:
             d.offset=braking_limit(d)
@@ -274,7 +350,10 @@ func _physics_process(dt):
                 d.at+=10.4
                 d.wait_timer=0.
         else:d.wait_timer=0.
-        d.lane_shift=move_toward(d.lane_shift,d.requested_shift,dt*minf(2.3,.46*d.speed))
+        var prior=d.lane_shift
+        d.lane_shift=move_toward(d.lane_shift,d.requested_shift,dt*minf(1.91 if d.passing else 2.3,(.316 if d.passing else .46)*d.speed))
+        var aim=atan2(d.lane_shift-prior,dt*maxf(1.6,d.speed))
+        d.slip_angle=lerpf(d.slip_angle,aim,1.-exp(-dt*6.1))
         d.at=fposmod(d.at+d.speed*dt,d.route.total)
         if d.interesting or frame%3==d.id%3:
             var previous=d.rig.rotation.y

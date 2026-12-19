@@ -148,6 +148,7 @@ func right(a:float)->Vector3:return Vector3(-cos(a),0,sin(a))
 
 func teleport(pos:Vector3,angle:float):
     world.hands.interrupt()
+    if world.tour.active:world.tour.finish(false,false)
     if street.active:street.cancel()
     if world.life:
         world.life.stun=.0
@@ -463,6 +464,11 @@ func _physics_process(dt):
     var throttle=Input.get_axis("back","forward")
     var boost=Input.is_action_pressed("sprint")
     var handbrake=Input.is_action_pressed("jump")
+    if world.tour.active:
+        var input=world.tour.controls(throttle,turn,handbrake)
+        throttle=input[0]
+        turn=input[1]
+        handbrake=input[2]
     if stopping:
         throttle=.0
         handbrake=true
@@ -560,7 +566,7 @@ func _physics_process(dt):
             var delta_angle=ground_speed*tan(steering)/(1.18 if bicycle else (3.34 if vehicle.is_bus else 2.77))*dt
             var new_heading=heading+clampf(delta_angle,-dt*2.46,dt*2.46)
             if not road.air and (bicycle or _can_fit(global_position,true,new_heading) or road.run_up):heading=new_heading
-            if since_look>.88 and not no_auto:
+            if since_look>.88 and not no_auto and not (world.tour.active and world.tour.view==2):
                 view_yaw=lerp_angle(view_yaw,heading,1.-exp(-dt*3.9))
                 view_pitch=lerpf(view_pitch,-.157,1.-exp(-dt*.89))
             road.velocity_step(dt,throttle,turn,handbrake)
@@ -622,6 +628,7 @@ func _physics_process(dt):
         else:
             figure.wheel_turn=steering
             figure.animate(dt,absf(ground_speed),vehicle.pose(),vehicle.pedal)
+            if vehicle.is_bus:vehicle.hold_wheel(figure)
     var travel:=global_position.distance_to(start)
     if travel<5. and travel>.0001:
         distance_moved+=travel
@@ -684,6 +691,7 @@ func _process(dt):
 
 func update_camera(dt:float,snap:=false):
     if not is_inside_tree():return
+    if world.tour.active and world.tour.camera(cam,dt,snap):return
     var tilt:=view_pitch
     var dir=forward(view_yaw)*cos(tilt)+Vector3.UP*sin(tilt)
     var pivot_y:float=[1.39,1.56,1.59,.63][mode]

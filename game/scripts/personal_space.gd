@@ -41,6 +41,7 @@ func clear_stats():
     nearest_seat=99.
 
 func can_move(p:Vector3)->bool:
+    if not space:space=hero.get_world_3d().direct_space_state
     query.transform=Transform3D(Basis.IDENTITY,p+UP*.937)
     return space.intersect_shape(query,1).is_empty()
 

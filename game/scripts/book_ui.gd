@@ -1,4 +1,4 @@
-extends "res://scripts/roam_ui.gd"
+extends "res://scripts/ticket_atlas.gd"
 ## The map shares the projection used by the world bake and the minimap.
 ## Postal cards always use the player's own unmodified, HUD-free exposures.
 func campus_map():
@@ -23,6 +23,20 @@ func campus_map():
             var b=map_screen(route.pads[j])
             if inside.has_point(b) and inside.has_point(a):draw_line(a,b,Color(GOLD,.67),2.,true)
             if inside.has_point(b):disc(b,4.,GOLD)
+    if world.tour.active:
+        var path=world.tour.route
+        var last=Vector2.INF
+        for i in range(0,path.lane.line.size(),3):
+            var q=map_screen(path.lane.line[i])
+            if inside.has_point(q) and inside.has_point(last):
+                draw_line(last,q,Color(NAVY,.87),6.,true)
+                draw_line(last,q,CELADON,2.75,true)
+            last=q
+        for chapter in path.chapters:
+            var spot=map_screen(chapter.p)
+            if inside.has_point(spot):
+                disc(spot,8.,NAVY)
+                disc(spot,5.,GOLD if chapter==path.current else TEXT)
     for shuttle in world.traffic.buses:
         var marker=map_screen(shuttle.origin)
         if inside.has_point(marker):diamond(marker,5.,CELADON)
@@ -110,15 +124,6 @@ func campus_map():
     label_button(x+1,my+281,205,"F    标记",false,"mark")
     label_button(x+220,my+281,245,"Enter    前往",true,"travel")
     footer([["Q / E","分类"],["O","物品"],["Y","训练"],["UP / DN","选择"],["F3","饮水"],["+ / -","缩放"],["F","标记"],["ENTER","前往"]])
-func label_button(x:float,y:float,ww:float,label:String,emphasis:bool,code:String):
-    var rect=Rect2(x,y-26.,ww,52.)
-    var hot=rect.has_point(mouse_at) and pointer_mode
-    if emphasis:wash(x,y-26.,ww,52.,CREAM if hot else GOLD)
-    else:
-        box(x,y-26.,ww,52.,GOLD,1.35)
-        if hot:wash(x,y-26.,ww,52.,Color(GOLD,.17))
-    pen(x+ww*.5,y,label,20,INK if emphasis else GOLD,zh,1)
-    button(x,y-26.,ww,52.,code)
 func logbook():
     start_book("沙河手记","MY POSTCARDS",LOG_TABS)
     match tab:
@@ -126,7 +131,8 @@ func logbook():
         1:album()
         2:stamps()
         3:statistics()
-        4:athletic_records()
+        4:tour_tickets()
+        5:athletic_records()
 func athletic_records():
     var stats=diary.state
     var left=mx-699.

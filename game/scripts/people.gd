@@ -57,6 +57,9 @@ class Resident:
     var sign:=1.
     var skew:=0.
     var avoid_time:=.0
+    var detour=Vector3.ZERO
+    var bypass:=.0
+    var side_step=Vector3.ZERO
     var pause:=0.
     var greeting:=0.
     var distraction:=0.
@@ -170,7 +173,7 @@ func populate(root):
     print("Campus | ",people.size()," people, ",nav.anchors.size()," anchor points, ",nav.paths.size()," routes")
 
 func library_visitors():
-    for place in [[28.3,264.,2.4],[15.,248.,-.52],[32.,239.,-1.26],[-1.4,259.2,-.7],[-3.,259.4,1.61],[59.,48.,1.3],[18.9,31.,2.42],[18.6,-22.,2.14],[118.,17.,-.34],[90.,-19.,-1.51],[115.,-2.3,2.78],[404.,39.,1.53],[321.8,83.,1.61],[233.,158.,.91],[439.,7.,1.53],[119.,42.,-2.93],[2.,149.4,2.9],[8.,146.92,3.1],[76.,143.,-2.91],[253.,318.,2.74],[58.,-112.,2.93]]:
+    for place in [[28.3,264.,2.4],[15.,248.,-.52],[32.,239.,-1.26],[-1.4,259.2,-.7],[-3.,259.4,1.61],[59.,48.,1.3],[18.9,31.,2.42],[18.6,-22.,2.14],[118.,17.,-.34],[90.,-19.,-1.51],[115.,-2.3,2.78],[403.2,31.7,1.89],[321.8,83.,1.61],[233.,158.,.91],[439.,7.,1.53],[119.,42.,-2.93],[2.,149.4,2.9],[8.,146.92,3.1],[76.,143.,-2.91],[253.,318.,2.74],[58.,-112.,2.93]]:
         var p=new_human()
         p.type="idle"
         p.where=nav.safe_point(Vector3(place[0],.118,place[1]),5.)
@@ -271,6 +274,9 @@ func sleep_resident(p):
     p.bike=null
     live.erase(p)
     p.avoid_time=.0
+    p.detour=Vector3.ZERO
+    p.bypass=.0
+    p.side_step=Vector3.ZERO
     p.offset_hit=Vector3.ZERO
 
 
@@ -355,12 +361,16 @@ func _physics_process(dt):
         if p.distraction>0.:p.distraction-=dt
         var chatting=talking==p
         if p.route and not chatting and p.stunned<=.0 and p.greeting<.34:advance(p,dt,true)
-        var pos=p.where
+        if player and p.type!="sit" and (p.detour.length_squared()>.0 or (player.mode==2 and player.global_position.distance_squared_to(p.where)<102.)):
+            pass_vehicle(p,player,dt)
+        else:p.side_step=Vector3.ZERO
+        var pos=p.where+p.detour
         if p.type!="sit":pos.y=nav.floor_height(pos)+.006
         p.actor.position=pos
         var look_at_player=false
         var dif=Vector3.ZERO
         var turn=p.travel
+        if p.side_step.length_squared()>.11:turn=p.side_step.normalized()
         if player and player.mode!=3 and player.global_position.distance_squared_to(pos)<24.:
             dif=player.global_position-pos
             dif.y=0
@@ -379,6 +389,7 @@ func _physics_process(dt):
         p.tick_time=0.
         var gesture="talk" if chatting and p.type!="sit" and p.hand=="" else p.act
         var vel=p.velocity if p.route and not chatting else 0.
+        if p.side_step.length_squared()>.053 and not chatting:vel=p.side_step.length()
         var lean=0.
         if p.stunned>.0:vel=.0
         if p.type=="bike":gesture=p.bike.pose()
@@ -452,6 +463,42 @@ func return_on_foot(p,person,point:Vector3,plate:String):
     p.actor.rotation.y=atan2(v.x,v.z)
     p.actor.reset_physics_interpolation()
     return p
+
+func pass_vehicle(p,player,dt:float):
+    # Bypass a slowly moving or stopped vehicle on the nearer side. Preserve
+    # the choice all the way past the rear wheels before rejoining the route.
+    var before=p.detour
+    var wanted=Vector3.ZERO
+    var actual=p.where+before+p.offset_hit
+    var gap=actual-player.global_position
+    var stay=false
+    if player.mode==2 and absf(gap.y)<1.52 and p.stunned<=.0 and p.protest<.01:
+        var f=player.forward(player.heading)
+        var r=player.right(player.heading)
+        var long=gap.dot(f)
+        var side=gap.dot(r)
+        var half=3.03 if player.vehicle.is_bus else 2.21
+        var pad=2.17 if player.vehicle.is_bus else 1.89
+        if p.bike:pad+=.31
+        var turning=long>half-1.84 and long<half+3.62
+        var slow=absf(player.ground_speed)<3.58
+        var envelop=absf(long)<half+.41 and absf(side)<pad-.278
+        # A person already crossing the road in front of the bumper can
+        # finish crossing. A stationary one needs a way off the centreline.
+        var walking_across=long>half+1.21 and absf(p.travel.dot(r)*p.velocity)>.6
+        stay=absf(long)<half+4.34 and absf(side)<pad+.91 and (absf(p.bypass)>.1 or (slow and (turning or envelop) and not walking_across))
+        if stay:
+            if p.bypass==.0:p.bypass=signf(side) if absf(side)>.068 else (1. if p.index%2 else -1.)
+            var lane=pad*p.bypass
+            var step=maxf(.0,(lane-side)*p.bypass)
+            wanted=before+r*(step*p.bypass)
+            if step<.001 and absf(side)>pad+.14:wanted=Vector3.ZERO
+            wanted=wanted.limit_length(pad+.754)
+    if not stay:p.bypass=.0
+    var slip=before.move_toward(wanted,dt*(2.28 if stay else 1.17))
+    if slip!=before and world.life.spacing.can_move(p.where+slip+p.offset_hit):p.detour=slip
+    var motion=(p.detour-before)/dt
+    p.side_step=motion+p.travel*p.velocity if motion.length_squared()>.001 else Vector3.ZERO
 
 func advance(p,dt:float,present:bool):
     if p.protest>0.:

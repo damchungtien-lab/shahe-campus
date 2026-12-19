@@ -1,0 +1,70 @@
+[
+ {
+  "id": "libAutoArrival",
+  "pos": [
+   94,
+   0.21,
+   64.3
+  ],
+  "time": 16.7,
+  "ticks": 36,
+  "expect": {
+   "action": "stop"
+  }
+ },
+ {
+  "id": "libAutoService",
+  "key": "E",
+  "ticks": 18,
+  "expect": {
+   "screen": "talk"
+  }
+ },
+ {
+  "id": "libAutoStart",
+  "key": "3",
+  "ticks": 56,
+  "expect": {
+   "mode": 2,
+   "tour": "boarding",
+   "drive_auto": true
+  }
+ },
+ {
+  "id": "libAutoBoard",
+  "ticks": 70
+ },
+ {
+  "id": "libAutoQueue",
+  "ticks": 81
+ },
+ {
+  "id": "libAutoReady",
+  "ticks": 151,
+  "expect": {
+   "guests": 4
+  }
+ },
+ {
+  "id": "libAutoLeave",
+  "ticks": 85,
+  "expect": {
+   "tour": "road",
+   "tour_board": true,
+   "door": 0
+  }
+ },
+ {
+  "id": "libAutoFinish",
+  "journey_to": -1,
+  "ticks": 18,
+  "expect": {
+   "tour": "",
+   "mode": 0,
+   "ground": true,
+   "tour_count": 1,
+   "tour_pass": 7,
+   "visitors": 4
+  }
+ }
+]
