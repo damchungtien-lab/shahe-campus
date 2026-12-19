@@ -172,7 +172,7 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
     if is_instance_valid(handheld):handheld.visible=(walking or action=="drink") and carrying!="" and hello.lift<.23
     shape_hands(dt,action)
     var leap:=action=="jump"
-    var petting:=action=="pet" or action=="pickup"
+    var petting:=action in ["pet","pickup","attend"]
     if petting:
         stroke_time+=dt
         bend_amount=move_toward(bend_amount,1.,dt*2.94)
@@ -295,6 +295,11 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
             hint=Vector3(side*.34,-1.,-.39)
         elif seated:
             goal=Vector3(.178*side,.764,.245)
+        elif bend and action=="attend":
+            # Wait with an open hand below the knee until the other person's
+            # arm is within reach. Never stroke the ground while assisting.
+            goal=goal.lerp(Vector3(side*.228,.546+.041*side,.274),ease)
+            hint=hint.lerp(Vector3(side*.44,-.18,-1.),ease)
         elif bend:
             var lift_hand=.018*cos(stroke_time*8.)
             if side<0.:
@@ -409,7 +414,7 @@ func shape_hands(dt:float,action:String):
     if joints.size()<47:return
     # Thumb opposition plus a graded curve from index finger to little finger.
     for s in 2:
-        var w=.18+.44*run
+        var w=.277+.36*run
         if action in ["cycle","scoot","drive","camera"]:w=.86
         if action=="piano":w=.035+.058*smoothstep(.0,.14,key_drop[s])
         if action=="swim":w=.044
@@ -418,7 +423,7 @@ func shape_hands(dt:float,action:String):
         if carrying!="" and s==1:w=.55 if carrying!="book" else .32
         if s==1 and hello.lift>0.:w=lerpf(w,.047+.025*hello.swing,hello.weight)
         if action=="drink" and s==1:w=.54
-        if action=="pet":w=.11
+        if action in ["pet","attend"]:w=.11
         if manual_grip[s]>=.0:w=manual_grip[s]
         grasp[s]=lerpf(grasp[s],w,1.-exp(-dt*13.)) if grasp[s]>=0 else w
         if absf(relaxed[s]-grasp[s])<(.009 if lod==0 else .158) and not (s==1 and hello.weight>0.):continue

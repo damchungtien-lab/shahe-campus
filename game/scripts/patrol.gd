@@ -168,6 +168,7 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
     var here=a.body.position
     var dist=here.distance_to(loc)
     var goal=loc+Vector3(hero.velocity.x,0,hero.velocity.z)*(.25 if dist>5.1 else .0)
+    var waiting=game.response.at_scene(hero)
     var avoiding=hero.mode in [1,2] and absf(hero.ground_speed)>1.16
     var lanes=hero.right(hero.heading)
     var side=lanes.dot(here-loc)
@@ -201,6 +202,15 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
         if b==a:continue
         var dif=floor_vector(b.body.position,here)
         if dif.length_squared()<1.72:intent+=dif.normalized()*(1.-smoothstep(.35,1.27,dif.length()))*1.05
+    # A witness or the person on the ground also occupies space.
+    for other in world.people.live:
+        if not other.actor or other.claimed or absf(here.y-other.actor.position.y)>1.51:continue
+        var delta=floor_vector(other.actor.position,here)
+        if delta.length_squared()>8.:continue
+        if other.down:delta-=other.down.closest_offset(delta)
+        var margin=1.56 if other.down else .808
+        if delta.length_squared()<pow(margin+.71,2.):
+            intent+=delta.normalized()*(1.-smoothstep(margin-.16,margin+.71,delta.length()))*1.97
     if a.lag>.41 and dist>2.:
         intent=intent.rotated(Vector3.UP,(1. if a.id%2 else -1.)*1.14)
         if a.lag>1.25:a.lag=.0
@@ -224,6 +234,7 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
             a.pace=5.86
             a.body.reset_physics_interpolation()
     var stop=1.89 if hero.mode==2 else (1.39 if a.on_bike else .83)
+    if waiting:stop=2.48
     var speed=a.pace*smoothstep(stop-.06,stop+1.1,dist)
     if a.stagger>.0 or rest>.0 or hero.street.active:speed=.0
     a.jogging=move_toward(a.jogging,speed,dt*(13.2 if a.jogging<speed else 25.8))
@@ -241,7 +252,8 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
         a.person.animate(dt,rate,"scoot")
     else:
         var pose="walk"
-        if dist<stop+1.5 or a.stagger>.0:pose="protest"
+        if waiting and dist<stop+.77:pose="talk"
+        elif dist<stop+1.5 or a.stagger>.0:pose="protest"
         a.person.animate(dt,rate,pose)
     var helmet=a.person.rig.get_bone_global_pose(4)
     a.hat.transform=helmet.translated_local(Vector3(.0,a.person.stature-a.person.joints[4].y-.031,.0))
@@ -285,7 +297,9 @@ func update(dt:float):
         if paused:continue
         var dist=tick_agent(a,dt,loc)
         nearest=minf(nearest,dist)
-    if leading and not paused:pinch=minf(1.,pinch+dt*(.65+.05*game.stars))
+    # Wait beside a driver who has parked to check on a fallen person.
+    # The incident stays on record, and the normal response resumes shortly.
+    if leading and not paused and not game.response.at_scene(hero):pinch=minf(1.,pinch+dt*(.65+.05*game.stars))
     else:pinch=maxf(.0,pinch-dt*.88)
     if pinch>=.9999:game.recover("caught")
 

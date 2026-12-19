@@ -32,6 +32,14 @@ var clock:=.0
 var clear_time:=.0
 var last_speed:=.0
 var use_brakes:=false
+const Fall=preload("res://scripts/fall_response.gd")
+var response=preload("res://scripts/campus_response.gd").new()
+var down=null
+var falls=0
+var recovered_falls=0
+var resident_falls=0
+var resident_rises=0
+var last_fall_id=-1
 
 func _init():
     add_child(patrol)
@@ -44,6 +52,8 @@ func setup(root):
     process_physics_priority=12
 
 func begin():
+    cancel_fall()
+    response.reset(world.people.people)
     patrol.reset()
     var s=world.journey.state
     hp=clampf(s.health,1.,100.)
@@ -64,6 +74,10 @@ func begin():
         p.shove=Vector3.ZERO
         p.health=100.
         p.stunned=.0
+        p.down=null
+        if p.bike:
+            p.bike.rotation.z=.0
+            p.bike.position=Vector3.ZERO
         p.hurt=.0
         p.grace=.0
 
@@ -182,7 +196,9 @@ func fall(speed:float):
         speed*=.78
         if speed<10.5:return
     damage(minf(110.,(speed-9.35)*5.8),"高处落地")
-    if hero.mode==0:stun=minf(1.63,(speed-9.)*.152)
+    if hero.mode==0:
+        stun=minf(1.63,(speed-9.)*.152)
+        if speed>12.3:knock_down(hero.velocity.slide(Vector3.UP),speed*.68)
 
 func impact_vehicle(speed:float,factor:=1.):
     if car_interval>.0 or timer>.0 or not hero.vehicle or hero.mode==3:return
@@ -248,15 +264,16 @@ func contact(body,velocity:Vector3,normal:Vector3):
 const Vehicle=preload("res://scripts/vehicle.gd")
 
 func hit_on_foot(source:Vector3,normal:Vector3,speed:float):
-    if immunity>.0 or timer>.0 or hero.in_seat:return
+    if immunity>.0 or timer>.0 or hero.in_seat or down:return
     walker_contacts+=1
     kick=(source.normalized()+.54*normal).normalized()*clampf(speed*.64,1.2,6.9)
     kick.y=.0
     stun=clampf(speed*.112,.36,1.49)
     damage(speed*3.2,"被车辆撞倒")
+    if speed>=2.76:knock_down(kick,speed)
     world.sound.emit("bump",.19,.913)
 
-func affect(p,impulse:Vector3,loss:float,seconds:float):
+func affect(p,impulse:Vector3,loss:float,seconds:float,driving:=false):
     p.shove=impulse.limit_length(6.82)
     p.grace=.93
     p.stunned=maxf(seconds,p.stunned)
@@ -264,6 +281,18 @@ func affect(p,impulse:Vector3,loss:float,seconds:float):
     p.health=maxf(0.,p.health-loss)
     if p.health<=.0:p.stunned=maxf(p.stunned,3.4)
     p.distraction=18.
+    if not p.down and p.actor and p.type!="sit" and loss>8.5 and seconds>=.42:
+        p.velocity=.0
+        p.greeting=.0
+        p.down=Fall.new()
+        p.down.begin(world,p.figure,impulse,maxf(2.69,impulse.length()*1.61))
+        if driving and hero.mode==2:
+            p.down.settle+=1.854
+            p.down.rising+=.337
+        response.impact(world,p.actor.position,p,driving)
+        p.stunned=p.down.duration()
+        resident_falls+=1
+        last_fall_id=p.index
 
 func update_resident(p,dt:float):
     p.hurt=maxf(.0,p.hurt-dt)
@@ -274,24 +303,38 @@ func update_resident(p,dt:float):
     if p.shove.length_squared()>.005:
         var dx=p.shove*dt
         var center=p.actor.position+p.offset_hit
+        if p.down:dx=p.down.coast(spacing.space,center,dx)
         var a=center+Vector3.UP*.653
         if clear_line(a,a+dx+p.shove.normalized()*.275,5) and spacing.can_move(center+dx):
             p.offset_hit+=dx
         else:p.shove=Vector3.ZERO
         p.shove=p.shove.move_toward(Vector3.ZERO,dt*10.52)
     p.avoid_time=maxf(0.,p.avoid_time-dt)
-    if p.stunned<=.0 and p.avoid_time<=.0:
+    if not p.down and p.stunned<=.0 and p.avoid_time<=.0 and p.tending<=.0:
         var corrected=p.offset_hit.move_toward(Vector3.ZERO,dt*(1.56 if p.hurt>0. else .604))
         if spacing.can_move(p.actor.position+corrected):p.offset_hit=corrected
     p.actor.position+=p.offset_hit
-    if p.stunned>.0:
+    if p.down:
+        if p.down.wait_for_space>.0:
+            var delta=p.down.make_room(dt,p.figure,world)
+            p.offset_hit+=delta
+            p.actor.position+=delta
+        p.actor.position.y=world.people.nav.floor_height(p.actor.position)+.006
+        if not p.down.update(dt,world,p.figure,p.bike):
+            p.down=null
+            p.stunned=.0
+            p.grace=.53
+            p.figure.movement.clear()
+            resident_rises+=1
+        else:p.stunned=maxf(p.stunned,.09)
+    elif p.stunned>.0:
         var u=clampf(p.stunned/.76,.0,1.)
         p.figure.recoil(u,p.stunned>1.32 or p.health<42.,p.index%2==0)
     elif p.figure.bent:
         p.figure.end_recoil()
 
 func person_and_player(p,dt:float):
-    if p.claimed or not p.actor or p.type=="sit" or p.grace>.0 or p.stunned>.0:return
+    if down or p.claimed or not p.actor or p.type=="sit" or p.grace>.0 or p.stunned>.0:return
     var here=p.actor.position
     var pos=hero.global_position
     if absf(pos.y-here.y)>1.46 or here.distance_squared_to(pos)>19.62:return
@@ -337,7 +380,7 @@ func person_and_player(p,dt:float):
     var impact=maxf(speed*.5,v.length())
     if world.testing and world.tour.active:print("CROSS ",hero.global_position," speed ",speed," walker ",p.index," at ",here," speed ",moving," type ",p.type)
     var push=(n*.85+v.normalized()*.81).normalized()
-    affect(p,push*minf(6.6,impact*.69),impact*(3.8 if b==2 else 2.55),clampf(impact*.139,.38,2.23))
+    affect(p,push*minf(6.6,impact*.69),impact*(3.8 if b==2 else 2.55),clampf(impact*.139,.38,2.23),true)
     walker_contacts+=1
     world.sound.emit("bump",minf(.36,impact*.021),.853)
     if speed>3.3:incident(1 if impact<10. or b==1 else 2,"碰撞行人")
@@ -390,8 +433,10 @@ func _physics_process(dt):
         if free:person_and_player(p,dt)
     if timer>.0:return
     spacing.update(dt)
-    if free and hero.mode==0 and stun>.0:hero.figure.recoil(clampf(stun/.82,0.,1.),stun>.89,false)
+    if down:update_down(dt)
+    elif free and hero.mode==0 and stun>.0:hero.figure.recoil(clampf(stun/.82,0.,1.),stun>.89,false)
     elif hero.figure.bent:hero.figure.end_recoil()
+    response.step(world,dt)
     patrol.update(dt)
 
 
@@ -402,7 +447,7 @@ func local_contacts():
     var eye=world.camera.global_position
     var near=[]
     for p in world.people.live:
-        if p.claimed or p.type=="sit" or p.grace>.0 or not p.actor:continue
+        if p.claimed or p.down or p.type=="sit" or p.grace>.0 or not p.actor:continue
         if p.actor.position.distance_squared_to(eye)>2304.:continue
         var point=p.actor.position
         for other in near:
@@ -463,4 +508,59 @@ func intersects(d,b)->bool:
         var half=absf(a.x.dot(n))*sa.x+absf(a.z.dot(n))*sa.z+absf(c.x.dot(n))*sb.x+absf(c.z.dot(n))*sb.z
         if absf(gap.dot(n))>=half:return false
     return true
+
+
+func cancel_fall():
+    if not down:return
+    down=null
+    kick=Vector3.ZERO
+    stun=.0
+    hero._shape()
+    hero.figure.movement.clear()
+
+func knock_down(direction:Vector3,energy:float):
+    if down or not hero or hero.mode!=0 or hero.in_seat or hero.water.active or hero.street.active or timer>.0 or world.course.running:return
+    if hero.parkour.active:hero.parkour.cancel()
+    if world.athletics.active:world.athletics.stop(true)
+    world.hands.interrupt()
+    hero.dancing=false
+    hero.gesture_time=.0
+    hero.jump_pending=false
+    hero.crouching=false
+    hero._shape()
+    down=Fall.new()
+    down.begin(world,hero.figure,direction,energy)
+    response.impact(world,hero.global_position)
+    falls+=1
+    stun=down.duration()
+    immunity=maxf(immunity,.97)
+
+func update_down(dt:float):
+    if not hero.visible or hero.mode!=0 or hero.water.active or hero.in_seat:
+        cancel_fall()
+        return
+    if down.wait_for_space>.0:
+        var slide=down.make_room(dt,hero.figure,world)
+        if slide.length_squared()>.000001:hero.move_and_collide(slide,false,.0006)
+    if not down.update(dt,world,hero.figure):
+        cancel_fall()
+        recovered_falls+=1
+        immunity=maxf(immunity,.62)
+        return
+    stun=maxf(stun,.09)
+    # Follow the character from a standing capsule into a horizontal one.
+    # Keep the lower support tangent to the ground. Never grow the shape
+    # through a wall or a vehicle as the actor rolls back to standing.
+    var cap=hero.collider.shape
+    var tilt=down.flat*PI*.5
+    var orient=Basis(Vector3.UP,down.yaw)*Basis(Vector3.RIGHT,tilt)
+    var height=cap.radius+(cap.height*.5-cap.radius)*cos(tilt)
+    var local=Transform3D(orient,Vector3.UP*(height+.001))
+    var test=PhysicsShapeQueryParameters3D.new()
+    test.shape=cap
+    test.transform=hero.global_transform*local
+    test.transform.origin.y+=.043
+    test.collision_mask=hero.collision_mask
+    test.exclude=[hero.get_rid()]
+    if get_world_3d().direct_space_state.intersect_shape(test,1).is_empty():hero.collider.transform=local
 

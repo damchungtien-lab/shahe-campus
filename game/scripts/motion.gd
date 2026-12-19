@@ -15,6 +15,13 @@ const TREAD=9
 const SWIM=10
 const DANCE=11
 const TALK=12
+const STRIDE=13
+const RUNNING=14
+const WAVE=15
+const FALL_BACK=16
+const RISE_BACK=17
+const BRACE=18
+const RISE_FRONT=19
 const N=17
 static var bank={}
 var library:Array
@@ -40,13 +47,17 @@ var stride:=1.48
 var lean:=0.
 
 static func load_bank():
-    var file=FileAccess.open("res://cast/travel.dat",FileAccess.READ)
+    read_archive("res://cast/travel.dat",13,false)
+    read_archive("res://cast/captured.dat",7,true)
+
+static func read_archive(path:String,expected:int,extend:bool):
+    var file=FileAccess.open(path,FileAccess.READ)
     if not file or file.get_buffer(4).get_string_from_ascii()!="WL03":
         push_error("Unrecognized motion archive")
         return
     var rigs=file.get_32()
     var states=file.get_32()
-    if rigs!=6 or states!=13:
+    if rigs!=6 or states!=expected:
         push_error("Unexpected rig or clip count")
         return
     for _r in rigs:
@@ -69,7 +80,10 @@ static func load_bank():
                     frame.append(Quaternion(raw[t],raw[t+1],raw[t+2],raw[t+3]).normalized())
                 sequence.append(frame)
             clips.append([sequence,duration])
-        bank[id]=clips
+        if extend:
+            if bank.has(id):bank[id].append_array(clips)
+            else:push_error("No skeleton for "+id)
+        else:bank[id]=clips
     file.close()
 
 func prepare(id:String):
@@ -132,7 +146,7 @@ func stride_pose(actor,dt:float,rate:float,low:bool)->Array:
     var walk=smoothstep(.016,1.18,move)
     var trot=smoothstep(1.82,3.56,move)
     var sprint=smoothstep(3.8,6.37,move)
-    stride=lerpf(lerpf(1.48,2.79,trot),3.89,sprint)*(actor.stature/1.80)
+    stride=lerpf(lerpf(1.518,2.632,trot),3.73,sprint)*(actor.stature/1.80)
     if low:stride=1.63*(actor.stature/1.80)
     var start=actor.phase/TAU
     var advance=rate*dt/stride
@@ -153,10 +167,20 @@ func stride_pose(actor,dt:float,rate:float,low:bool)->Array:
     direction_change=absf(turn)
     foot_hits=int(floor((start+advance-.068)*2.)-floor((start-.068)*2.)) if rate>.29 else 0
     if low:return between(STILL,LOW,fposmod(actor.elapsed/library[STILL][1],1.),ph,smoothstep(0.,.86,move))
+    var gait=STRIDE if library.size()>RISE_FRONT else WALK
+    var jog=RUNNING if library.size()>RISE_FRONT else JOG
     if trot==.0:
-        return between(IDLE,WALK,fposmod(actor.elapsed/library[IDLE][1],1.),ph,walk)
-    if sprint<.0001:return between(WALK,JOG,ph,ph,trot)
-    return between(JOG,RUN,ph,ph,sprint)
+        return between(IDLE,gait,fposmod(actor.elapsed/library[IDLE][1],1.),ph,walk)
+    if sprint<.0001:return between(gait,jog,ph,ph,trot)
+    var sprint_pose=between(jog,RUN,ph,ph,sprint)
+    if jog==RUNNING:
+        # Preserve the captured counter-swing at top speed. The longer
+        # sprint still uses the extended leg recovery and toe trajectory.
+        var runner=sample_clip(jog,ph)
+        sprint_pose=sprint_pose.duplicate()
+        for i in [1,2,3,4,5,6,7,11,12,13]:
+            sprint_pose[i+2]=sprint_pose[i+2].slerp(runner[i+2],sprint*.55)
+    return sprint_pose
 
 func air_pose(actor,speed:float,dt:float)->Array:
     air_time+=dt

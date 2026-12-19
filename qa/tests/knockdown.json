@@ -1,0 +1,217 @@
+[
+ {
+  "ticks": 79
+ },
+ {
+  "id": "street_impact0",
+  "street": {
+   "driver": 0,
+   "offset": [
+    0.4,
+    0,
+    3.41
+   ]
+  },
+  "near_drivers": true,
+  "ticks": 13,
+  "expect": {
+   "knockdowns": 1,
+   "health": [
+    55,
+    90
+   ],
+   "fall_stage": "fall"
+  }
+ },
+ {
+  "id": "street_impact1",
+  "ticks": 9
+ },
+ {
+  "id": "street_impact2",
+  "ticks": 15
+ },
+ {
+  "id": "street_impact3",
+  "ticks": 15,
+  "expect": {
+   "fall_stage": "down",
+   "face_down": false,
+   "head_y": [
+    0.11,
+    0.57
+   ],
+   "capsule_y": [
+    0.3,
+    0.368
+   ]
+  }
+ },
+ {
+  "id": "street_impact4",
+  "ticks": 15
+ },
+ {
+  "id": "street_impact5",
+  "ticks": 15
+ },
+ {
+  "id": "street_impact6",
+  "ticks": 15
+ },
+ {
+  "id": "street_impact7",
+  "ticks": 15,
+  "expect": {
+   "fall_stage": "rise"
+  }
+ },
+ {
+  "id": "street_impact8",
+  "ticks": 15
+ },
+ {
+  "id": "street_impact9",
+  "ticks": 15
+ },
+ {
+  "id": "street_impact10",
+  "ticks": 15
+ },
+ {
+  "id": "street_impact11",
+  "ticks": 15
+ },
+ {
+  "id": "street_impact12",
+  "ticks": 15
+ },
+ {
+  "id": "street_impact13",
+  "ticks": 15,
+  "expect": {
+   "standups": 1,
+   "head_y": [
+    1.45,
+    1.77
+   ],
+   "capsule_y": [
+    0.87,
+    0.91
+   ]
+  }
+ },
+ {
+  "id": "street_impact14",
+  "ticks": 15
+ },
+ {
+  "id": "street_impact15",
+  "ticks": 15
+ },
+ {
+  "id": "street_impact16",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact0",
+  "pos": [
+   -17.56,
+   9.15,
+   249.3
+  ],
+  "heading": 91,
+  "ticks": 72
+ },
+ {
+  "id": "landing_impact1",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact2",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact3",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact4",
+  "ticks": 15,
+  "expect": {
+   "fall_stage": "down",
+   "knockdowns": 2,
+   "face_down": true,
+   "head_y": [
+    0.13,
+    0.46
+   ],
+   "capsule_y": [
+    0.29,
+    0.36
+   ]
+  }
+ },
+ {
+  "id": "landing_impact5",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact6",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact7",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact8",
+  "ticks": 15,
+  "expect": {
+   "fall_stage": "rise"
+  }
+ },
+ {
+  "id": "landing_impact9",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact10",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact11",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact12",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact13",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact14",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact15",
+  "ticks": 15
+ },
+ {
+  "id": "landing_impact16",
+  "ticks": 15,
+  "expect": {
+   "standups": 2,
+   "head_y": [
+    1.45,
+    1.77
+   ],
+   "capsule_y": [
+    0.87,
+    0.91
+   ]
+  }
+ }
+]

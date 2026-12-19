@@ -27,6 +27,34 @@ func partition(where):
 var frame_counter=0
 var recording_dir=""
 var csv=[]
+var sole_hulls={}
+
+func soles(person)->Array:
+    var model=person.model_name
+    if not sole_hulls.has(model):
+        var mesh=person.geometry[0].surface_get_arrays(0)
+        var vertices=mesh[Mesh.ARRAY_VERTEX]
+        var weights=mesh[Mesh.ARRAY_WEIGHTS]
+        var bones=mesh[Mesh.ARRAY_BONES]
+        var hulls=[[],[]]
+        for i in vertices.size():
+            if vertices[i].y>.116:continue
+            var best=0
+            for j in range(1,4):
+                if weights[4*i+j]>weights[4*i+best]:best=j
+            var part=bones[4*i+best]
+            if part not in [10,16]:continue
+            hulls[0 if part==10 else 1].append(vertices[i]-person.joints[part])
+        sole_hulls[model]=hulls
+    var results_per_side=[]
+    for side in 2:
+        var b=10+6*side
+        var xf=person.rig.global_transform*person.rig.get_bone_global_pose(b)
+        var bottom=INF
+        var toe=xf*Vector3(0.,-person.joints[b].y+.006,.109)
+        for v in sole_hulls[model][side]:bottom=minf(bottom,(xf*v).y)
+        results_per_side.append([toe.x,toe.z,bottom-person.global_position.y,person.movement.contacts[side]])
+    return results_per_side
 
 func key(name_:String,down:bool):
     var code=OS.find_keycode_from_string(name_)
@@ -142,7 +170,7 @@ func run(root,path):
             "tour_pass":tour.passed,"tour_off":tour.off_lane,"tour_max":tour.off_max,"tour_lag":tour.slow_time,
             "tour_arc":tour.route.axis,"tour_left":tour.route.remaining,"tour_dst":tour.route.distance,
             "tour_bump":tour.bumps,"tour_comfort":tour.ease,"tour_ann":tour.beats,"tour_voice":not tour.voice.is_empty(),
-            "tour_tts":tour.spoken_lines,"door":tour.bus.aperture if is_instance_valid(tour.bus) else .0,
+            "tour_tts":tour.spoken_lines,"tour_door":tour.bus.aperture if is_instance_valid(tour.bus) else .0,
             "grip_error":tour.bus.grip_error if is_instance_valid(tour.bus) else 0.,
             "station":world.moments.seat_index,"tour_lines":world.journey.state.tour_lines.size(),"tour_time":tour.age,"tour_places":tour.visited,"visitors":world.journey.state.visitors})
         var court=world.athletics
@@ -193,6 +221,17 @@ func run(root,path):
         var car=p.vehicle if p.vehicle else (road.rig if road.active else null)
         row.merge({"model":car.source if car else "","plate":car.registration if car else "","ride":car.source_id if car else "","door":car.opening if car else .0,"drive":road.active,"phase":road.phase,"grip":road.last_contact,"transfer":road.transfers,"track_plate":road.last_plate,"took_moving":road.was_moving,"available":selected[0] if selected else "","vehicles":world.rides.size(),"drivers":world.traffic.cars.size(),"owner":road.last_owner,"poses":p.figure.expression,"pending":world.moments.secondary})
         var life=world.life
+        row.merge(life.response.inspect())
+        var fallen=world.people.live.filter(func(u):return u.down!=null)
+        var post=fallen[0] if fallen else null
+        var struck=life.down
+        row.merge({"fall_stage":struck.stage if struck else "","head_y":struck.head_height if struck else p.figure.rig.get_bone_global_pose(4).origin.y,
+            "knockdowns":life.falls,"standups":life.recovered_falls,"capsule_y":p.collider.position.y,"fallen":fallen.size(),
+            "npc_falls":life.resident_falls,"npc_rises":life.resident_rises,"fallen_id":life.last_fall_id,"npc_head":post.down.head_height if post else -1.,
+            "npc_at":[post.actor.position.x,post.actor.position.y,post.actor.position.z] if post else [],
+            "npc_head_at":[post.down.head_at.x,post.down.head_at.y,post.down.head_at.z] if post else [],
+            "fall_clear_wait":struck.wait_for_space if struck else .0,"pack_floor":struck.pack_floor if struck else .0,
+            "face_down":struck.face_down if struck else false,"npc_fall_stage":post.down.stage if post else "","npc_face_down":post.down.face_down if post else false})
         row.merge({"health":life.hp,"wanted":life.stars,"reason":life.last_reason,"cause":life.last_cause,"arrests":album.caught,"injured":album.fainted,"recovery":life.recovery,"wardens":life.patrol.team.size(),"runners":life.patrol.team.filter(func(a):return a.on_bike).size(),"pressure":life.patrol.pinch,"distance":minf(1000.,life.patrol.nearest),"body_hits":life.walker_contacts,"bump":life.crowd_contacts,"collision":life.car_contacts,"traffic_hits":life.traffic_contacts,"integrity":car.integrity if car else 0.,"hurt":world.people.live.filter(func(x):return x.hurt>.0).size()})
         if item.has("patrol"):
             row.unit=life.patrol.team.map(func(a):return [a.body.position.x,a.body.position.y,a.body.position.z,a.jogging])
@@ -397,11 +436,19 @@ func follow_swim(index:int):
     for id in controls:send_control(id,.0)
     Input.flush_buffered_events()
 
+func camera_figure():
+    if camera_pass.has("resident"):
+        var which=int(camera_pass.resident)
+        if which<0:which=world.life.last_fall_id
+        for person in world.people.live:
+            if person.index==which and person.actor and person.figure:return person.figure
+    return p.figure
+
 func record_frame():
     if not camera_pass.get("record",false):return
     var save=get_viewport().get_texture().get_image().save_jpg(recording_dir+"%06d.jpg"%frame_counter,.965)
     if save!=OK:push_error("Recording write error")
-    var person=p.figure
+    var person=camera_figure()
     var joints=[]
     for i in [0,4,7,10,13,16]:
         var tip=person.rig.global_transform*person.rig.get_bone_global_pose(i)
@@ -412,13 +459,15 @@ func record_frame():
         for dz in [-.058,.115,.181]:
             var pt=tf*Vector3(0.,-person.joints[i].y+.012,dz)
             joints.append([pt.x,pt.y,pt.z])
-    csv.append([frame_counter,p.position.x,p.position.y,p.position.z,p.ground_speed,p.heading,person.phase,person.expression,joints])
+    csv.append([frame_counter,p.position.x,p.position.y,p.position.z,p.ground_speed,p.heading,person.phase,person.expression,joints,soles(person),person.global_position.y])
     frame_counter+=1
 func _process(_dt):
     if not world or camera_pass.is_empty() or world.quit_pending:return
     var cam=world.camera
     if not camera_pass.has("angle"):return
     var pivot=p.get_global_transform_interpolated().origin
+    if camera_pass.has("resident"):pivot=camera_figure().get_global_transform_interpolated().origin
+    if camera_pass.has("at"):pivot=Vector3(camera_pass.at[0],camera_pass.at[1],camera_pass.at[2])
     var az=deg_to_rad(camera_pass.get("angle",0.))+camera_pass.get("rate",0.)*frame_counter
     var range_m=camera_pass.get("range",3.9)
     cam.position=pivot+p.forward(az)*range_m+Vector3.UP*camera_pass.get("height",1.22)

@@ -151,6 +151,7 @@ func teleport(pos:Vector3,angle:float):
     if world.tour.active:world.tour.finish(false,false)
     if street.active:street.cancel()
     if world.life:
+        world.life.cancel_fall()
         world.life.stun=.0
         world.life.kick=Vector3.ZERO
     park_time=.0
@@ -622,7 +623,7 @@ func _physics_process(dt):
             if is_on_floor() and anim=="walk" and not steps.ramp.is_empty():
                 steps.sample(global_position)
                 steps.adjust(figure,dt,speed,boost)
-            if is_on_floor() and anim in ["walk","crouch","wave"]:
+            if is_on_floor() and not world.life.down and anim in ["walk","crouch","wave"]:
                 var on_stairs=not steps.ramp.is_empty() and steps.blend>.3 and anim=="walk" and absf(steps.axis.dot(forward(heading)))>.52
                 if (steps.footfalls if on_stairs else figure.movement.foot_hits)>0:footfall.emit(speed>3.2)
         else:
@@ -700,6 +701,7 @@ func update_camera(dt:float,snap:=false):
     if water.active:pivot_y=lerpf(1.70,1.32,water.submerged)
     pose_height=lerpf(pose_height,(.508 if parkour.approach_time<=.0 else .0) if parkour.active else (.77 if crouching else .0),1.-exp(-dt*11.))
     pivot_y-=pose_height
+    if world.life.down and mode==WALK:pivot_y-=world.life.down.flat*.684
     var basepos=global_position if snap else get_global_transform_interpolated().origin
     var pivot=basepos+Vector3.UP*pivot_y
     var boom:float=[3.94,4.85,6.58,7.76][mode]*zoom

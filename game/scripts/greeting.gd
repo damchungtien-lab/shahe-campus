@@ -47,8 +47,38 @@ func update(person,dt:float,requested:bool):
         var across=(points[35]-points[44]).slide(up).normalized()
         rest=Basis(across,up,across.cross(up)).get_rotation_quaternion().inverse()
 
+func captured_wave(person):
+    var rig=person.rig
+    var motion=person.movement
+    var phase=clampf((time-.042)/1.97,.0,1.)
+    var target=motion.sample_clip(motion.WAVE,phase)
+    # Blend through the clavicle instead of solving a stationary shoulder.
+    # Only the waving side interrupts the gait. Keep the fingers articulated.
+    var mix=smoothstep(.0,.36,lift)
+    for i in [1,2,3,4,11,12,13]:
+        var base=rig.get_bone_pose_rotation(i)
+        var factor=mix
+        if i<5:factor*=.48 if i<3 else .33
+        rig.set_bone_pose_rotation(i,base.slerp(target[2+i],factor).normalized())
+    var tip=rig.get_bone_global_pose(13)
+    var q=tip.basis.get_rotation_quaternion()
+    var up=q*(person.joints[38]-person.joints[13]).normalized()
+    swing=clampf(up.x*2.5,-1.,1.)
+    # Palm axes vary between the source capture and the fitted fingers.
+    # Turn the palm towards the observer during the greeting, keeping roll.
+    var k=smoothstep(1.26,1.56,tip.origin.y*1.8/person.stature)*mix
+    if k>.0:
+        var arm=rig.get_bone_global_pose(12).basis.get_rotation_quaternion()
+        var roll=clampf(-atan2(up.x,up.y),-.75,.75)
+        var corrected=Quaternion(Vector3.BACK,roll)*Quaternion(Vector3.RIGHT,.052)*Quaternion(Vector3.UP,.087+swing*.17)*rest
+        rig.set_bone_pose_rotation(13,(arm.inverse()*q.slerp(corrected,k*.82)).normalized())
+    person.torso_pose=rig.get_bone_global_pose(2)
+
 func apply(person):
     if lift<.0001:return
+    if person.movement.library.size()>person.movement.WAVE:
+        captured_wave(person)
+        return
     var rig:Skeleton3D=person.rig
     var phase=(time-.416)*10.67
     var motion=smoothstep(.25,.51,time)*(1.-smoothstep(1.54,2.14,time))*smoothstep(.45,.99,lift)

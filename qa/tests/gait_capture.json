@@ -1,0 +1,152 @@
+[
+ {
+  "pos": [
+   279,
+   0.18,
+   180
+  ],
+  "ticks": 17,
+  "heading": 180,
+  "time": 14.15
+ },
+ {
+  "keys": [],
+  "ticks": 15,
+  "lens": {
+   "record": true,
+   "angle": 90,
+   "range": 3.91,
+   "height": 1.16,
+   "aim": 1.07,
+   "fov": 38
+  }
+ },
+ {
+  "keys": [
+   "W"
+  ],
+  "ticks": 68,
+  "lens": {
+   "record": true,
+   "angle": 90,
+   "range": 3.91,
+   "height": 1.16,
+   "aim": 1.07,
+   "fov": 38
+  }
+ },
+ {
+  "keys": [
+   "W"
+  ],
+  "ticks": 68,
+  "lens": {
+   "record": true,
+   "angle": 180,
+   "range": 3.91,
+   "height": 1.16,
+   "aim": 1.07,
+   "fov": 38
+  }
+ },
+ {
+  "keys": [
+   "W"
+  ],
+  "ticks": 68,
+  "lens": {
+   "record": true,
+   "angle": 0,
+   "range": 3.91,
+   "height": 1.16,
+   "aim": 1.07,
+   "fov": 38
+  }
+ },
+ {
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "ticks": 68,
+  "lens": {
+   "record": true,
+   "angle": 90,
+   "range": 3.91,
+   "height": 1.16,
+   "aim": 1.07,
+   "fov": 38
+  }
+ },
+ {
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "ticks": 68,
+  "lens": {
+   "record": true,
+   "angle": 180,
+   "range": 3.91,
+   "height": 1.16,
+   "aim": 1.07,
+   "fov": 38
+  }
+ },
+ {
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "ticks": 68,
+  "lens": {
+   "record": true,
+   "angle": 0,
+   "range": 3.91,
+   "height": 1.16,
+   "aim": 1.07,
+   "fov": 38
+  }
+ },
+ {
+  "keys": [
+   "W",
+   "Shift"
+  ],
+  "key": "Space",
+  "ticks": 57,
+  "lens": {
+   "record": true,
+   "angle": 90,
+   "range": 3.91,
+   "height": 1.16,
+   "aim": 1.07,
+   "fov": 38
+  }
+ },
+ {
+  "keys": [],
+  "ticks": 68,
+  "lens": {
+   "record": true,
+   "angle": 45,
+   "range": 3.91,
+   "height": 1.16,
+   "aim": 1.07,
+   "fov": 38
+  }
+ },
+ {
+  "key": "Z",
+  "keys": [],
+  "ticks": 139,
+  "lens": {
+   "angle": 178,
+   "record": true,
+   "range": 2.76,
+   "height": 1.52,
+   "aim": 1.19,
+   "fov": 39
+  }
+ }
+]

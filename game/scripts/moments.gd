@@ -100,13 +100,14 @@ func detect():
         prompt="起身"
         return
     var p=hero.global_position
-    if absf(hero.ground_speed)>3.9:return
+    if world.life.down or absf(hero.ground_speed)>3.9:return
     if hero.parkour.active or world.athletics.active:return
     if hero.is_on_floor():
         var bay=hero.parkour.near_sash(p)
         if not bay.is_empty():
             var elevated=bay[5]>0 and bay[1].dot(p-bay[0])<.0 and world.wings.locate(p)>=0
             offer("vault","翻窗出去  ·  高处会受伤" if elevated else "翻过窗台  ·  也可按空格",null,-.56)
+    world.life.response.offer(self,p)
     world.daily.taps.offer(self)
     world.athletics.offer(self,p)
     world.interiors.offer(self,p)
@@ -154,6 +155,8 @@ func detect():
 func interact():
     detect()
     match command:
+        "assist":world.life.response.begin(world,candidate)
+        "check_on":speak(candidate)
         "fountain":world.daily.taps.use(candidate)
         "sport":world.athletics.begin(candidate)
         "vault":hero.parkour.window_requested=true
@@ -231,7 +234,7 @@ func speak(p):
     var name_=p.full_name
     var known=s.friends.has(name_)
     s.friends[name_]=int(s.friends.get(name_,0))+1
-    var ref=p.where
+    var ref=p.actor.position if p.actor else p.where
     var face=ref-hero.global_position
     face.y=0.
     if face.length()<.2:face=hero.forward(hero.heading)
@@ -256,7 +259,17 @@ func speak(p):
     close_up=.0
     var words=""
     var possible=[]
-    if not p.missing.is_empty():
+    if p.concern>.0 and not p.checked_on:
+        world.life.response.visits+=1
+        p.checked_on=true
+        var lines=["我缓过来了，还是在这儿先歇一会儿。","站稳了，但刚才真的吓了一跳。","谢谢你停下来。让我歇一下吧。"]
+        words=lines[p.index%lines.size()]
+        if p.at_fault:
+            words="你刚才过来得太快了，我根本没躲开。"
+            possible.append(["对不起，我以后会慢一些","apologize"])
+        possible.append(["一起确认门诊部的位置","clinic"])
+        possible.append(["先在这儿陪你待一会儿","wait_here"])
+    elif not p.missing.is_empty():
         words="刚才那一下可把我吓坏了！我的车呢？车牌尾号 "+p.missing.right(4)+"，你看到了吗？"
         possible.append(["说声抱歉","sorry"])
         for v in world.rides:
@@ -326,6 +339,20 @@ func pick(i:int):
         world.wings.activities.act(choice)
         return
     match choice:
+        "apologize":
+            npc.greeting=.0
+            npc.tending=2.37
+            hero.perform("talk",1.84,npc.actor.position)
+            world.announce(npc.full_name+"   ·   好。路口盲区大，骑车的也多，小心点。")
+        "clinic":
+            diary.mark(Vector3(438.02,.177,-34.),"沙河门诊部")
+            npc.greeting=.0
+            world.announce("门诊部已标在地图上")
+        "wait_here":
+            npc.greeting=.0
+            npc.tending=5.6
+            hero.perform("talk",3.8,npc.actor.position)
+            caption(npc.full_name+"   ·   还好你在这儿。")
         "sorry":world.announce(npc.full_name+"   ·   以后小心点，车记得还我。")
         "locate_ride","give_back":
             for car in world.rides:

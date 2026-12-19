@@ -90,6 +90,8 @@ func collect():
 
 func solve_pair(a,b):
     var p=xy(a.actor.position-b.actor.position)
+    if a.down:p+=a.down.closest_offset(-p)
+    if b.down:p-=b.down.closest_offset(p)
     var radius=.712 if a.bike or b.bike else .638
     if p.length_squared()>=radius*radius or not same_floor(a.actor.position,b.actor.position):return
     if not world.life.clear_line(a.actor.position+UP,b.actor.position+UP,5):return
@@ -99,6 +101,8 @@ func solve_pair(a,b):
     var share=.5
     if not a.route and b.route:share=.08
     if not b.route and a.route:share=.92
+    if a.down:share=.0
+    if b.down:share=1.
     var first=displace(a,share*correction)
     var second=displace(b,first-correction)
     var residual=correction-first+second
@@ -119,9 +123,11 @@ func against_player(p):
     var pos=hero.global_position
     if not same_floor(pos,here):return
     var d=xy(here-pos)
-    if d.length_squared()>2.89:return
+    if d.length_squared()>5.48:return
+    if p.down:d+=p.down.closest_offset(-d)
+    if world.life.down:d-=world.life.down.closest_offset(d)
     # Bikes use a short capsule in plan, not a point directly under the seat.
-    if p.bike:
+    if p.bike and not p.down:
         var axis=p.actor.basis.z
         d-=axis*clampf(d.dot(axis),-.567,.568)
     # Keep the carried volume out of a pedestrian as well as the backpack.
@@ -146,8 +152,13 @@ func against_player(p):
         if p.stunned>.0 or p.grace>.0:ratio=.72
         elif absf(hero.ground_speed)<.24:ratio=.93
         if p.offset_hit.length_squared()>1.16 and p.offset_hit.dot(n)>0.:ratio=.0
+        if p.down:ratio=.0
+        elif world.life.down:ratio=1.
         solved=displace(p,n*depth*ratio)
         push_player(-n*(depth-solved.dot(n)+.001))
+    if p.down or world.life.down:
+        human_contacts+=1
+        return
     var passed=xy(p.actor.position-hero.global_position-carried_offset).dot(n)
     if passed<radius-.0005:displace(p,n*(radius-passed))
     human_contacts+=1

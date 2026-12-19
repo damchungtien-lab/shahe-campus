@@ -13,6 +13,7 @@ def main():
     ap.add_argument('--width',type=int,default=1024)
     ap.add_argument('--fps',type=int,default=15)
     ap.add_argument('--screenshots',action='store_true')
+    ap.add_argument('--film',action='store_true',help='Capture lens shots, shoe contacts and joint positions')
     ap.add_argument('--live',action='store_true',help='Run at wall clock speed without a simulation frame cap')
     ap.add_argument('--audio',action='store_true',help='Monitor the in-game mix for sound checks')
     ap.add_argument('--batch',type=Path,help='Use a folder of additional local recipes')
@@ -53,6 +54,7 @@ def main():
         if name in earlier:args.append('--resume')
         if name in {'services','connected'}:args.append('--menu')
         if o.audio:args.append('--monitor-audio')
+        if o.film and not fast:args.append('--film')
         start=time.time()
         with log.open('wb') as file:
             proc=subprocess.run(args,cwd=root,env=env,stdout=file,stderr=subprocess.STDOUT,

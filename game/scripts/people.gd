@@ -76,6 +76,13 @@ class Resident:
     var shove:=Vector3.ZERO
     var health:=100.
     var stunned:=.0
+    var down=null
+    var witness=.0
+    var look_here=Vector3.ZERO
+    var tending=.0
+    var concern=.0
+    var at_fault=false
+    var checked_on=false
     var hurt:=.0
     var grace:=.0
     var ride_style:="bike"
@@ -269,6 +276,7 @@ func sleep_resident(p):
     p.stride=p.figure.phase
     p.actor.queue_free()
     p.actor=null
+    p.down=null
     p.figure=null
     p.shadow=null
     p.bike=null
@@ -284,7 +292,7 @@ func near_person(p:Vector3,radius:=2.65):
     var best=null
     var threshold=radius
     for k in live:
-        if k.claimed or k.stunned>.0 or (k.type=="bike" and k.velocity>2.):continue
+        if k.claimed or k.down or k.stunned>.0 or (k.type=="bike" and k.velocity>2.):continue
         var d=p.distance_to(k.actor.position)
         if k.type=="host":d*=.78
         if d<threshold and k.actor.visible and world.life.clear_line(p+Vector3.UP*1.26,k.actor.position+Vector3.UP*(.91 if k.type=="sit" else 1.26),5):
@@ -345,6 +353,9 @@ func _physics_process(dt):
     for p in people:
         if not p.active or p.claimed:continue
         if p.protest>0. and talking!=p:p.protest-=dt
+        p.concern=maxf(.0,p.concern-dt)
+        p.witness=maxf(.0,p.witness-dt)
+        p.tending=maxf(.0,p.tending-dt)
         if not p.actor:
             if ticks%18!=p.index%18:continue
             if p.hurt>0.:
@@ -360,7 +371,15 @@ func _physics_process(dt):
         if p.greeting>0.:p.greeting-=dt
         if p.distraction>0.:p.distraction-=dt
         var chatting=talking==p
-        if p.route and not chatting and p.stunned<=.0 and p.greeting<.34:advance(p,dt,true)
+        var watching=p.witness>.0 and not chatting and not p.down
+        var involved=p.tending>.0 and not chatting and not p.down
+        if p.route and not chatting and p.stunned<=.0 and p.greeting<.34 and not watching and not involved:advance(p,dt,true)
+        if watching or involved:p.velocity=move_toward(p.velocity,.0,7.1*dt)
+        if p.down:
+            p.actor.position=p.where+p.detour
+            p.actor.position.y=nav.floor_height(p.actor.position)+.006
+            p.figure.animate(dt,.0,"walk")
+            continue
         if player and p.type!="sit" and (p.detour.length_squared()>.0 or (player.mode==2 and player.global_position.distance_squared_to(p.where)<102.)):
             pass_vehicle(p,player,dt)
         else:p.side_step=Vector3.ZERO
@@ -379,6 +398,11 @@ func _physics_process(dt):
             if not chatting and p.distraction<=0. and player.mode==0 and p.type in ["host","idle"] and p.where.distance_to(player.global_position)<3.8:
                 p.greeting=1.8
                 p.distraction=42.
+        if (watching or involved) and p.side_step.is_zero_approx():
+            dif=(p.look_here if watching else player.global_position)-pos
+            dif.y=.0
+            look_at_player=true
+            if p.type not in ["sit","bike"]:turn=dif
         if turn.length_squared()>.01:p.actor.rotation.y=lerp_angle(p.actor.rotation.y,atan2(turn.x,turn.z),1.-exp(-dt*8.9))
         var lod=0 if near<19.*19. else (1 if near<43.*43. else 2)
         p.figure.set_detail(lod)
@@ -393,6 +417,8 @@ func _physics_process(dt):
         var lean=0.
         if p.stunned>.0:vel=.0
         if p.type=="bike":gesture=p.bike.pose()
+        elif p.type!="sit" and (watching or involved):
+            gesture="talk" if involved or p.index%4==2 else "walk"
         elif p.protest>3.2 and not chatting:gesture="protest"
         elif p.greeting>.02 and not chatting and p.type!="sit":gesture="wave"
         elif p.hand=="camera" and p.type in ["host","idle"] and not chatting and fposmod(t+p.stride,11.4)<2.3:gesture="camera"

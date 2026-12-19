@@ -51,7 +51,7 @@
   "expect": {
    "tour": "road",
    "tour_board": true,
-   "door": 0
+   "tour_door": 0
   }
  },
  {
@@ -209,7 +209,7 @@
   "ticks": 115,
   "expect": {
    "tour": "leaving",
-   "door": 1
+   "tour_door": 1
   }
  },
  {

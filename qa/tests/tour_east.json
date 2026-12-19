@@ -51,7 +51,7 @@
   "expect": {
    "tour": "road",
    "tour_board": true,
-   "door": 0
+   "tour_door": 0
   }
  },
  {

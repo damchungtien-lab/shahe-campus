@@ -17,6 +17,8 @@
 *.txt      text eol=lf
 # 二进制素材：不参与换行转换、不做文本 diff
 *.bin      binary
+*.dat      binary
+*.cmd      text eol=crlf
 *.res      binary
 *.hdr      binary
 *.png      binary

@@ -387,6 +387,9 @@ func finish(code:int):
 func _input(e):
     if preview or not player or not player.initialised or not ui or screen=="loading" or quit_pending:return
     if journey.recording or life.timer>.0:return
+    if life.down and screen=="play":
+        if e is InputEventMouseMotion:player.mouse_motion(e.relative)
+        if not (e is InputEventKey) or (e.physical_keycode if e.physical_keycode else e.keycode) not in [KEY_HOME,KEY_ESCAPE,KEY_F1,KEY_F5,KEY_M,KEY_TAB,KEY_J]:return
     if player.street.active and screen=="play":
         if e is InputEventKey and e.pressed and not e.echo:
             var key=e.physical_keycode if e.physical_keycode else e.keycode

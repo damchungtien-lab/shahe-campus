@@ -31,6 +31,12 @@
 
 - [Quaternius, Universal Animation Library，标准版](https://store.godotengine.org/asset/quaternius/universal-animation-library/) 采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。从标准版提取 13 段骨骼动画，对六个身形进行关节重定向，调整躯干、手臂和脚步曲线。来源校验及处理脚本为 `src/locomotion_source.py`、`src/motion.py`。纸飞机、鱼、鱼群动画和水下景物为项目自制。
 
+## 人体动作捕捉数据
+
+- [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/) 的 [使用说明](https://mocap.cs.cmu.edu/info.php) 允许用于游戏产品，禁止直接转售数据或转换格式后转售。此部分数据不适用仓库的 MIT 授权。
+- 游戏内的 `game/cast/captured.dat` 为骨架重定向和动作剪辑的产物，配合六套角色使用。原始采集文件不随游戏或源码提供。源片段编号为 07_01、09_01、141_16、90_18、140_09、90_16 和 140_01。
+- The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
 ## 引擎与工具
 
 - **Godot Engine 4.8**（MIT），<https://godotengine.org>，`src/get_engine.py` 在构建期下载并校验 SHA-256。
