@@ -24,12 +24,14 @@ func reset(people):
         person.witness=.0
         person.checked_on=false
         person.at_fault=false
+        person.armed_injury=false
+        person.alarm=.0
         person.tending=.0
 
 func at_scene(hero)->bool:
     return allow_time>.0 and hero.mode==0 and hero.position.distance_squared_to(incident_point)<24.
 
-func impact(world,pos:Vector3,subject=null,driving:=false):
+func impact(world,pos:Vector3,subject=null,driving:=false,armed:=false):
     if subject:
         subject.concern=36.
         subject.checked_on=false
@@ -58,6 +60,7 @@ func impact(world,pos:Vector3,subject=null,driving:=false):
     if closest and nearest<64.:
         calls+=1
         var lines=["当心，还有车过来！","慢一点！你们还好吗？","看着点前面！"] if subject else ["同学，能听到我说话吗？","别急，我在旁边。","同学，你怎么样？"]
+        if armed:lines=["快离开这儿！","大家小心！","有人受伤了，快叫人来！"]
         world.moments.caption(closest.full_name+"   ·   "+lines[closest.index%lines.size()])
 
 func offer(scene,pos:Vector3):
@@ -134,7 +137,7 @@ func step(world,dt:float):
         person.distraction=13.
         helped=person.index
         helpers+=1
-        world.moments.caption(person.full_name+"   ·   "+("我能站稳。下次到路口慢一点，拜托了。" if person.at_fault else "谢谢你在这儿等我。"))
+        world.moments.caption(person.full_name+"   ·   "+("请先把武器收好，帮我叫医生。" if person.armed_injury else ("我能站稳。下次到路口慢一点，拜托了。" if person.at_fault else "谢谢你在这儿等我。")))
         world.sound.emit("click",.033,1.13)
 
 func inspect()->Dictionary:

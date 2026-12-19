@@ -17,6 +17,9 @@ class Animal:
     var actor:Node3D
     var model:Node3D
     var animation:AnimationPlayer
+    var bones:Skeleton3D
+    var fright:=.0
+    var flinch:=.0
     var shade:MeshInstance3D
     var size:=1.
     var name_:=""
@@ -117,6 +120,8 @@ func wake(a):
         a.actor.name="CampusAnimal_"+str(a.index+1)
         a.model=prefabs[a.type].instantiate()
         a.actor.add_child(a.model)
+        var skeletons=a.model.find_children("*","Skeleton3D",true,false)
+        if not skeletons.is_empty():a.bones=skeletons[0]
         a.model.scale=Vector3.ONE*a.size
         a.animation=a.model.find_child("*AnimationPlayer*",true,false)
         if not a.animation:
@@ -160,6 +165,14 @@ func restart():
     trace.clear()
     call_time=.0
     tap_cooldown=.0
+    camera_time=.0
+    for a in animals:
+        if a.fright>.0:
+            a.target=a.home
+            a.wait=.0
+        a.fright=.0
+        a.flinch=.0
+        if a.actor:a.actor.rotation.z=.0
     for a in pets:
         a.pos=a.home
         a.target=a.pos
@@ -183,7 +196,7 @@ func near_shore(p:Vector2)->Vector2:
 func offer(manager,p:Vector3):
     for a in pets:
         var d=p.distance_to(a.pos)
-        if d<2.64 and a.near:
+        if d<2.64 and a.near and a.fright<=.0:
             manager.offer("cat",("让"+a.name_+"歇一会儿") if follower==a else "摸摸"+a.name_,a,.22*d)
     if absf(p.x-20.)<46. and absf(p.z-111.)<40.:
         var pos=Vector2(p.x,p.z)
@@ -193,6 +206,7 @@ func interact(id,item):
     if tap_cooldown>.0:return
     var p=world.player
     if id=="cat":
+        if item.fright>.0:return
         tap_cooldown=2.21
         var a=item
         a.wait=4.1
@@ -242,6 +256,44 @@ func wander(a,max_m:float):
             a.target=pt
             return
     a.target=a.home
+# Use the same animated rig as the visible animal, including a sitting
+# cat, a banking bird and the submerged part of a duck.
+func joints(a)->Array:
+    var points=[]
+    for bone in ["Hips","Chest","Head"]:
+        var index=a.bones.find_bone(bone) if a.bones else -1
+        if index>=0:points.append(a.bones.to_global(a.bones.get_bone_global_pose(index).origin))
+        else:points.append(a.pos+Vector3.UP*[.218,.21,.22,.145,.061,.05][a.type]*a.size)
+    return points
+
+func startle(a,source:Vector3,struck:bool):
+    if struck:a.flinch=.33
+    if a.fright>1. and not struck:return
+    a.fright=4.68 if struck else 2.89
+    if a==follower:
+        trace.clear()
+        follower=null
+    if a==pet_focus:
+        camera_time=.0
+        pet_focus=null
+        if world.player.gesture=="pet":world.player.gesture_time=.0
+    a.pet=.0
+    a.wait=.0
+    if a.type in [3,4]:
+        if a.flight<=.0:a.alarm=.0
+        return
+    var away=(a.pos-source).slide(Vector3.UP).normalized()
+    if away.is_zero_approx():away=Vector3.BACK
+    for length in [6.,3.,1.4]:
+        for angle in [.0,.81,-.81,1.52,-1.52]:
+            var q=a.pos+away.rotated(Vector3.UP,angle)*length
+            if a.type==5:
+                if not Geometry2D.is_point_in_polygon(Vector2(q.x,q.z),shore):continue
+            elif not nav.valid(q) or not nav.valid(q.lerp(a.pos,.5)):continue
+            if not world.life.clear_line(a.pos+Vector3.UP*.21,q+Vector3.UP*.21,5):continue
+            a.target=q
+            return
+
 func cat(a,dt):
     var hero=world.player
     a.wait-=dt
@@ -251,7 +303,10 @@ func cat(a,dt):
     var gap=a.pos.distance_to(a.target)
     var speed=.0
     var is_friend=a==follower and hero
-    if a.pet>0.:
+    if a.fright>.0:
+        speed=minf(gap*3.8,3.92)
+        if gap<.18:a.wait=.4
+    elif a.pet>0.:
         if gap>.016:speed=minf(2.25,gap*5.64)
         if a.pet<1.6 and a.pet+dt>=1.6:
             world.sound.at("purr_note",a.pos,.153,1.,16.)
@@ -306,7 +361,9 @@ func swim(a,dt):
     var delta=a.target.distance_to(a.pos)
     var attracted=call_time>0.
     var speed=.0
-    if a.wait<.0 or attracted:
+    if a.fright>.0:
+        speed=minf(2.21,delta*1.65)
+    elif a.wait<.0 or attracted:
         if attracted:
             var f=a.index-3
             var p=lure.lerp(Vector2(20.,112.),.045)+Vector2.from_angle(f*2.38+t*.093)*(.49+.21*f)
@@ -337,7 +394,7 @@ func flock(a,dt,hero):
     var near=hero and world.screen in ["play","bus"] and hero.mode!=3
     var target_speed=absf(hero.ground_speed) if near else .0
     var radius=(3.12 if a.type==3 else 4.61)+minf(3.,target_speed*.23)
-    if a.alarm<=.0 and a.flight<=.0 and near and hero.global_position.distance_to(a.pos)<radius:
+    if a.alarm<=.0 and a.flight<=.0 and near and (a.fright>.0 or hero.global_position.distance_to(a.pos)<radius):
         var dir=hero.global_position.direction_to(a.pos)
         dir.y=.0
         dir=dir.normalized().rotated(Vector3.UP,rng.randf_range(-.92,.92))
@@ -441,6 +498,9 @@ func _physics_process(dt):
             elif not a.near and d<range_m*range_m:wake(a)
     companion()
     for a in living:
+        a.fright=maxf(.0,a.fright-dt)
+        a.flinch=maxf(.0,a.flinch-dt)
+        a.actor.rotation.z=sin(a.flinch*19.)*a.flinch*.71
         if a.type<3:cat(a,dt)
         elif a.type==5:swim(a,dt)
         else:flock(a,dt,world.player)

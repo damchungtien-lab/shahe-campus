@@ -55,6 +55,7 @@ func begin():
     cancel_fall()
     response.reset(world.people.people)
     patrol.reset()
+    patrol.pulse.begin()
     var s=world.journey.state
     hp=clampf(s.health,1.,100.)
     stars=clampi(int(s.wanted),0,5)
@@ -70,6 +71,8 @@ func begin():
     kick=Vector3.ZERO
     last_reason="回到校园" if stars else ""
     for p in world.people.people:
+        p.alarm=.0
+        p.detour=Vector3.ZERO
         p.offset_hit=Vector3.ZERO
         p.shove=Vector3.ZERO
         p.health=100.
@@ -130,6 +133,8 @@ func heal(points:float):
 
 func recover(reason:String):
     if timer>.0:return
+    world.armory.end_action()
+    patrol.pulse.reset()
     recovery=reason
     timer=3.35
     returned=false
@@ -230,6 +235,7 @@ func repair():
         world.announce("车辆状态良好")
         return
     hero.vehicle.integrity=100.
+    world.armory.fx.remove_marks(hero.vehicle.blocker)
     hero.vehicle.restore_panels()
     world.sound.emit("shut",.16)
     world.announce("车辆已修好")
@@ -277,7 +283,8 @@ func hit_on_foot(source:Vector3,normal:Vector3,speed:float):
     if speed>=2.76:knock_down(kick,speed)
     world.sound.emit("bump",.19,.913)
 
-func affect(p,impulse:Vector3,loss:float,seconds:float,driving:=false):
+func affect(p,impulse:Vector3,loss:float,seconds:float,driving:=false,armed:=false):
+    p.armed_injury=armed
     p.shove=impulse.limit_length(6.82)
     p.grace=.93
     p.stunned=maxf(seconds,p.stunned)
@@ -293,7 +300,7 @@ func affect(p,impulse:Vector3,loss:float,seconds:float,driving:=false):
         if driving and hero.mode==2:
             p.down.settle+=1.854
             p.down.rising+=.337
-        response.impact(world,p.actor.position,p,driving)
+        response.impact(world,p.actor.position,p,driving,armed)
         p.stunned=p.down.duration()
         resident_falls+=1
         last_fall_id=p.index

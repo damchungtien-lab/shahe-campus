@@ -1,0 +1,9 @@
+[
+ {"id":"case_0","pos":[41,0.18,288.02],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_0","key":"E","ticks":35,"expect":{"equipped":5,"equipped_mesh":true}},
+ {"id":"shore","key":"V","pos":[17.4,0.16,7.0],"yaw":-90,"heading":-90,"pitch":-24,"ticks":32},
+ {"id":"aim","button":2,"click":[830,400],"pressed":true,"ticks":22},
+ {"id":"splash","click":[808,411],"ticks":11,"expect":{"last_hit":"water","splashes":1}},
+ {"id":"drips","ticks":36,"expect":{"ripples":[1,16],"water_returns":[1,48]}},
+ {"id":"flat","ticks":129,"expect":{"ripples":0}}
+]

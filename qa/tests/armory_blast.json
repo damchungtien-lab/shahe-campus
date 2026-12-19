@@ -1,0 +1,10 @@
+[
+ {"id":"case_2","pos":[374,0.18,90.82],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_2","key":"E","ticks":35,"expect":{"equipped":7,"equipped_mesh":true}},
+ {"id":"sight","button":2,"click":[820,445],"pressed":true,"pitch":-13,"ticks":31,"expect":{"aiming":true,"focus":1}},
+ {"id":"release","click":[800,450],"ticks":3,"expect":{"in_flight":1,"ember":2}},
+ {"id":"flight","ticks":62},
+ {"id":"flare","ticks":46,"expect":{"blast_count":1,"throw_bounces":[1,12],"wanted":[2,5]}},
+ {"id":"cloud","ticks":9},
+ {"id":"ash","ticks":45,"expect":{"in_flight":0,"holes":[1,100]}}
+]

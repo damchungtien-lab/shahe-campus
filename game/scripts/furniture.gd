@@ -153,24 +153,7 @@ func contact(body,velocity:Vector3,normal:Vector3,point:Vector3)->bool:
     if player.mode==0 and (body.kind!="bins" or speed<1.64):return true
     var first=not body.damaged
     var released=body.strike(speed,kg,-normal,point)
-    if released and first:
-        loose.append(body)
-        last_hit=body
-        contacts+=1
-        last_impact=speed
-        last_quality=-1
-        if body.kind!="bins":
-            root.sound.at("shut",point,.41,.66,59.)
-            root.caption("灯杆供电已切断   ·   步行靠近可报修")
-            root.life.incident(1,"损坏路灯")
-        else:
-            root.sound.at("bump",point,.21,1.43,29.)
-            if speed>3.8:root.caption("注意路面障碍   ·   停稳后可步行报修")
-        for p in root.people.live:
-            if p.actor and not p.down and p.type!="bike" and p.actor.position.distance_squared_to(point)<58.:
-                p.look_here=point
-                p.witness=1.63
-                p.greeting=.0
+    if released and first:register_hit(body,point,speed)
     if player.mode in [1,2] and speed>2.01 and root.life.car_interval<=.0:
         var factor=(.17 if body.kind=="bins" else (.37 if body.kind=="bollard" else .83)) if released else 1.
         if not first:factor=.19
@@ -181,6 +164,30 @@ func contact(body,velocity:Vector3,normal:Vector3,point:Vector3)->bool:
         root.life.impact_vehicle(speed,factor,retained)
         if not root.course.running:player.vehicle.dent(point,normal,speed*sqrt(factor))
     return true
+
+func blast(rig,point:Vector3,n:Vector3,strength:float):
+    var first=not rig.damaged
+    var speed=11.*strength
+    if rig.strike(speed,890.,n,point) and first:register_hit(rig,point,speed)
+
+func register_hit(body,point:Vector3,speed:float):
+    loose.append(body)
+    last_hit=body
+    contacts+=1
+    last_impact=speed
+    last_quality=-1
+    if body.kind!="bins":
+        root.sound.at("shut",point,.41,.66,59.)
+        root.caption("灯杆供电已切断   ·   步行靠近可报修")
+        root.life.incident(1,"损坏路灯")
+    else:
+        root.sound.at("bump",point,.21,1.43,29.)
+        if speed>3.8:root.caption("注意路面障碍   ·   停稳后可步行报修")
+    for p in root.people.live:
+        if p.actor and not p.down and p.type!="bike" and p.actor.position.distance_squared_to(point)<58.:
+            p.look_here=point
+            p.witness=1.63
+            p.greeting=.0
 
 func offer(scene,pos:Vector3):
     if root.hands.busy():return
@@ -255,6 +262,7 @@ func _physics_process(dt):
             if minf(here.distance_to(rig.home.origin),here.distance_to(rig.closest(here)))<12.:continue
         if not rig.clear_site():continue
         loose.remove_at(i)
+        root.armory.fx.remove_marks(rig)
         rig.restore()
         repaired+=1
         last_quality=-1

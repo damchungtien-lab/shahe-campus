@@ -266,11 +266,28 @@ func ambient_ui():
         pen(mx,h-116.,"校园接驳车    ·    "+a.bus_label,23,TEXT,zh,1)
     elif a.waiting>=0:
         pen(mx,h-95.,a.arrivals(a.waiting),23,TEXT,zh,1,-1,true)
-    elif a.prompt and not route.running:
+    elif a.prompt and not route.running and world.armory.inspect_left<=.0 and world.armory.reload_left<=.0:
         var wide=width_of(a.prompt,22)+111.
         wash(mx-wide*.5,h-154,wide,60,Color(NAVY,.87))
         cap(mx-wide*.5+26,h-124,"E",a.prompt)
-    if not route.running and not aboard and player.mode==0 and not player.water.active:
+    if world.armory.active<0 and not route.running and not aboard and player.mode==0 and not player.water.active:
+        var kit=world.armory
+        for j in kit.boxes.size():
+            var point=kit.boxes[j].position+Vector3.UP*.65
+            var gap=source.distance_to(point)
+            if gap<2.2 or gap>17. or kit.depleted(j) or camera.is_position_behind(point):continue
+            var label=camera.unproject_position(point)
+            if not Rect2(122.,117.,w-244.,h-310.).has_point(label):continue
+            if not world.life.clear_line(camera.global_position,point,5):continue
+            var slot=kit.LOCKERS[j][2]
+            var tint=kit.Art.TINT[slot]
+            var opacity=1.-smoothstep(12.,17.,gap)
+            diamond(label,8.,Color(NAVY,opacity))
+            diamond(label,5.,Color(tint,opacity))
+            if gap<11.:
+                var marker=kit.TITLES[slot].get_slice("  ",0)+"  ·  "+dlabel(gap)
+                wash(label.x-62.,label.y-41.,124.,30.,Color(NAVY,.84))
+                pen(label.x,label.y-26.,marker,17,tint,zh,1)
         for agent in world.people.observers.values():
             if not agent.actor or not agent.actor.visible:continue
             var pos=agent.where+Vector3.UP*2.21
@@ -309,12 +326,55 @@ func ambient_ui():
         tips="握力  %d 秒      A / D   横移      SPACE   攀上或翻墙      X   松手"%ceili(player.parkour.climb.grip)
     if aboard:tips="鼠标   环顾      M   地图      F   下车"
     if route.running:tips="X   结束计时      "+("SHIFT   加速" if not flying else "A / D   转向      E / Q   升降")
+    if world.armory.active>=0:
+        equipment(world.armory)
+        tips="右键   瞄准      左键   "+("投掷" if world.armory.throwable(world.armory.active) else "射击      R   换弹")+"      V   视角      X   检视      0   收起"
+        if world.armory.inspect_left>.0:tips=""
     if world.athletics.active:scoreboard()
     elif world.tour.active:itinerary()
     else:pen(w-55.,h-50.,tips,18,TEXT,null,2,855.,true)
     race_time()
     status()
     popups()
+func equipment(kit):
+    var i=kit.active
+    if kit.inspect_left>.0:return
+    var center=Vector2(mx,my)
+    var s=lerpf(12.,4.,kit.focus)+kit.kick*12.+world.player.ground_speed*1.75
+    var ink=Color("ffb373") if kit.pinched else TEXT
+    if kit.reload_left<=.0 and kit.inspect_left<=.0:
+        var ads=player.fps_cam and kit.focus>.92
+        var optic=ads and i in [1,6]
+        var luminous=Color("8cffff") if i==6 else Color("ff5740")
+        disc(center,3.8 if optic else 2.7,Color(NAVY,.61))
+        disc(center,2.28 if optic else 1.55,luminous if optic else ink)
+        if optic:
+            for j in 4:
+                var start=PI*.5*j
+                draw_arc(center,12.,start+.27,start+1.3,10,Color(NAVY,.75),3.6,true)
+                draw_arc(center,12.,start+.27,start+1.3,10,luminous,1.6,true)
+        for k in 4:
+            var d=Vector2.from_angle(k*PI*.5)
+            if kit.marker>.0:
+                var arc=d.rotated(PI*.25)
+                draw_line(center+arc*7.,center+arc*15.,Color("ff8965",minf(1.,kit.marker*12.)),2.33,true)
+            if ads:continue
+            draw_line(center+d*s,center+d*(s+7.),Color(NAVY,.59),3.62,true)
+            draw_line(center+d*s,center+d*(s+7.),ink,1.52,true)
+    if kit.pinched:pen(mx,my+42.,"前方遮挡",17,ink,zh,1,-1,true)
+    var left=w-282.
+    var top=my-63. if player.fps_cam else h-193.
+    wash(left,top,227.,99.,Color(NAVY,.81))
+    wash(left,top,3.,99.,GOLD)
+    pen(left+18.,top+24.,kit.TITLES[i],19,TEXT,zh)
+    pen(w-70.,top+24.,kit.LEGENDS[i],16,GOLD,NUM,2)
+    var stock="%02d"%kit.ammo[i]
+    pen(w-70.,top+66.,stock if kit.throwable(i) else stock+"  /  %02d"%kit.spare[i],31,ink if kit.ammo[i] else GOLD,NUM,2)
+    var label="换弹中" if kit.reload_left>.0 else (kit.MODES[i] if kit.ammo[i] else "已空")
+    pen(left+18.,top+68.,label,17,SOFT,zh)
+    var ratio=1.-kit.reload_left/kit.RELOAD[i] if kit.reload_left>.0 else float(kit.ammo[i])/kit.CAP[i]
+    wash(left+3.,top+96.,224.*ratio,3.,GOLD if kit.reload_left>.0 else CELADON)
+
 func local_service(source:Vector3):
     var feeds=world.services
     var note=""
@@ -545,6 +605,23 @@ func status():
             wanted_star(center,13.9,Color(NAVY,.76))
             wanted_star(center,11.47,(danger if life.stars>=4 else GOLD) if i<life.stars else Color(TEXT,.27))
         var label=life.last_reason if life.notice_time>0 else ("巡逻队正在赶来" if life.patrol.team.is_empty() else "校园巡查    /    %d 人"%life.patrol.team.size())
+        var pulse=life.patrol.pulse
+        if pulse.shooter or pulse.recent>.0 or pulse.bolts.size()>0:
+            var d=(pulse.source-player.global_position).slide(Vector3.UP).normalized()
+            var bearing=Vector2(d.dot(player.right(player.view_yaw)),-d.dot(player.forward(player.view_yaw))).angle()
+            var v=Vector2.from_angle(bearing)
+            var c=Vector2(mx,my)
+            var t=pulse.progress()
+            var color=Color("ff6745") if pulse.recent>.0 else Color("ffb463")
+            var a=.29+.21*t
+            draw_arc(c,99.,bearing-a,bearing+a,24,Color(NAVY,.69),8.,true)
+            draw_arc(c,99.,bearing-a,bearing+a,24,color,3.+2.*t,true)
+            draw_colored_polygon(PackedVector2Array([c+v*113.,c+v*103.+v.orthogonal()*5.,c+v*103.-v.orthogonal()*5.]),color)
+            if pulse.shooter:
+                label="巡警瞄准   ·   注意躲避"
+                wash(w-234.,top.y+53.,180.,3.,Color(NAVY,.65))
+                wash(w-234.,top.y+53.,180.*t,3.,color)
+            else:label="脉冲命中" if pulse.recent>.0 else "脉冲来袭"
         pen(w-53.,top.y+33.,label,18,TEXT,zh,2,261.,true)
         if life.patrol.pinch>.001:
             wash(mx-107,h-227,214,54,Color(OIL,.88))

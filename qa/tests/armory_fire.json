@@ -1,0 +1,13 @@
+[
+ {"id":"case_0","pos":[41,0.18,288.02],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_0","key":"E","ticks":35,"expect":{"equipped":5,"equipped_mesh":true}},
+ {"id":"sight","button":2,"click":[820,445],"pressed":true,"pitch":-19,"ticks":31,"expect":{"aiming":true,"focus":1}},
+ {"id":"fire","click":[800,450],"ticks":3,"expect":{"rounds_fired":1,"shells":1,"holes":1,"wanted":1}},
+ {"id":"eject","ticks":19,"lens":{"angle":77,"range":1.78,"height":1.41,"aim":1.32,"fov":29}},
+ {"id":"reload","key":"R","ticks":17,"lens":{"angle":77,"range":1.78,"height":1.41,"aim":1.32,"fov":29},"expect":{"reload":true,"sable":8}},
+ {"id":"loaded","ticks":57,"lens":{"angle":77,"range":1.78,"height":1.41,"aim":1.32,"fov":29},"expect":{"reload":false,"sable":9,"sable_reserve":17}},
+ {"id":"first_person","key":"V","ticks":18,"expect":{"aiming":true}},
+ {"id":"pause","key":"Escape","ticks":23,"expect":{"screen":"pause","aiming":false}},
+ {"id":"resume","key":"Escape","ticks":18,"expect":{"screen":"play","rounds_fired":1}},
+ {"id":"camera","key":"P","ticks":15,"expect":{"equipped":0,"photo":true}}
+]

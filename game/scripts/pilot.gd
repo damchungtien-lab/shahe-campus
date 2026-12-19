@@ -28,6 +28,42 @@ var frame_counter=0
 var recording_dir=""
 var csv=[]
 var sole_hulls={}
+var patrol_wrists={}
+
+# Sample every physics tick, including transitions between camera cuts.
+# Root-space steps exclude movement across the map and turns in place.
+func patrol_motion(sample:Dictionary):
+    var signals=0
+    for a in world.life.patrol.team:
+        if a.gesture.signal_weight>.05:signals+=1
+        var rig=a.person.rig
+        var key_id=rig.get_instance_id()
+        var hip=rig.get_bone_global_pose(0).origin
+        var pair=[rig.get_bone_global_pose(7).origin-hip,rig.get_bone_global_pose(13).origin-hip]
+        if patrol_wrists.has(key_id):
+            for s in 2:
+                var name_="left_step" if s==0 else "right_step"
+                sample[name_]=maxf(sample[name_],pair[s].distance_to(patrol_wrists[key_id][s]))
+        patrol_wrists[key_id]=pair
+    sample.max_signals=maxi(sample.max_signals,signals)
+
+# Signed clearance between the closest finger and an approximate sleeve
+# capsule. This remains measurable when the first-person mesh is hidden.
+func sleeve_gap(officer)->float:
+    var rig=officer.person.rig
+    var subject=p.figure.rig
+    var change=rig.global_transform.affine_inverse()*subject.global_transform
+    var gap=INF
+    for shoulder in [5,11]:
+        var start=change*subject.get_bone_global_pose(shoulder).origin
+        var end=change*subject.get_bone_global_pose(shoulder+1).origin
+        for last in [37,40,43,46]:
+            var near=rig.get_bone_global_pose(last-1).origin
+            var tip=rig.get_bone_global_pose(last)
+            var bone=officer.person.joints[last]-officer.person.joints[last-1]
+            for v in [near,tip.origin,tip*(bone*.72)]:
+                gap=minf(gap,v.distance_to(Geometry3D.get_closest_point_to_segment(v,start,end)))
+    return gap-.087
 
 func soles(person)->Array:
     var model=person.model_name
@@ -103,6 +139,7 @@ func run(root,path):
             px=float(get_window().size.x)/float(item.canvas_width)
         if item.has("mouse"):
             var m=InputEventMouseMotion.new()
+            m.set_meta("replay",true)
             m.relative=Vector2(item.mouse[0],item.mouse[1])*px
             m.position=Vector2(item.get("x",0),item.get("y",0))*px
             Input.parse_input_event(m)
@@ -110,6 +147,7 @@ func run(root,path):
         if item.has("click"):
             for down in ([bool(item.pressed)] if item.has("pressed") else [true,false]):
                 var m=InputEventMouseButton.new()
+                m.set_meta("replay",true)
                 m.pressed=down
                 m.button_index=int(item.get("button",1))
                 m.position=Vector2(item.click[0],item.click[1])*px
@@ -149,7 +187,12 @@ func run(root,path):
         var start=p.position
         var ms=Time.get_ticks_msec()
         var frames=Engine.get_frames_drawn()
-        for i in int(item.get("ticks",36)):await get_tree().physics_frame
+        var watch=item.get("patrol",false)
+        var motion={"left_step":.0,"right_step":.0,"max_signals":0}
+        if not watch:patrol_wrists.clear()
+        for i in int(item.get("ticks",36)):
+            await get_tree().physics_frame
+            if watch:patrol_motion(motion)
         if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
         var fps=(Engine.get_frames_drawn()-frames)*1000./maxi(1,Time.get_ticks_msec()-ms)
         var row={"id":item.get("id",""),"stopping":p.stopping,"pos":[p.position.x,p.position.y,p.position.z],"mode":p.mode,"speed":p.ground_speed,"move":start.distance_to(p.position),"yaw":rad_to_deg(p.heading),"game_fps":fps,"ground":p.is_on_floor(),"photo":p.photo,"ok":true}
@@ -193,6 +236,7 @@ func run(root,path):
             "keys_view":instrument.angle,"take":instrument.rec,"playback":instrument.replay,
             "events":instrument.score.size(),"octave":instrument.shift,"exported":not instrument.saved_file.is_empty()})
         row.merge(world.hands.inspect())
+        row.merge(world.armory.inspect())
         row.merge(world.daily.inspect())
         var personal=world.life.spacing
         row.merge({"bodies":personal.human_contacts,"seated":personal.seat_contacts,"animals":personal.pet_contacts,
@@ -233,11 +277,19 @@ func run(root,path):
             "fall_clear_wait":struck.wait_for_space if struck else .0,"pack_floor":struck.pack_floor if struck else .0,
             "face_down":struck.face_down if struck else false,"npc_fall_stage":post.down.stage if post else "","npc_face_down":post.down.face_down if post else false})
         row.merge({"health":life.hp,"wanted":life.stars,"reason":life.last_reason,"cause":life.last_cause,"arrests":album.caught,"injured":album.fainted,"recovery":life.recovery,"wardens":life.patrol.team.size(),"runners":life.patrol.team.filter(func(a):return a.on_bike).size(),"pressure":life.patrol.pinch,"distance":minf(1000.,life.patrol.nearest),"body_hits":life.walker_contacts,"bump":life.crowd_contacts,"collision":life.car_contacts,"traffic_hits":life.traffic_contacts,"integrity":car.integrity if car else 0.,"hurt":world.people.live.filter(func(x):return x.hurt>.0).size()})
+        row.merge(life.patrol.pulse.inspect())
         row.merge(world.furniture.inspect())
         row.merge({"dents":car.bent_panels if car else 0,"lamps_out":car.lamps_out.size() if car else 0,
             "crumple":car.crumple if car else .0,"unique_skin":car!=null and car.body.mesh!=car.Shapes.get_model(car.source)})
-        if item.has("patrol"):
+        if watch:
+            row.merge(motion)
             row.unit=life.patrol.team.map(func(a):return [a.body.position.x,a.body.position.y,a.body.position.z,a.jogging])
+            var escort=life.patrol.escort
+            if escort:row.sleeve_gap=sleeve_gap(escort)
+            row.merge({"detours":life.patrol.detours,"stop_signals":life.patrol.team.filter(func(a):return a.gesture.signal_weight>.05).size(),
+                "stop_starts":escort.gesture.starts if escort else 0,"stop_weight":escort.gesture.signal_weight if escort else .0,
+                "arrest_hold":escort.gesture.hold_weight if escort else .0,"planted":escort.planted if escort else false,
+                "projectors":life.patrol.team.filter(func(a):return a.projector.visible).size()})
         if item.has("near_drivers"):
             row.near_drivers=[]
             for d in world.traffic.cars:
@@ -440,6 +492,9 @@ func follow_swim(index:int):
     Input.flush_buffered_events()
 
 func camera_figure():
+    if camera_pass.has("officer"):
+        for a in world.life.patrol.team:
+            if a.id==int(camera_pass.officer):return a.person
     if camera_pass.has("resident"):
         var which=int(camera_pass.resident)
         if which<0:which=world.life.last_fall_id
@@ -469,7 +524,7 @@ func _process(_dt):
     var cam=world.camera
     if not camera_pass.has("angle"):return
     var pivot=p.get_global_transform_interpolated().origin
-    if camera_pass.has("resident"):pivot=camera_figure().get_global_transform_interpolated().origin
+    if camera_pass.has("resident") or camera_pass.has("officer"):pivot=camera_figure().get_global_transform_interpolated().origin
     if camera_pass.has("at"):pivot=Vector3(camera_pass.at[0],camera_pass.at[1],camera_pass.at[2])
     var az=deg_to_rad(camera_pass.get("angle",0.))+camera_pass.get("rate",0.)*frame_counter
     var range_m=camera_pass.get("range",3.9)

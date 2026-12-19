@@ -1,0 +1,12 @@
+[
+ {"id":"case_4","pos":[17.8,0.18,262.67],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_4","key":"E","ticks":35,"expect":{"equipped":9,"equipped_mesh":true}},
+ {"id":"first","key":"V","ticks":23},
+ {"id":"sight","button":2,"click":[831,421],"pressed":true,"ticks":22},
+ {"id":"tap","click":[803,450],"pressed":true,"ticks":20,"expect":{"swift":24,"rounds_fired":3,"shells":3}},
+ {"id":"hold","ticks":15,"expect":{"swift":24}},
+ {"id":"up","click":[800,450],"pressed":false,"ticks":8},
+ {"id":"begin","key":"R","ticks":22,"expect":{"reload":true}},
+ {"id":"full","ticks":49,"expect":{"swift":27,"swift_reserve":51}},
+ {"id":"inspect","key":"X","ticks":53}
+]

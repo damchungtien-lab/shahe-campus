@@ -5,6 +5,9 @@ extends Node3D
 const Shapes=preload("res://scripts/objects.gd")
 const Person=preload("res://scripts/person.gd")
 const Vehicle=preload("res://scripts/vehicle.gd")
+const Art=preload("res://scripts/kit_art.gd")
+# Jacket width and chest depth in the four fitted rest poses.
+const RADIO_FIT={"cheng":Vector2(1.,.177),"you":Vector2(.95,.184),"lu":Vector2(.84,.148),"lin":Vector2(1.08,.200)}
 var world
 var hero
 var game
@@ -14,18 +17,29 @@ var grid=AStarGrid2D.new()
 var patrol_time:=.0
 var since_join:=.0
 var leading=null
+var escort=null
+var detours:=0
 var pinch:=.0
 var next_id:=0
 var nearest:=1000.
 var route_total:=0
 var active:=false
 var rest:=.0
+var pulse=preload("res://scripts/patrol_pulse.gd").new()
 
 class Steward:
     var body:CharacterBody3D
     var person
+    var projector
+    var lift:=.0
+    var recoil:=.0
+    var cooldown:=.0
+    var gesture=preload("res://scripts/patrol_gesture.gd").new()
+    var bypass:=Vector3.INF
+    var bypass_time:=.0
+    var planted:=false
     var hat:MeshInstance3D
-    var vest:MeshInstance3D
+    var radio:MeshInstance3D
     var shadow:MeshInstance3D
     var ride
     var jogging:=.0
@@ -39,6 +53,7 @@ class Steward:
     var id=0
     var track=PackedVector2Array()
     var heading:=.0
+    var down=null
     var stagger:=.0
     var kick:=Vector3.ZERO
     var bumped:=.0
@@ -55,6 +70,7 @@ func setup(root,manager):
     grid.jumping_enabled=true
 
 func reset():
+    pulse.reset()
     for a in team:
         if is_instance_valid(a.body):a.body.queue_free()
     team.clear()
@@ -63,6 +79,8 @@ func reset():
     pinch=.0
     since_join=1.9
     leading=null
+    escort=null
+    detours=0
     nearest=1000.
     rest=.0
     next_id=0
@@ -126,11 +144,13 @@ func arrive():
     a.person=Person.new()
     a.body.add_child(a.person)
     a.person.wear(["cheng","you","lu","lin"][a.id%4],a.id*7+5)
+    a.gesture.fit(a.person)
     a.person.figure.set_instance_shader_parameter("shirt",Color("183f54"))
     a.person.figure.set_instance_shader_parameter("trousers",Color("20344a"))
     a.person.figure.set_instance_shader_parameter("hair",Color("2b2321"))
-    a.hat=Shapes.add(a.person,"steward_cap")
-    a.vest=Shapes.add(a.person,"steward_bands")
+    Art.uniform(a.person)
+    a.hat=Art.attach(a.person,"patrol_cap")
+    a.radio=Art.attach(a.person,"duty_radio")
     a.shadow=Shapes.drop_shadow(a.body,1.23,1.21,.64)
     a.heading=atan2(loc.x-place.x,loc.z-place.z)
     a.body.rotation.y=a.heading
@@ -146,6 +166,7 @@ func arrive():
         a.pace=10.51+.53*game.stars
     a.previous=place
     a.body.reset_physics_interpolation()
+    pulse.attach(a)
     team.append(a)
     next_id+=1
 
@@ -159,6 +180,44 @@ func valid_near(id:Vector2i)->Vector2i:
 
 func floor_vector(a,b)->Vector3:
     return Vector3(b.x-a.x,.0,b.z-a.z)
+
+# A low case or a bench can be invisible both to the metre grid and to a
+# chest-height sight ray. Check foot clearance separately from visibility.
+func foot_path(start:Vector3,end:Vector3)->bool:
+    var lift=Vector3.UP*.225
+    var side=floor_vector(start,end).normalized().cross(Vector3.UP)*.288
+    for offset in [lift,lift+side,lift-side]:
+        if not game.clear_line(start+offset,end+offset,1|4|8):return false
+    return true
+
+func bypass_direction(a,here:Vector3,goal:Vector3,dt:float,intent:Vector3)->Vector3:
+    a.bypass_time-=dt
+    if a.bypass.is_finite():
+        var way=floor_vector(here,a.bypass)
+        if a.bypass_time>.0 and way.length()>.21 and not foot_path(here,goal):
+            return way.normalized()
+        a.bypass=Vector3.INF
+    if a.bypass_time>.0 or foot_path(here,goal):return intent
+    a.bypass_time=.21
+    var forward=floor_vector(here,goal).normalized()
+    var across=forward.cross(Vector3.UP)
+    var best=INF
+    # Hold one side until clear. A left/right decision on every tick
+    # makes the body pivot back and forth against a symmetrical obstacle.
+    for width in [1.05,1.65,2.26]:
+        for side in [1.,-1.]:
+            for t in [.58,.40,.19,.0]:
+                var p=here.lerp(goal,t)+across*width*side
+                var cost=p.distance_to(here)+p.distance_to(goal)
+                if cost>=best or not foot_path(here,p) or not foot_path(p,goal):continue
+                if not hero._can_fit(p,false,a.heading):continue
+                best=cost
+                a.bypass=p
+        if a.bypass.is_finite():break
+    if not a.bypass.is_finite():return intent
+    detours+=1
+    a.bypass_time=1.1
+    return floor_vector(here,a.bypass).normalized()
 
 func tick_agent(a,dt:float,loc:Vector3)->float:
     a.elapsed+=dt
@@ -211,11 +270,19 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
         var margin=1.56 if other.down else .808
         if delta.length_squared()<pow(margin+.71,2.):
             intent+=delta.normalized()*(1.-smoothstep(margin-.16,margin+.71,delta.length()))*1.97
-    if a.lag>.41 and dist>2.:
+    if not avoiding and not a.on_bike and hero.mode==0 and dist<5.3 and absf(loc.y-here.y)<.25 and not a.down:
+        intent=bypass_direction(a,here,loc,dt,intent)
+    else:
+        a.bypass=Vector3.INF
+        a.bypass_time=.0
+    if a.lag>.41 and dist>1.52 and not a.bypass.is_finite():
         intent=intent.rotated(Vector3.UP,(1. if a.id%2 else -1.)*1.14)
         if a.lag>1.25:a.lag=.0
-    if intent.length_squared()>.0001:
-        a.heading=rotate_toward(a.heading,atan2(intent.x,intent.z),dt*(4.85 if a.on_bike else 9.4))
+    var attending=a==escort and not waiting and not avoiding and not a.bypass.is_finite()
+    if attending and dist<1.88:intent=direct.normalized()
+    if not a.down and intent.length_squared()>.0001:
+        var turn=4.85 if a.on_bike else (4.2 if a.planted else 9.4)
+        a.heading=rotate_toward(a.heading,atan2(intent.x,intent.z),dt*turn)
     a.body.rotation.y=a.heading
     if a.on_bike and dist<5.17 and (hero.mode==0 or absf(hero.ground_speed)<2.):
         var kerb=hero.right(a.heading)
@@ -233,17 +300,27 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
             a.jogging=1.
             a.pace=5.86
             a.body.reset_physics_interpolation()
-    var stop=1.89 if hero.mode==2 else (1.39 if a.on_bike else .83)
+    var stop=1.89 if hero.mode==2 else (1.39 if a.on_bike else .785)
+    if hero.mode==0 and not a.on_bike:stop=a.gesture.standoff
+    if escort and not attending and not avoiding:stop+=.97
     if waiting:stop=2.48
-    var speed=a.pace*smoothstep(stop-.06,stop+1.1,dist)
-    if a.stagger>.0 or rest>.0 or hero.street.active:speed=.0
+    if a.planted and (dist>stop+.21 or avoiding or a.bypass.is_finite()):a.planted=false
+    if not avoiding and dist<stop+.046 and not a.bypass.is_finite():a.planted=true
+    var speed=minf(a.pace,maxf(.0,dist-stop)*4.94)
+    if a.planted:speed=.0
+    if attending and a.planted and hero.mode==0 and dist<stop-.055:
+        speed=-minf(1.92,(stop-.055-dist)*8.)
+    if a.bypass.is_finite():
+        speed=clampf(speed,1.53,3.86)*clampf(hero.forward(a.heading).dot(intent),.21,1.)
+    if a==pulse.shooter and not avoiding:speed=minf(speed,.74)
+    if a.down or a.stagger>.0 or rest>.0 or hero.street.active:speed=.0
     a.jogging=move_toward(a.jogging,speed,dt*(13.2 if a.jogging<speed else 25.8))
     var velocity=hero.forward(a.heading)*a.jogging+a.kick
     velocity.y=-.27 if a.body.is_on_floor() else a.body.velocity.y-20.*dt
     a.kick=a.kick.move_toward(Vector3.ZERO,dt*12.)
     a.body.velocity=velocity
     a.body.move_and_slide()
-    var rate=here.distance_to(a.body.position)/maxf(.001,dt)
+    var rate=floor_vector(here,a.body.position).length()/maxf(.001,dt)
     if a.jogging>2. and rate<.89:a.lag+=dt
     elif a.lag<.42:a.lag=.0
     else:a.lag+=dt
@@ -253,14 +330,18 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
     else:
         var pose="walk"
         if waiting and dist<stop+.77:pose="talk"
-        elif dist<stop+1.5 or a.stagger>.0:pose="protest"
         a.person.animate(dt,rate,pose)
-    var helmet=a.person.rig.get_bone_global_pose(4)
-    a.hat.transform=helmet.translated_local(Vector3(.0,a.person.stature-a.person.joints[4].y-.031,.0))
-    a.vest.transform=a.person.rig.get_bone_global_pose(2)
+    if a.down:
+        if a.down.update(dt,world,a.person):a.stagger=maxf(a.stagger,.12)
+        else:
+            a.down=null
+            a.person.movement.clear()
+            a.plan=.0
+    here=a.body.position
+    dist=here.distance_to(loc)
     var reach=(2.77 if hero.mode==2 else 1.52)+(.34 if a.on_bike else .0)
     var touches=absf(side)<(1.44 if hero.mode==2 else .78)
-    if dist<reach and a.stagger<=0. and rest<=0. and not hero.street.active:
+    if dist<reach and not a.down and a.stagger<=0. and rest<=0. and not hero.street.active:
         var impact=absf(hero.ground_speed)
         if touches and impact>4.1 and hero.mode in [1,2] and a.bumped<=.0:
             a.bumped=2.1
@@ -268,8 +349,39 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
             a.kick=floor_vector(loc,a.body.position).normalized()*minf(7.,impact*.68)
             game.impact_vehicle(impact,1.)
             game.incident(1,"撞到巡逻队")
-        elif impact<3.89 and game.clear_line(here+Vector3.UP,loc+Vector3.UP):leading=a
+        elif impact<3.89 and not a.on_bike and not game.down and game.clear_line(here+Vector3.UP,loc+Vector3.UP,5):
+            if (hero.mode!=0 or foot_path(here,loc)) and hero.forward(a.heading).dot(floor_vector(here,loc).normalized())>.64:
+                if not leading or a==escort or (leading!=escort and dist<leading.body.position.distance_to(loc)):leading=a
     return dist
+
+func present_team(dt:float,loc:Vector3,waiting:bool):
+    # Give just one officer the stop gesture, keeping the same lead while
+    # the player skirts the edge of the arrest radius.
+    if leading:escort=leading
+    if escort and (not team.has(escort) or escort.down or escort.stagger>.0 or escort.body.position.distance_to(loc)>3.22):
+        escort=null
+    if not escort and nearest<2.65:
+        for a in team:
+            if a.on_bike or a.down or a.stagger>.0:continue
+            if a.body.position.distance_to(loc)<2.65 and (not escort or a.body.position.distance_to(loc)<escort.body.position.distance_to(loc)):escort=a
+    var changing=false
+    for a in team:
+        if a!=escort and a.gesture.signal_weight>.05:changing=true
+    for a in team:
+        var stop=a==escort and not changing and not waiting and not game.down and not hero.street.active and absf(hero.ground_speed)<3.89
+        if stop:
+            stop=hero.forward(a.heading).dot(floor_vector(a.body.position,loc).normalized())>.58 and game.clear_line(a.body.position+Vector3.UP,loc+Vector3.UP,5)
+        a.gesture.update(a,hero,dt,stop,pinch if a==leading else .0)
+        a.gesture.settle(a,dt)
+        pulse.follow_hand(a)
+        # Accessories follow the final adjusted spine/head transform.
+        var helmet=a.person.rig.get_bone_global_pose(4)
+        var model=a.person.model_name
+        var brim=maxf(.068,a.person.stature-a.person.joints[4].y-.098)
+        if model=="lu":brim+=.007
+        a.hat.transform=helmet.translated_local(Vector3(.0,brim,-.010))
+        var fit:Vector2=RADIO_FIT[model]
+        a.radio.transform=a.person.rig.get_bone_global_pose(2).translated_local(Vector3(-.082*fit.x,.14,fit.y)).scaled_local(Vector3(fit.x,1.,1.))
 
 func update(dt:float):
     if game.stars<=0:
@@ -297,9 +409,12 @@ func update(dt:float):
         if paused:continue
         var dist=tick_agent(a,dt,loc)
         nearest=minf(nearest,dist)
+    pulse.step(self,dt,paused)
+    if game.timer>.0:return
     # Wait beside a driver who has parked to check on a fallen person.
     # The incident stays on record, and the normal response resumes shortly.
     if leading and not paused and not game.response.at_scene(hero):pinch=minf(1.,pinch+dt*(.65+.05*game.stars))
     else:pinch=maxf(.0,pinch-dt*.88)
+    if not paused:present_team(dt,loc,game.response.at_scene(hero))
     if pinch>=.9999:game.recover("caught")
 

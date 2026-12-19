@@ -484,6 +484,10 @@ func _physics_process(dt:float):
             nearby=obj
     hint=""
     if not available:return
+    if world.armory.active>=0:
+        guarding=false
+        request=""
+        return
     if selected_item:finish_transfer()
     if request!="":
         begin(request)

@@ -1,0 +1,20 @@
+[
+ {"id":"locked","key":"6","ticks":24,"expect":{"equipped":0}},
+ {"id":"case_0","pos":[41,0.18,288.02],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_0","key":"E","ticks":35,"expect":{"equipped":5,"equipped_mesh":true}},
+ {"id":"case_1","pos":[275,0.18,-2.98],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_1","key":"E","ticks":35,"expect":{"equipped":6,"equipped_mesh":true}},
+ {"id":"case_2","pos":[374,0.18,90.82],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_2","key":"E","ticks":35,"expect":{"equipped":7,"equipped_mesh":true}},
+ {"id":"switch","key":"5","ticks":23,"expect":{"equipped":5}},
+ {"id":"holster","key":"0","ticks":8,"expect":{"equipped":0}},
+ {"id":"case_3","pos":[381,0.18,332.42],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_3","key":"E","ticks":35,"expect":{"equipped":8,"equipped_mesh":true}},
+ {"id":"case_4","pos":[17.8,0.18,262.67],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_4","key":"E","ticks":35,"expect":{"equipped":9,"equipped_mesh":true}},
+ {"id":"case_5","pos":[-10.2,0.18,147.42],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_5","key":"E","ticks":35,"expect":{"equipped":10,"equipped_mesh":true}},
+ {"id":"swap","key":"8","ticks":24,"expect":{"equipped":8}},
+ {"id":"end","key":"0","ticks":10,"expect":{"equipped":0}},
+ {"id":"guide","keylist":["F1","Q"],"ticks":12,"expect":{"screen":"guide","tab":6}}
+]

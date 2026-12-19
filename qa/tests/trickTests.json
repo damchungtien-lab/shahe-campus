@@ -26,11 +26,13 @@
   "id": "sportHelp",
   "keylist": [
    "F1",
+   "Q",
    "Q"
   ],
   "ticks": 23,
   "expect": {
-   "screen": "guide"
+   "screen": "guide",
+   "tab": 5
   }
  },
  {

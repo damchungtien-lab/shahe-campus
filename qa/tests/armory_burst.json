@@ -1,0 +1,12 @@
+[
+ {"id":"case_1","pos":[275,0.18,-2.98],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_1","key":"E","ticks":35,"expect":{"equipped":6,"equipped_mesh":true}},
+ {"id":"sight","button":2,"click":[820,445],"pressed":true,"pitch":-13,"ticks":31,"expect":{"aiming":true,"focus":1}},
+ {"id":"cycle","ticks":20,"lens":{"angle":77,"range":1.78,"height":1.41,"aim":1.32,"fov":29}},
+ {"id":"fps","key":"V","ticks":25},
+ {"id":"burst","click":[864,421],"pressed":true,"ticks":26,"expect":{"rounds_fired":4,"kite":20}},
+ {"id":"pause","key":"Escape","ticks":10,"expect":{"screen":"pause","aiming":false}},
+ {"id":"resume","key":"Escape","ticks":17,"expect":{"rounds_fired":4}},
+ {"id":"reload","key":"R","ticks":16},
+ {"id":"bike","key":"1","ticks":32,"expect":{"mode":1,"equipped":0,"kite":20}}
+]

@@ -38,17 +38,28 @@
  {
   "ticks": 88,
   "patrol": true,
-  "id": "patrol1"
+  "id": "patrol1",
+  "expect": {
+   "max_signals": 1
+  }
  },
  {
   "ticks": 84,
   "patrol": true,
-  "id": "patrol2"
+  "id": "patrol2",
+  "expect": {
+   "max_signals": 1,
+   "stop_starts": 1,
+   "planted": true
+  }
  },
  {
   "ticks": 62,
   "patrol": true,
-  "id": "patrol3"
+  "id": "patrol3",
+  "expect": {
+   "max_signals": 1
+  }
  },
  {
   "ticks": 101,

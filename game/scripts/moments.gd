@@ -109,6 +109,7 @@ func detect():
             offer("vault","翻窗出去  ·  高处会受伤" if elevated else "翻过窗台  ·  也可按空格",null,-.56)
     world.life.response.offer(self,p)
     world.furniture.offer(self,p)
+    world.armory.offer(self,p)
     world.daily.taps.offer(self)
     world.athletics.offer(self,p)
     world.interiors.offer(self,p)
@@ -158,6 +159,7 @@ func interact():
     match command:
         "assist":world.life.response.begin(world,candidate)
         "maintenance":world.furniture.report(candidate)
+        "locker":world.armory.search(candidate)
         "check_on":speak(candidate)
         "fountain":world.daily.taps.use(candidate)
         "sport":world.athletics.begin(candidate)
@@ -266,7 +268,9 @@ func speak(p):
         p.checked_on=true
         var lines=["我缓过来了，还是在这儿先歇一会儿。","站稳了，但刚才真的吓了一跳。","谢谢你停下来。让我歇一下吧。"]
         words=lines[p.index%lines.size()]
-        if p.at_fault:
+        if p.armed_injury:
+            words="我还在发抖，能帮我联系门诊部吗？"
+        elif p.at_fault:
             words="你刚才过来得太快了，我根本没躲开。"
             possible.append(["对不起，我以后会慢一些","apologize"])
         possible.append(["一起确认门诊部的位置","clinic"])

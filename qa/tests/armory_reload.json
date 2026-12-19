@@ -1,0 +1,8 @@
+[
+ {"id":"resume","ticks":35,"expect":{"sable":9,"kite":24,"ember":3,"gale":6,"swift":27,"mist":2,"equipped":0,"mist_empty":true}},
+ {"id":"saved_case","key":"Equal","ticks":30,"expect":{"equipped":11,"nova":12,"opened_cases":8,"sable_reserve":36,"nova_empty":true}},
+ {"id":"third_case","pos":[236,0.18,-129.58],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"still_full","key":"E","ticks":23,"expect":{"opened_cases":8,"sable_reserve":36,"action":"locker"}},
+ {"id":"swap","key":"9","ticks":26,"expect":{"equipped":9}},
+ {"id":"swap_mist","key":"Minus","ticks":26,"expect":{"equipped":10}}
+]

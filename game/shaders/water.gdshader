@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled, depth_draw_always;
 uniform vec4 swimmer=vec4(-1500.,-1500.,0.,0.);
 uniform vec4 splash=vec4(-1500.,-1500.,0.,0.);
+uniform vec4 contacts[16];
+uniform int contact_count=0;
 uniform float breeze=.76;
 uniform float agitation=0.;
 uniform bool starlight=false;
@@ -94,6 +96,20 @@ void fragment(){
         float wave_amp=sin(a*19.)*exp(-2.4*abs(a)-.82*splash.z)*splash.w;
         pearl+=.49*wave_amp*wave_amp;
         s+=(q-splash.xy)/max(.03,radial)*wave_amp*4.54;
+    }
+    // Independent crests. Age is supplied by the pausable world clock.
+    for(int j=0;j<contact_count;j++){
+        vec4 pulse=contacts[j];
+        vec2 dxy=q-pulse.xy;
+        float d=length(dxy);
+        float u=pulse.z;
+        float ring=d-.04-u*1.88;
+        if(abs(ring)>.8)continue;
+        float fall=pulse.w*exp(-u*1.58-5.7*abs(ring));
+        float crest=sin(42.*ring)*fall;
+        s+=4.6*crest*dxy/max(d,.018);
+        pearl+=fall*(.12+.72*pow(max(.0,cos(42.*ring)),4.));
+        pearl+=exp(-d*8.-u*5.)*pulse.w*.72;
     }
     float strength=indoors?.73:(q.y>70.?1.3:.70)*(1.+1.2*wetness);
     vec2 distort=strength*vec2(.0035,.0065)*s;

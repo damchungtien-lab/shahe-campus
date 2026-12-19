@@ -112,7 +112,7 @@ func weather(dt:float):
         last_heading=hero.heading
         timer=.133
     traction=1. if covered or world.course.running else clampf(1.-.34*wet-.49*snow,.32,1.)
-    var can_hold=world.hands.eligible() and not world.hands.busy() and not world.hands.guarding and not hero.crouching and hero.gesture_time<=.0
+    var can_hold=world.armory.active<0 and world.hands.eligible() and not world.hands.busy() and not world.hands.guarding and not hero.crouching and hero.gesture_time<=.0
     open=clearance and (manual==1 or (storm and manual==0)) and can_hold and hero.is_on_floor() and not hero.jump_pending and world.screen=="play"
     hero.figure.holding_umbrella=open
     if not open and hero.figure.gesture_weight>.0:

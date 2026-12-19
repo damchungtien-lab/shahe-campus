@@ -41,7 +41,11 @@ func campus_map():
         var marker=map_screen(shuttle.origin)
         if inside.has_point(marker):diamond(marker,5.,CELADON)
     var base_index=floori(float(selection)/10.)*10
-    var paged=map_list.size()>10
+    var paged=map_list.size()>10 or gear_map
+    var placed=[]
+    var arrow=map_screen(p)
+    if gear_map:placed.append(arrow)
+    var selected_pos=map_screen(pin[1])
     for i in map_list.size():
         var pos=map_screen(map_list[i][1])
         if tab==4 and (i<base_index or i>=base_index+10):
@@ -51,13 +55,28 @@ func campus_map():
                 if map_zoom>1.46:button(pos.x-7.,pos.y-7.,14.,14.,"point",i)
             continue
         if not inside.has_point(pos):continue
+        if gear_map:
+            var anchor=pos
+            for j in 20:
+                var free=true
+                for prev in placed:
+                    if pos.distance_squared_to(prev)<33.*33.:
+                        free=false
+                        break
+                if free and inside.has_point(pos):break
+                pos=anchor+Vector2.from_angle(j*2.4)*(36.+floori(j/7.)*17.)
+            if pos!=anchor:draw_line(anchor,pos,Color(CREAM,.82),1.4,true)
+            placed.append(pos)
+            if i==selection:selected_pos=pos
         var hot=i==selection
         if hot:ring(pos,17.+sin(time*5.)*1.69,Color(GOLD,.65))
         disc(pos,13.7 if hot else 11.8,NAVY)
-        disc(pos,12. if hot else 10.,GOLD if hot else CREAM)
+        var tone=CREAM
+        if gear_map:tone=SOFT if map_list[i][4] else world.armory.Art.TINT[map_list[i][3]]
+        disc(pos,12. if hot else 10.,GOLD if hot else tone)
         pen(pos.x,pos.y,str(i+1),17,INK,NUM,1)
         button(pos.x-17.,pos.y-17.,34,34,"point",i)
-    var mark=map_screen(pin[1])
+    var mark=selected_pos
     if inside.has_point(mark):
         var tag=pin[0].get_slice("   ",0)
         var length=width_of(tag,18)+29.
@@ -70,7 +89,6 @@ func campus_map():
         if inside.has_point(target):
             diamond(target,13.,NAVY)
             diamond(target,10.,CORAL)
-    var arrow=map_screen(p)
     if inside.has_point(arrow):
         var look=-cam.global_basis.z
         var phi=Vector2(look.x,look.z).angle()+PI*.5
@@ -94,10 +112,28 @@ func campus_map():
         button(map_view.end.x-63,py-22,46.,42.,"zoom",1 if i else -1)
     pen(mx-722.,my+332.,"© OpenStreetMap contributors    ·    ODbL 1.0        校园轴线朝上，红色菱形表示自定标记",15,SOFT)
     var x=mx+254.
+    if tab==5:
+        for j in 2:
+            var tx=x+115.*j
+            var on=gear_map==(j==1)
+            wash(tx,my-303.,112.,35.,Color(GOLD if on else CREAM,.17 if on else .06))
+            pen(tx+56.,my-286.,["O  日用品","G  装备箱"][j],17,GOLD if on else TEXT,zh,1)
+            button(tx,my-303.,112.,35.,"supply",j)
+        if gear_map:
+            var bx=map_view.position.x+114.
+            for j in world.armory.IDS.size():
+                var hot=gear_slot==j
+                var tone=world.armory.Art.TINT[j]
+                var tx=bx+103.*j
+                wash(tx,map_view.position.y+12.,98.,38.,tone if hot else Color(NAVY,.94))
+                var name_=world.armory.TITLES[j].get_slice("  ",0)
+                pen(tx+49.,map_view.position.y+31.,world.armory.LEGENDS[j]+"   "+name_,17,INK if hot else tone,zh,1)
+                button(tx,map_view.position.y+12.,98.,38.,"gear_slot",j)
     if paged:
         var title=("已游览 %d / %d   ·   "%[diary.state.houses.size(),world.wings.houses.size()]) if tab==4 else ""
         title+="%d / %d 页"%[floori(float(selection)/10.)+1,ceili(map_list.size()/10.)]
-        pen(x+8,my-285,title,18,CELADON)
+        if tab==5:pen(x+262,my-285,"%d/%d"%[1+base_index/10,ceili(map_list.size()/10.)],17,CELADON,NUM,1)
+        else:pen(x+8,my-285,title,18,CELADON)
         for u in 2:
             var lx=x+300+82*u
             wash(lx,my-303,78.,35.,Color(CREAM,.09))
@@ -110,7 +146,9 @@ func campus_map():
         if active:
             wash(x,ry-22,465,44,Color(GOLD,.116))
             stroke(x,ry-22,x,ry+22,GOLD,2.5)
-        pen(x+22,ry,"%02d"%(i+1),18,GOLD if active else SOFT,NUM)
+        var code_color=SOFT
+        if gear_map and not item[4]:code_color=world.armory.Art.TINT[item[3]]
+        pen(x+22,ry,"%02d"%(i+1),18,GOLD if active else code_color,NUM)
         var already=tab==4 and diary.state.houses.has(str(i))
         pen(x+70,ry,item[0],21,GOLD if active else (CELADON if already else TEXT),zh,0,308)
         pen(x+445,ry,dlabel(p.distance_to(item[1])),19,GOLD if active else SOFT,NUM,2)
@@ -123,7 +161,10 @@ func campus_map():
         button(x+355,my+193.,108,45,"unmark")
     label_button(x+1,my+281,205,"F    标记",false,"mark")
     label_button(x+220,my+281,245,"Enter    前往",true,"travel")
-    footer([["Q / E","分类"],["O","物品"],["Y","训练"],["UP / DN","选择"],["F3","饮水"],["+ / -","缩放"],["F","标记"],["ENTER","前往"]])
+    if gear_map:
+        footer([["G","全部装备"],["O","日用品"],["UP / DN","选择"],["滚轮","缩放"],["F","标记"],["ENTER","前往"]])
+    else:
+        footer([["Q / E","分类"],["O","物品"],["G","装备"],["Y","训练"],["F3","饮水"],["+ / -","缩放"],["F","标记"],["ENTER","前往"]])
 func logbook():
     start_book("沙河手记","MY POSTCARDS",LOG_TABS)
     match tab:

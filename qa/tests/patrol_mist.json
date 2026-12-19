@@ -1,0 +1,15 @@
+[
+ {"id":"case_0","pos":[41,0.18,288.02],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_0","key":"E","ticks":35,"expect":{"equipped":5,"equipped_mesh":true}},
+ {"id":"case_5","pos":[-10.2,0.18,147.42],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_5","key":"E","ticks":35,"expect":{"equipped":10,"equipped_mesh":true}},
+ {"id":"move","patrol":true,"ticks":36,"pos":[43.6,0.15,288.02],"heading":180,"yaw":180,"pitch":-63,"key":"V","expect":{"equipped":10,"mist":2}},
+ {"id":"drop","patrol":true,"ticks":9,"click":[803,450],"expect":{"in_flight":1,"mist":1}},
+ {"id":"equip","patrol":true,"ticks":33,"key":"5","pitch":-12,"expect":{"equipped":5,"in_flight":1}},
+ {"id":"report","patrol":true,"ticks":8,"click":[803,450],"expect":{"rounds_fired":2,"sable":8,"wanted":1}},
+ {"id":"billow","patrol":true,"ticks":119,"expect":{"clouds":1,"mist_count":1,"wardens":1}},
+ {"id":"blocked","patrol":true,"ticks":64,"expect":{"smoke_blocks":[45,80],"clouds":1,"health":100,"patrol_shots":0,"projectors":0}},
+ {"id":"pass_cloud","patrol":true,"ticks":64,"expect":{"smoke_blocks":[90,150],"clouds":1,"health":100,"patrol_shots":0,"projectors":0}},
+ {"id":"pursue","ticks":78,"patrol":true,"expect":{"stop_signals":1,"patrol_shots":0,"health":100}},
+ {"id":"release","ticks":125,"patrol":true,"expect":{"clouds":0,"wanted":0,"arrests":1,"pulses":0,"equipped":0}}
+]

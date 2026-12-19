@@ -45,7 +45,7 @@ func enable_rt(value:bool)->bool:
 func _exit_tree():
     if is_instance_valid(camera):camera.compositor=null
     if ray:ray.shutdown()
-    for optional in [sound,course,life,tour,athletics]:
+    for optional in [sound,course,life,tour,athletics,armory,hands,daily]:
         if is_instance_valid(optional) and not optional.get_parent():optional.free()
 
 var rides=[]
@@ -61,6 +61,7 @@ var course=preload("res://scripts/course.gd").new()
 var sound=preload("res://scripts/sound.gd").new()
 var life=preload("res://scripts/campus_life.gd").new()
 var daily=preload("res://scripts/daily_life.gd").new()
+var armory=preload("res://scripts/armory.gd").new()
 var hands=preload("res://scripts/hands.gd").new()
 var tour=preload("res://scripts/tour.gd").new()
 var athletics=preload("res://scripts/athletics.gd").new()
@@ -186,6 +187,8 @@ func _ready():
         hands.setup(self)
         add_child(daily)
         daily.setup(self)
+        add_child(armory)
+        armory.setup(self)
         projection=preload("res://scripts/projection.gd").new()
         add_child(projection)
         projection.initialize(self)
@@ -229,6 +232,8 @@ func change(id:String):
     if athletics.active and id!="play":
         athletics.pressed=0
         athletics.charge=.0
+    if id!="play":armory.cease()
+    if id in ["bus","photo","talk","piano"]:armory.holster()
     screen=id
     frozen=not id in ["play","bus","title"]
     furniture.pause_motion(frozen or id=="title")
@@ -262,6 +267,8 @@ func to_title():
     if journey.active:
         journey.save_now()
         journey.active=false
+    armory.clear_scene()
+    life.patrol.reset()
     climate.live.stop()
     if services.enabled:services.toggle()
     if course.running:course.cancel(false)
@@ -299,6 +306,7 @@ func enter(restore:=true):
     life.begin()
     hands.reset()
     daily.reset()
+    armory.reset()
     if fauna:fauna.restart()
     intro_clock=1.9
     fading=.54
@@ -324,6 +332,7 @@ func travel(pos:Vector3,yaw:float,label:String):
     if course.running:course.cancel(false)
     resume_play()
     if player.in_seat:player.stand()
+    armory.holster()
     journey.go(pos,yaw,label)
     fading=.46
 
@@ -388,6 +397,9 @@ func finish(code:int):
 
 func _input(e):
     if preview or not player or not player.initialised or not ui or screen=="loading" or quit_pending:return
+    # The system cursor can enter a replay window as it opens and cancel
+    # postcard views. Only the recorded pointer belongs to a playtest.
+    if testing and e is InputEventMouse and not e.has_meta("replay"):return
     if journey.recording or life.timer>.0:return
     if life.down and screen=="play":
         if e is InputEventMouseMotion:player.mouse_motion(e.relative)
@@ -399,6 +411,7 @@ func _input(e):
         return
     if screen=="play" and tour.active and tour.input(e):return
     if screen=="play" and athletics.active and athletics.input(e):return
+    if screen=="play" and armory.input(e):return
     if screen=="play" and hands.input(e):return
     if e is InputEventMouseMotion:
         if screen in ["play","photo"]:player.mouse_motion(e.relative)

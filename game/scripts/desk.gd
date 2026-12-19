@@ -7,7 +7,7 @@ const PAUSED=[
     ["继续漫游","continue"],["校园地图","map"],["来信与相册","journal"],["计时挑战","trials"],["保存旅程","save"],["设置","settings"],["操作指南","guide"],["回到标题","return"],["保存并离开","exit"]]
 const MAP_TABS=["地标","朋友","校园生活","校园各区","楼宇入口","可拾物品"]
 const LOG_TABS=["来信","相册","纪念章","足迹","观光车票","运动纪录"]
-const GUIDE_TABS=["漫游","交通与挑战","摄影与时间","潜水与动作","接驳与观光","球场"]
+const GUIDE_TABS=["漫游","交通与挑战","摄影与时间","潜水与动作","接驳与观光","球场","装备"]
 # [native world stop, index in LIVING]. The starting curb changes the chapter order.
 const STATIONS=[[0,5],[1,7],[4,6],[2,4],[3,8]]
 const PINS=[
@@ -27,6 +27,8 @@ const LIVING=[
 const DISTRICT=["east","west","north","teaching1","teaching3","lab1","resort","conference","westhall","eastfood"]
 var previous_tab:=0
 var map_index:=0
+var gear_map=false
+var gear_slot=-1
 var press_at:=Vector2.ZERO
 var hold_detail:=false
 var hover_button:=[]
@@ -137,10 +139,21 @@ func _process(dt):
             clamp_map()
     queue_redraw()
 
-func select_map(index:int,nearest:=false):
+func select_map(index:int,nearest:=false,gear:=false,slot:=-1):
+    gear_map=index==5 and gear
+    gear_slot=slot
     if index==5:
         map_filters[5].clear()
-        for i in world.hands.SITES.size():map_filters[5].append(world.hands.site_pin(i))
+        if gear_map:
+            for i in world.armory.LOCKERS.size():
+                var entry=world.armory.map_pin(i)
+                if slot<0 or entry[3]==slot:map_filters[5].append(entry)
+            var here=player.global_position
+            map_filters[5].sort_custom(func(a,b):
+                if a[4]!=b[4]:return not a[4]
+                return here.distance_squared_to(a[1])<here.distance_squared_to(b[1]))
+        else:
+            for i in world.hands.SITES.size():map_filters[5].append(world.hands.site_pin(i))
     map_list=map_filters[index]
     tab=index
     selection=0
@@ -227,7 +240,10 @@ func cycle_tab(delta:int,exact:=-1):
     world.sound.emit("mail",.08,1.13)
 func advance(step:int):
     var n=page_count()
-    selection=posmod(selection+step,n)
+    if world.screen=="map" and absi(step)==10:
+        var page=posmod(floori(selection/10.)+signi(step),ceili(n/10.))
+        selection=mini(page*10+selection%10,n-1)
+    else:selection=posmod(selection+step,n)
     if world.screen=="map" and map_zoom>1.:centre_map()
     if n>1:world.sound.emit("click",.082,.96)
 func adjust(delta:int):
@@ -282,10 +298,14 @@ func key_pressed(k):
             adjust(-1 if k in [KEY_LEFT,KEY_A] else 1)
             return
     if page=="map":
+        if gear_map and k in world.armory.KEYS:
+            select_map(5,false,true,world.armory.KEYS.find(k))
+            return
         match k:
             KEY_EQUAL,KEY_KP_ADD,KEY_PLUS:zoom_by(1,map_view.get_center())
             KEY_MINUS,KEY_KP_SUBTRACT:zoom_by(-1,map_view.get_center())
             KEY_O:select_map(5,true)
+            KEY_G:select_map(5,false,true)
             KEY_F3:
                 select_map(2)
                 selection=LIVING.size()
@@ -439,6 +459,8 @@ func pointer(e):
         "station_select":
             selection=i
             if e.double_click:station_trip(true)
+        "supply":select_map(5,i==0,i==1)
+        "gear_slot":select_map(5,false,true,i)
         "map_previous":advance(-10)
         "map_next":advance(10)
         "point":

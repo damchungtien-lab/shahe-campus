@@ -1,0 +1,11 @@
+[
+ {"id":"case_0","pos":[41,0.18,288.02],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_0","key":"E","ticks":35,"expect":{"equipped":5,"equipped_mesh":true}},
+ {"id":"view","key":"V","pitch":-12,"ticks":24},
+ {"id":"shot","click":[802,455],"ticks":6,"expect":{"wanted":1,"rounds_fired":1}},
+ {"id":"arrival","ticks":120,"patrol":true,"expect":{"wardens":1,"distance":[13,17],"patrol_shots":0}},
+ {"id":"aim","ticks":32,"patrol":true,"expect":{"patrol_aim":true,"windup":[0.28,0.68],"projectors":1,"warnings":1,"patrol_shots":0}},
+ {"id":"bolt","ticks":32,"patrol":true,"expect":{"patrol_shots":1,"pulses":1,"patrol_hits":0}},
+ {"id":"move","patrol":true,"ticks":40,"keys":["D","Shift"],"expect":{"health":100,"patrol_hits":0}},
+ {"id":"clear","patrol":true,"ticks":45,"keys":[],"expect":{"health":100,"patrol_hits":0,"pulse_misses":1}}
+]

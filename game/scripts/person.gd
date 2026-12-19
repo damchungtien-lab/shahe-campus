@@ -136,8 +136,13 @@ func solve(bone:int,root:Vector3,goal:Vector3,hint:Vector3,parent_rotation:Quate
     var len2:=b.length()
     var aim:=goal-root
     var dist:=clampf(aim.length(),absf(len1-len2)+.001,len1+len2-.00008)
-    var f:=aim.normalized()
-    var bend:=hint.slide(f).normalized()
+    # Near the shoulder a view-model can place the target at the joint.
+    # Keep a well-defined bend plane throughout that part of the motion.
+    var f:=aim.normalized() if aim.length_squared()>1e-10 else Vector3.BACK
+    var bend:=hint.slide(f)
+    if bend.length_squared()<1e-8:
+        bend=(Vector3.DOWN if absf(f.y)<.95 else Vector3.RIGHT).slide(f)
+    bend=bend.normalized()
     var along:float=(dist*dist+len1*len1-len2*len2)/(2.*dist)
     var joint:=f*along+bend*sqrt(maxf(.0,len1*len1-along*along))
     var qa=Quaternion(a/len1,joint.normalized())
@@ -185,7 +190,7 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
     # No procedural pose is needed for unburdened locomotion.
     if not movement.library.is_empty() and not bend and not cycling and not seated and action in ["walk","jump","swim","dance","crouch","talk","wave"] and carrying=="" and gesture_weight<.001:
         movement.animate(self,dt,velocity,action)
-        if backpack:backpack.transform=torso_pose
+        if backpack:backpack.transform=torso_pose.translated_local(Vector3(.0,-.058,.074))
         return
     var hip:Vector3=joints[0]
     var breath:=sin(elapsed*2.48+variant*.7)
@@ -361,7 +366,10 @@ func reach_world(target:Vector3,weight:float,left:=false):
     var before=[]
     for i in 3:before.append(rig.get_bone_pose_rotation(b+i))
     var local=rig.to_local(target)
-    local=local.move_toward(shoulder,.074)
+    var gap=local.distance_to(shoulder)
+    if gap<.0001:return
+    # Offset the wrist from the contact point without crossing the shoulder.
+    local=local.move_toward(shoulder,minf(.074,gap*.68))
     solve(b,shoulder,local,Vector3(.56 if left else -.56,-.97,-.27),rot,Quaternion(Vector3.RIGHT,-.09),true)
     for i in 3:rig.set_bone_pose_rotation(b+i,before[i].slerp(rig.get_bone_pose_rotation(b+i),weight))
 
@@ -387,7 +395,7 @@ func recoil(u:float,deep:bool,left:bool):
     rig.set_bone_pose_rotation(1,(lean*rig.get_bone_pose_rotation(1)).normalized())
     var chest=rig.get_bone_global_pose(2)
     torso_pose=chest
-    if backpack:backpack.transform=chest
+    if backpack:backpack.transform=chest.translated_local(Vector3(.0,-.058,.074))
     for i in 2:
         var goal=rig.to_global(chest.origin+Vector3((.26 if i==0 else -.26),.154,.451))
         reach_world(goal,amount,i==0)
@@ -409,6 +417,8 @@ func lean_offset()->float:
 
 
 var manual_grip:=Vector2(-1.,-1.)
+var gather_fingers:=.0
+var last_gather:=.0
 
 func shape_hands(dt:float,action:String):
     if joints.size()<47:return
@@ -426,7 +436,9 @@ func shape_hands(dt:float,action:String):
         if action in ["pet","attend"]:w=.11
         if manual_grip[s]>=.0:w=manual_grip[s]
         grasp[s]=lerpf(grasp[s],w,1.-exp(-dt*13.)) if grasp[s]>=0 else w
-        if absf(relaxed[s]-grasp[s])<(.009 if lod==0 else .158) and not (s==1 and hello.weight>0.):continue
+        var spread_changed=s==1 and absf(gather_fingers-last_gather)>.001
+        if absf(relaxed[s]-grasp[s])<(.009 if lod==0 else .158) and not (s==1 and hello.weight>0.) and not spread_changed:continue
+        if s==1:last_gather=gather_fingers
         relaxed[s]=grasp[s]
         var sign_side=1. if s==0 else -1.
         var axis=Vector3(.484,-.582*sign_side,-.654*sign_side)
@@ -443,6 +455,10 @@ func shape_hands(dt:float,action:String):
                 else:
                     var idx=base+finger*3+knuckle
                     joint_rot(idx,axis.normalized(),ang)
+                    if s==1 and knuckle==0 and gather_fingers>.0:
+                        # Adduct the fingers around the rest-pose palm normal.
+                        var close=Quaternion(Vector3(.749,-.662,.003).normalized(),[.0,.17,-.012,-.16,-.30][finger]*gather_fingers)
+                        rig.set_bone_pose_rotation(idx,close*rig.get_bone_pose_rotation(idx))
                     if s==1 and knuckle==0 and hello.weight>.001:
                         var spread=(finger-2.51)*(.073+.009*hello.swing)*hello.weight
                         var palm=hello.rest.inverse()*Vector3.BACK

@@ -1,0 +1,15 @@
+[
+ {"id":"case_3","pos":[381,0.18,332.42],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_3","key":"E","ticks":35,"expect":{"equipped":8,"equipped_mesh":true}},
+ {"id":"shoulder","key":"V","ticks":24},
+ {"id":"inspect","key":"X","ticks":49,"expect":{"inspecting":true}},
+ {"id":"survey","ticks":79},
+ {"id":"sight","button":2,"click":[830,456],"pressed":true,"ticks":19},
+ {"id":"shot","click":[803,425],"ticks":4,"expect":{"gale":5,"pellets":8,"pumping":true,"shells":0}},
+ {"id":"eject","ticks":9,"expect":{"shells":1}},
+ {"id":"cycle","ticks":36},
+ {"id":"shot2","click":[803,425],"ticks":47,"expect":{"gale":4}},
+ {"id":"reload","key":"R","ticks":21,"expect":{"reload":true}},
+ {"id":"one","ticks":14,"expect":{"gale":5,"reload":true}},
+ {"id":"interrupt","click":[803,450],"ticks":8,"expect":{"gale":4,"reload":false,"pellets":24}}
+]

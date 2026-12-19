@@ -433,6 +433,7 @@ func mouse_motion(rel:Vector2):
     since_look=0.
     var k=.00245*world.sensitivity
     if photo:k*=.53
+    else:k*=1.-world.armory.focus*.52
     view_yaw-=rel.x*k
     if world.archive.preference.invert:rel.y*=-1.
     view_pitch=clampf(view_pitch-rel.y*k,-1.40,1.32)
@@ -518,6 +519,7 @@ func _physics_process(dt):
             if not world.course.running and not world.athletics.active:
                 if boost:desired*=world.daily.pace()
                 if world.daily.open:desired=desired.limit_length(3.75)
+            if world.armory.active>=0:desired=desired.limit_length(lerpf(4.05,1.74,world.armory.focus))
             if world.hands.guarding:desired=desired.limit_length(1.36)
             if world.hands.held:desired=desired.limit_length(2.35 if world.hands.held.kind=="box" else 4.24)
             if world.life.kick.length_squared()>.0001:
@@ -538,7 +540,9 @@ func _physics_process(dt):
             velocity.x=hvel.x
             velocity.z=hvel.z
             ground_speed=hvel.length()
-            if intent.length_squared()>.015:
+            if world.armory.active>=0:
+                heading=rotate_toward(heading,view_yaw,dt*18.)
+            elif intent.length_squared()>.015:
                 var target_angle=atan2(intent.x,intent.z)
                 if hvel.length()>1.02 and hvel.dot(intent)>.012:target_angle=lerp_angle(atan2(hvel.x,hvel.z),target_angle,.35)
                 heading=rotate_toward(heading,target_angle,dt*(8.86 if crouching else 12.8))
@@ -628,7 +632,7 @@ func _physics_process(dt):
             if dancing and is_on_floor():anim="dance"
             if crouching and is_on_floor():anim="crouch"
             if gesture_time>0 and is_on_floor() and not crouching:anim=gesture
-            figure.carrying="latte" if not world.daily.open and not world.hands.busy() and not world.athletics.active and world.moments.had_coffee>74. and speed<3. else ""
+            figure.carrying="latte" if world.armory.active<0 and not world.daily.open and not world.hands.busy() and not world.athletics.active and world.moments.had_coffee>74. and speed<3. else ""
             figure.animate(dt,speed,anim)
             parkour.air_pose(dt)
             if is_on_floor() and anim=="walk" and not steps.ramp.is_empty():
@@ -718,6 +722,11 @@ func update_camera(dt:float,snap:=false):
     var boom:float=[3.94,4.85,6.58,7.76][mode]*zoom
     if mode==CAR and vehicle.is_bus:boom*=1.33
     var side:float=[.37,.22,.0,.0][mode]
+    var focus=world.armory.focus if mode==WALK and not photo else .0
+    if not fps_cam:
+        boom=lerpf(boom,1.46,focus)
+        side=lerpf(side,.516,focus)
+        pivot.y+=.149*focus
     if world.athletics.active and mode==WALK:
         var action=world.athletics
         boom=zoom*(5.47 if action.is_net() else 4.64)
@@ -766,6 +775,7 @@ func update_camera(dt:float,snap:=false):
     cam.look_at(eye+dir,Vector3.UP)
     if mode==PLANE and world.archive.preference.motion:cam.rotate_object_local(Vector3.BACK,-bank*.115)
     var goal_fov=photo_fov if photo else (59.+3.8*smoothstep(2.,7.,absf(ground_speed))+6.*smoothstep(8.,29.,absf(ground_speed)))
+    goal_fov=lerpf(goal_fov,44. if fps_cam else 41.,focus)
     cam.fov=goal_fov if snap else lerpf(cam.fov,goal_fov,1.-exp(-dt*5.))
     var close=follow_length<.69 or (water.active and eye.distance_to(pivot)<.69)
     figure.visible=mode!=PLANE and not close

@@ -1,0 +1,13 @@
+[
+ {"id":"case_0","pos":[41,0.18,288.02],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_0","key":"E","ticks":35,"expect":{"equipped":5,"equipped_mesh":true}},
+ {"id":"side","pos":[43.6,0.15,288.02],"heading":180,"yaw":180,"pitch":-12,"ticks":24},
+ {"id":"shot","click":[802,455],"ticks":6,"expect":{"wanted":1,"rounds_fired":1}},
+ {"id":"approach","patrol":true,"ticks":362,"expect":{"stop_starts":1,"stop_signals":1,"pressure":[0.15,0.32]}},
+ {"id":"arrest","patrol":true,"ticks":30,"expect":{"pressure":[0.5,0.68],"planted":true,"arrest_hold":[0.38,0.8],"stop_starts":1}},
+ {"id":"escape","patrol":true,"ticks":39,"keys":["Shift","S"],"expect":{"planted":false,"arrest_hold":0,"max_signals":1,"arrests":0}},
+ {"id":"away","patrol":true,"ticks":42,"keys":["Shift","S"],"expect":{"pressure":0,"stop_signals":0,"wanted":1,"arrests":0}},
+ {"id":"coast","patrol":true,"ticks":21,"keys":[],"expect":{"stop_starts":2,"stop_signals":1,"max_signals":1}},
+ {"id":"return","patrol":true,"ticks":29,"expect":{"planted":true,"stop_starts":2,"max_signals":1,"arrest_hold":[0.05,0.6]}},
+ {"id":"catch","patrol":true,"ticks":116,"expect":{"wanted":0,"arrests":1,"pressure":1,"stop_starts":2,"recovery":"caught"}}
+]
