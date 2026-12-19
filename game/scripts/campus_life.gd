@@ -230,6 +230,7 @@ func contact(body,velocity:Vector3,normal:Vector3):
                 mobile=d
                 break
     var speed=maxf(0.,-(velocity-other).dot(normal))
+    if world.testing and world.tour.active and speed>1.2:print("IMPACT ",hero.global_position," speed ",speed," against ",body.get_path()," normal ",normal)
     if speed<2.01:return
     if mobile:
         mobile.stop_impact=maxf(mobile.stop_impact,1.51)
@@ -332,6 +333,7 @@ func person_and_player(p,dt:float):
         return
     var v=hero.velocity-moving
     var impact=maxf(speed*.5,v.length())
+    if world.testing and world.tour.active:print("CROSS ",hero.global_position," speed ",speed," walker ",p.index," at ",here," speed ",moving," type ",p.type)
     var push=(n*.85+v.normalized()*.81).normalized()
     affect(p,push*minf(6.6,impact*.69),impact*(3.8 if b==2 else 2.55),clampf(impact*.139,.38,2.23))
     walker_contacts+=1

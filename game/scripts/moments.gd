@@ -126,7 +126,7 @@ func detect():
         if p.distance_to(Blocks.position3(row))<3.67:offer("news","阅读公告栏",row,1.68)
     for i in world.metadata.stops.size():
         var pos=Blocks.position3(world.metadata.stops[i])
-        if p.distance_to(pos)<5.5:offer("stop","查看接驳车到站时间",i,1.)
+        if p.distance_to(pos)<5.5:offer("stop","接驳车   ·   时刻与观光",i,1.)
     if p.x>243. and p.x<301. and p.z>286. and p.z<356. and p.y<5.:
         var closest_chair=1.46
         var chair
@@ -144,7 +144,7 @@ func detect():
     if not nearby.is_empty():
         secondary="F   "+nearby[2]+("      Q  换车" if hero.street.alternate else "")
     var bus=world.traffic.nearby_bus(p,10.)
-    if bus:offer("shuttle","乘接驳车",bus,-.1)
+    if bus:offer("shuttle","上车或带团观光   ·   F 直接乘车",bus,-.1)
     if actions.is_empty():return
     actions.sort_custom(func(a,b):return a[0]<b[0])
     candidate=actions[0][3]
@@ -168,7 +168,7 @@ func interact():
                 until_ring=5.7
         "talk":speak(candidate)
         "piano":piano()
-        "shuttle":board(candidate)
+        "shuttle":stop_info(candidate.current_stop)
         "news":
             var t=candidate[4].get_slice("/",0).strip_edges()
             display(t,"校园公告",bulletin(candidate),[["在地图上查看","map"],["打开手记","journal"],["收好","bye"]])
@@ -370,6 +370,8 @@ func pick(i:int):
             waiting=seat_index
             waiting_time=0.
             world.announce("在站点等候   ·   来车时按 F 上车")
+        "charter","sightsee":
+            world.tour.enter(seat_index,choice=="sightsee")
         "board":
             var bus=world.traffic.nearby_bus(hero.global_position,12.)
             if bus:board(bus)
@@ -410,8 +412,10 @@ func stop_info(index:int):
     var name_=world.metadata.stops[index][4]
     var bus=world.traffic.nearby_bus(hero.global_position,12.)
     seat_index=index
-    if bus:display(name_+"站","校园接驳车","车已到站，下一站是"+next_stop(bus)+"。",[["上车","board"],["稍后再坐","bye"]])
-    else:display(name_+"站","校园接驳车",arrivals(index)+"。车辆会等候行人，实际到站时间可能稍有变化。",[["等车","wait"],["先走走","bye"]])
+    var headline="车已到站，下一站是"+next_stop(bus) if bus else arrivals(index)
+    var line="晨光东线，四处停靠" if index==3 else "南风环线，七处停靠"
+    var prompt=headline+"。也可以带四位游客走一圈。"+line+"，随时可以接手驾驶。"
+    display(name_+"站","校园接驳车",prompt,[["上车" if bus else "等车","board" if bus else "wait"],["我来开观光车","charter"],["观光巡航","sightsee"]])
 func arrivals(stop:int)->String:
     var eta=INF
     for bus in world.traffic.buses:

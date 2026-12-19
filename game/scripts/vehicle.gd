@@ -16,6 +16,13 @@ var registration:="沙 A·1952"
 var source:=""
 var blocker:StaticBody3D
 var is_bus:=false
+var helm
+var grip_error=.0
+var dial
+var kmh=-1
+var gates=[]
+var signs=[]
+var aperture:=.0
 var shadow:MeshInstance3D
 var brake_glow:MeshInstance3D
 var rear_mat:StandardMaterial3D
@@ -35,6 +42,24 @@ func assemble(mode:int,model:String,player_controlled:=true):
     is_bus=model=="shuttle"
     electric=model.begins_with("scooter")
     body=Shapes.add(self,model)
+    if is_bus:
+        helm=Shapes.add(self,"shuttle_steer",Vector3(.616,1.368,2.338))
+        helm.rotation.x=.764
+        helm.visibility_range_end=32.
+        dial=Label3D.new()
+        dial.font_size=44
+        dial.pixel_size=.00118
+        dial.position=Vector3(.61,1.342,2.528)
+        dial.rotation.y=PI
+        dial.text="00"
+        dial.outline_size=0
+        dial.modulate=Color("b6f8dd")
+        dial.alpha_cut=Label3D.ALPHA_CUT_DISCARD
+        dial.visibility_range_end=17.
+        add_child(dial)
+        for z in [2.1,-1.05]:
+            for s in [-1.,1.]:
+                gates.append(Shapes.add(self,"shuttle_leaf",Vector3(-1.173,0.,z+s*.259)))
     if type==BIKE:
         for z in ([.566,-.542] if electric else [.53,-.54]):
             var asset="scoot_wheel" if electric else ("bike_wheel" if player_controlled else "bike_wheel_low")
@@ -75,6 +100,7 @@ func assemble(mode:int,model:String,player_controlled:=true):
                 sign.pixel_size=.00327
                 sign.visibility_range_end=54.
                 add_child(sign)
+                signs.append(sign)
         shadow=Shapes.drop_shadow(self,3.75 if is_bus else 3.21,7.4 if is_bus else 6.16,.86)
         var shade=shadow.material_override
         shade.set_shader_parameter("wheelbase",Vector2(1.065 if is_bus else .831,base))
@@ -109,8 +135,55 @@ func travel(dt:float,velocity:float,turn:float,night:float,drive:bool=true):
     for i in axles.size():
         var steer=steering if i<(1 if bike else 2) else 0.
         axles[i].basis=Basis(Vector3.UP,steer)*Basis(Vector3.RIGHT,wheels)
+    if is_bus:
+        helm.basis=Basis(Vector3.RIGHT,.764)*Basis(Vector3.BACK,-steering*1.986)
+        var readout=roundi(absf(velocity)*3.6)
+        if kmh!=readout:
+            kmh=readout
+            dial.text="%02d"%kmh
     for h in lamps:h.visible=night>.3 and not parked
 
+func hold_wheel(person):
+    if not helm:return
+    # Align the hand's curling axis with the tangent of the rim. Offset the
+    # wrist by the hand length instead of placing the joint on the wheel.
+    var rig=person.rig
+    var spin=rig.get_bone_global_pose(2).basis.get_rotation_quaternion()
+    grip_error=.0
+    for sign_side in [-1.,1.]:
+        var arm=5 if sign_side>0. else 11
+        var base=17 if sign_side>0. else 32
+        var start=rig.get_bone_global_pose(arm).origin
+        var middle=person.joints[base+6]-person.joints[arm+2]
+        var curl=Vector3(.484,-.582*sign_side,-.654*sign_side)
+        var hand_forward=middle.normalized()
+        var finger_axis=curl.slide(hand_forward).normalized()
+        var rest=Basis(finger_axis,hand_forward.cross(finger_axis),hand_forward)
+        var to_rig=rig.global_basis.inverse()
+        var radial=to_rig*helm.global_basis*Vector3(.964*sign_side,.266,.0).normalized()
+        var forward=(to_rig*global_basis.z).slide(radial).normalized()
+        var tangent=radial.cross(forward).normalized()
+        var target=rig.to_local(helm.global_position)+radial*.209
+        var wanted=target+radial*.027-forward*.088
+        var orientation=Basis(tangent,forward.cross(tangent),forward)
+        var end=(orientation*rest.inverse()).orthonormalized().get_rotation_quaternion()
+        person.solve(arm,start,wanted,Vector3(sign_side*.65,-1.,-.31),spin,end)
+        var actual=rig.get_bone_global_pose(arm+2)
+        var palm=actual.origin+actual.basis*hand_forward*.088-radial*.027
+        grip_error=maxf(grip_error,target.distance_to(palm))
+
+
+func destination(message:String):
+    for label in signs:label.text=message
+
+func slide_gates(dt:float,open:bool):
+    var next=move_toward(aperture,1. if open else .0,dt*1.57)
+    if aperture==next:return
+    aperture=next
+    var slide=smoothstep(.07,.98,aperture)
+    for i in gates.size():
+        gates[i].position=Vector3(-1.173-.071*smoothstep(.0,.23,aperture),.0,
+            (2.1 if i<2 else -1.05)+(.259+.518*slide)*(-1. if i%2==0 else 1.))
 
 func driver_anchor()->Vector3:
     return Vector3(.616,.48,1.853) if is_bus else Vector3(.391,0.,.015)
@@ -172,6 +245,7 @@ func solid(layer:int):
 
 func park():
     parked=true
+    if is_bus:slide_gates(1.,false)
     control(0.)
     signal_brake(false)
     for h in lamps:h.visible=false

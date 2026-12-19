@@ -1,0 +1,167 @@
+[
+ {
+  "id": "ticketStation0",
+  "keylist": [
+   "J",
+   "Q",
+   "Q",
+   "Enter"
+  ],
+  "ticks": 122,
+  "expect": {
+   "screen": "play",
+   "ground": true
+  }
+ },
+ {
+  "id": "ticketMenu0",
+  "key": "E",
+  "ticks": 25,
+  "expect": {
+   "screen": "talk",
+   "station": 0
+  }
+ },
+ {
+  "id": "ticketCancel0",
+  "key": "Escape",
+  "ticks": 19,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "id": "ticketStation1",
+  "keylist": [
+   "J",
+   "Q",
+   "Q",
+   "D",
+   "Enter"
+  ],
+  "ticks": 122,
+  "expect": {
+   "screen": "play",
+   "ground": true
+  }
+ },
+ {
+  "id": "ticketMenu1",
+  "key": "E",
+  "ticks": 25,
+  "expect": {
+   "screen": "talk",
+   "station": 1
+  }
+ },
+ {
+  "id": "ticketCancel1",
+  "key": "Escape",
+  "ticks": 19,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "id": "ticketStation2",
+  "keylist": [
+   "J",
+   "Q",
+   "Q",
+   "D",
+   "D",
+   "Enter"
+  ],
+  "ticks": 122,
+  "expect": {
+   "screen": "play",
+   "ground": true
+  }
+ },
+ {
+  "id": "ticketMenu2",
+  "key": "E",
+  "ticks": 25,
+  "expect": {
+   "screen": "talk",
+   "station": 4
+  }
+ },
+ {
+  "id": "ticketCancel2",
+  "key": "Escape",
+  "ticks": 19,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "id": "ticketStation3",
+  "keylist": [
+   "J",
+   "Q",
+   "Q",
+   "D",
+   "D",
+   "D",
+   "Enter"
+  ],
+  "ticks": 122,
+  "expect": {
+   "screen": "play",
+   "ground": true
+  }
+ },
+ {
+  "id": "ticketMenu3",
+  "key": "E",
+  "ticks": 25,
+  "expect": {
+   "screen": "talk",
+   "station": 2
+  }
+ },
+ {
+  "id": "ticketCancel3",
+  "key": "Escape",
+  "ticks": 19,
+  "expect": {
+   "screen": "play"
+  }
+ },
+ {
+  "id": "ticketStation4",
+  "keylist": [
+   "J",
+   "Q",
+   "Q",
+   "D",
+   "D",
+   "D",
+   "D",
+   "Enter"
+  ],
+  "ticks": 122,
+  "expect": {
+   "screen": "play",
+   "ground": true
+  }
+ },
+ {
+  "id": "ticketMenu4",
+  "key": "E",
+  "ticks": 25,
+  "expect": {
+   "screen": "talk",
+   "station": 3
+  }
+ },
+ {
+  "id": "ticketCancel4",
+  "key": "Escape",
+  "ticks": 19,
+  "expect": {
+   "screen": "play"
+  }
+ }
+]

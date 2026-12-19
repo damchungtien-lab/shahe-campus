@@ -211,4 +211,12 @@ func footer(items:Array):
     var x=mx-721.
     for pair in items:x=cap(x,my+390,pair[0],pair[1],SOFT,true)
     pen(mx+722,my+390,"SHAHE   /   WIND LETTERS",19,CELADON,NUM,2)
-
+func label_button(x:float,y:float,ww:float,label:String,emphasis:bool,code:String):
+    var rect=Rect2(x,y-26.,ww,52.)
+    var hot=rect.has_point(mouse_at) and pointer_mode
+    if emphasis:wash(x,y-26.,ww,52.,CREAM if hot else GOLD)
+    else:
+        box(x,y-26.,ww,52.,GOLD,1.35)
+        if hot:wash(x,y-26.,ww,52.,Color(GOLD,.17))
+    pen(x+ww*.5,y,label,20,INK if emphasis else GOLD,zh,1)
+    button(x,y-26.,ww,52.,code)

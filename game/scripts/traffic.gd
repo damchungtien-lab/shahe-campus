@@ -43,6 +43,7 @@ class Driver:
     var lane_shift:=.0
     var requested_shift:=.0
     var diverted:=.0
+    var tour_wait:=false
 
 func populate(root):
     world=root
@@ -72,12 +73,16 @@ func populate(root):
             d.id=cars.size()
             d.route_index=r
             d.route=route
-            d.pace=route.rate*rng.randf_range(.89,1.08)
+            # One of the five buses covers the dormitory–east gate branch.
+            if r==6 and i==2:
+                d.route_index=5
+                d.route=world.nav.drives[5]
+            d.pace=d.route.rate*rng.randf_range(.89,1.08)
             d.speed=d.pace*.8
             d.at=route.total*fposmod((i+rng.randf_range(.0,.50))/n,1.)
             if bus:
-                d.target_stop=i%route.stops.size()
-                d.at=route.stops[d.target_stop][0]-18.
+                d.target_stop=(1 if d.route_index==5 else i)%d.route.stops.size()
+                d.at=d.route.stops[d.target_stop][0]-18.
             var model=["ev","pearl","black","pearl","coffee"][(r*3+i)%5] if not bus else "shuttle"
             d.skin=Person.STYLES[(d.id*7+2)%Person.STYLES.size()]
             d.accent=(d.id*3+17)%46
@@ -88,6 +93,7 @@ func populate(root):
             d.rig=v
             add_child(v)
             v.assemble(2,model,false)
+            if bus and d.route_index==5:v.destination("支线    学生公寓")
             read_transform(d)
             v.reset_physics_interpolation()
             cars.append(d)
@@ -140,6 +146,7 @@ func update_nearby(d,dist:float,dt:float):
             d.occupant.wheel_turn=car.steering
             d.occupant.head_yaw=-car.steering*.48
             d.occupant.animate(dt*n,0.,"drive")
+            if car.is_bus and dist<144.:car.hold_wheel(d.occupant)
         car.signal_brake(d.braking or d.speed<.14)
     elif dist>5625. and d.occupant:
         d.occupant.queue_free()
@@ -170,13 +177,27 @@ func braking_limit(d)->float:
     safe*=lerpf(.37,1.,smoothstep(.35,.994,d.head.dot(upcoming)))
     var me=d.origin
     var heading=d.head
+    if world.tour.active:safe=world.tour.reserve_turn(d,safe)
+    elif d.tour_wait:d.tour_wait=false
     if world.player and world.player.mode!=3 and player_aboard!=d:
         var gap=world.player.global_position-me
         if gap.length_squared()<395. and absf(gap.y)<2.6:
             var ahead=gap.dot(heading)
-            if ahead>0. and absf(heading.cross(gap).y)<(2.62 if world.player.mode==2 else 1.93):
-                safe=minf(safe,maxf(0.,ahead-buffer-1.38))
-                if ahead<4.87:safe=0.
+            var lateral=1.93
+            var clearance=1.38
+            if world.player.mode==2 and world.player.vehicle:
+                # A bus turning through the junction occupies nearly six
+                # metres across our lane. Project both axes of the hull.
+                var ext=world.player.vehicle.size3()*.5
+                var along=world.player.forward(world.player.heading)
+                var c=absf(heading.dot(along))
+                var s=absf(heading.cross(along).y)
+                clearance=c*ext.z+s*ext.x+.29
+                lateral=s*ext.z+c*ext.x+(1.35 if d.rig.is_bus else 1.21)
+            if ahead>0. and absf(heading.cross(gap).y)<lateral:
+                var gap_left=maxf(.0,ahead-buffer-clearance)
+                safe=minf(safe,minf(gap_left,sqrt(gap_left*10.6)))
+                if ahead<maxf(4.87,buffer+clearance):safe=0.
     for other in cars:
         if d==other:continue
         var delta=other.origin-me
@@ -236,7 +257,7 @@ func _physics_process(dt):
         walkers.clear()
         if world.people:
             for p in world.people.live:
-                if p.figure!=null:walkers.append(p.where)
+                if p.figure!=null and p.actor:walkers.append(p.actor.position)
     for d in cars:
         var dist=eye.distance_squared_to(d.origin)
         d.interesting=dist<19600.
@@ -248,6 +269,7 @@ func _physics_process(dt):
                 if d.delay<=0.:
                     d.current_stop=-1
                     d.target_stop=(d.target_stop+1)%d.route.stops.size()
+            d.rig.slide_gates(dt,d.delay>.84 and d.speed<.26)
             d.stop_in=fposmod(d.route.stops[d.target_stop][0]-d.at,d.route.total)
         if frame%4==d.id%4:
             d.offset=braking_limit(d)

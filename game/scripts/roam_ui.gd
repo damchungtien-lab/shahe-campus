@@ -11,6 +11,7 @@ func map_slice(rect:Rect2,at:Vector2,scale_m:float):
         draw_texture_rect_region(BASEMAP,roi,section)
 
 func target_point()->Vector3:
+    if world.tour.active:return world.tour.route.current.p
     if world.course.running:return world.course.goal
     return diary.pin
 func aim_world(point:Vector3,dist:float):
@@ -67,7 +68,25 @@ func minimap():
         draw_dashed_line(center,center+offset,Color(GOLD,.81),1.9,5.)
         diamond(center+offset,9.,NAVY)
         diamond(center+offset,6.,GOLD)
-    if world.course.running:
+    if world.tour.active:
+        var path=world.tour.route
+        var at=path.along
+        var fragment=PackedVector2Array()
+        for i in range(-10,65):
+            var wp=path.lane.at(at+i*5.)
+            var offset=Vector2(wp.x-p.x,wp.z-p.z)*unit
+            if offset.length()>radius-7.:break
+            fragment.append(center+offset)
+        if fragment.size()>1:
+            draw_polyline(fragment,Color("0b293bf2"),6.2,true)
+            draw_polyline(fragment,CELADON,3.1,true)
+        for i in range(4,33,7):
+            if fragment.size()<=i+11:break
+            var point=fragment[i+10]
+            var f=point.direction_to(fragment[i+11])
+            draw_line(point,point-6.3*f.rotated(.69),TEXT,2.,true)
+            draw_line(point,point-6.3*f.rotated(-.69),TEXT,2.,true)
+    elif world.course.running:
         var route=world.course
         for idx in range(route.segment+1,mini(route.pads.size(),route.segment+8)):
             var a=route.pads[idx]
@@ -105,6 +124,7 @@ func popups():
         var y=85.-8.*(1.-alpha)
         if world.course.running:y=137.
         if world.athletics.active:y=h-241.
+        if world.tour.active:y=147.
         if world.screen=="piano":y=59.
         wash(x,y-26.,ww,52,Color(NAVY,.83*alpha))
         stroke(x,y-26.,x,y+26.,Color(GOLD,alpha),3.1)
@@ -165,6 +185,9 @@ func race_time():
         pen(mx+26,y,course.finish_text,28,TEXT,WEN,1,586.)
 func ambient_ui():
     if not world.archive.preference.hud:return
+    if world.tour.lens.running:
+        scenic_view()
+        return
     var a=world.moments
     var route=world.course
     if world.projection and world.projection.active and not world.life.stars and player.mode==0 and not player.water.active and player.global_position.distance_to(Vector3(0.,0.,42.))<9.:
@@ -193,7 +216,7 @@ func ambient_ui():
     fade(0,h-173,w,173,Color(NAVY,.0),Color(NAVY,.39),true)
     fade(0,0,w,101,Color(NAVY,.29),Color(NAVY,.0),true)
     minimap()
-    if target.is_finite() and not world.athletics.active:aim_world(target,source.distance_to(target))
+    if target.is_finite() and not world.athletics.active and not world.tour.active:aim_world(target,source.distance_to(target))
     pen(w-51.,47.,sky.time_label(),34,TEXT,NUM,2,-1,true)
     pen(w-134.,48.,"第 %d 天     %s"%( [int(sky.day),sky.weather_label()] ),20,TEXT,null,2,-1,true)
     if maxf(a.had_coffee,a.meal_time)>.1:
@@ -204,7 +227,7 @@ func ambient_ui():
         pen(right_x,y,("饭后体力" if meal else "手冲咖啡")+"    %d s"%ceili(value),17,GOLD,null,2,-1,true)
         stroke(right_x-117.,y+19.,right_x,y+19.,GHOST,3.)
         stroke(right_x-117.,y+19.,right_x-117.+117.*value/(120. if meal else 100.),y+19.,GOLD,2.4)
-    if not route.running:
+    if not route.running and not world.tour.active:
         if target.is_finite():
             diamond(Vector2(55.,48.),8.,GOLD)
             pen(78.,47.,diary.pin_name,23,TEXT,WEN,0,349,true)
@@ -271,10 +294,75 @@ func ambient_ui():
     if aboard:tips="鼠标   环顾      M   地图      F   下车"
     if route.running:tips="X   结束计时      "+("SHIFT   加速" if not flying else "A / D   转向      E / Q   升降")
     if world.athletics.active:scoreboard()
+    elif world.tour.active:itinerary()
     else:pen(w-55.,h-50.,tips,18,TEXT,null,2,855.,true)
     race_time()
     status()
     popups()
+func scenic_view():
+    var trip=world.tour
+    var fade_in=smoothstep(.0,.55,trip.timer)
+    fade(0.,.0,w,143.,Color("07141ea8"),Color("07141e00"),true)
+    fade(0.,h-217.,w,217.,Color("04142100"),Color("041421de"),true)
+    plane_brand(62.,58.,15.,GOLD)
+    pen(94.,58.,trip.route.label,22,TEXT,WEN,0,-1,true)
+    pen(218.,59.,"%02d   /   %02d"%[trip.passed,trip.route.chapters.size()-1],19,CREAM,NUM,0,-1,true)
+    pen(w-55.,58.,"P   留一张照片       C   回到车上       E   出发",19,TEXT,zh,2,-1,true)
+    pen(63.,h-121.,trip.lens.scene,38,Color(CREAM,fade_in),WEN,0,-1,true)
+    var words=trip.route.current.text
+    paragraph(65.,h-67.,words,w-129.,22,Color(TEXT,fade_in),WEN,31.)
+    stroke(.0,h-4.,w*clampf(trip.timer/6.46,.0,1.),h-4.,GOLD,3.)
+    popups()
+
+func itinerary():
+    var trip=world.tour
+    var path=trip.route
+    var layover=trip.state=="pause"
+    var driving=trip.state=="road"
+    var change="巡航" if trip.cruise else "手动"
+    var info="前往" if driving else ("上客" if trip.state=="boarding" else "抵达")
+    var kilometers=dlabel(path.remaining)
+    if driving and path.distance<12.:kilometers="停稳" if not trip.cruise else "即将停靠"
+    if trip.rider_pause:kilometers="暂停"
+    if trip.ask_leave:kilometers="停车中"
+    if trip.slow_time>1. and trip.obstruction!="":kilometers="礼让"+trip.obstruction
+    var focus=path.current.title
+    var tint=CELADON if trip.cruise else GOLD
+    wash(45.,31.,395.,106.,Color(NAVY,.87))
+    stroke(45.,31.,45.,137.,tint,3.8)
+    pen(69.,57.,path.label+"   /   "+change,20,tint,zh)
+    pen(415.,57.,"%02d   /   %02d"%[trip.passed,path.chapters.size()-1],18,SOFT,NUM,2)
+    pen(69.,103.,info+"    "+focus,27,TEXT,WEN)
+    var status=kilometers if driving else ("%d 位入座"%trip.guests.seated if trip.state!="pause" else "停靠中")
+    pen(415.,103.,status,19,tint,zh,2)
+    var along=clampf(path.covered/path.total,.0,1.)
+    stroke(45.,137.,440.,137.,Color(CREAM,.27),2.)
+    stroke(45.,137.,45.+395.*along,137.,tint,3.)
+    for stop in path.chapters:
+        disc(Vector2(45.+395.*stop.dist/path.total,137.),3.8,TEXT if path.covered>=stop.dist-4. else Color(NAVY,.95))
+    if driving and not trip.cruise:
+        var cue="前方慢行" if path.remaining<35. else "沿线直行"
+        if path.remaining<10.:cue="在此停稳"
+        elif absf(path.turn)>.27:cue="前方左转" if path.turn>0. else "前方右转"
+        if trip.off_lane>6.:cue="驶回线路"
+        pen(62.,172.,cue,21,GOLD,zh,0,-1,true)
+        if path.distance<85. or trip.off_lane>6.:aim_world(path.current.p+Vector3.UP*1.93,path.distance)
+    var extras=""
+    if driving:extras="E  "+("继续" if trip.rider_pause else "暂停")+"      " if trip.cruise else "WASD  驾驶      "
+    elif layover:extras="C  观景      E  继续      "
+    pen(w-56.,h-51.,extras+"Q  "+("接手" if trip.cruise else "巡航")+"      V  座位      Z  "+("关闭语音" if trip.spoken else "语音")+"      X  结束",18,TEXT,zh,2,-1,true)
+    if trip.caption_left>.005:
+        var fade_in=smoothstep(.0,.28,trip.age-trip.last_guide)
+        var k=fade_in*smoothstep(.0,.57,trip.caption_left)
+        var y=h-202. if trip.view!=1 else 34.
+        var half=326. if trip.view==1 else 407.
+        var height=137. if trip.view==1 else 122.
+        wash(mx-half,y,half*2.,height,Color(NAVY,.84*k))
+        stroke(mx-half,y,mx-half,y+height,Color(tint,k),3.4)
+        pen(mx-half+26.,y+27.,trip.title,21,Color(tint,k),zh)
+        pen(mx+half-26.,y+27.,"舒适度   %d"%roundi(trip.ease),17,Color(SOFT,k),zh,2)
+        paragraph(mx-half+26.,y+62.,trip.text,half*2.-49.,20,Color(TEXT,k),WEN,29.)
+
 func dialogue():
     var msg=world.moments
     var count=msg.choices.size()

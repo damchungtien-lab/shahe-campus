@@ -99,6 +99,7 @@ func run(root,path):
         var reached=true
         if item.has("walkto"):reached=await walk_path(item.walkto,item.get("hurry",false))
         if item.has("follow"):await follow_course(item.follow)
+        if item.has("journey_to"):await ride_tour(item.journey_to,item.get("until",350.))
         if item.has("swimto"):await follow_swim(int(item.swimto))
         var start=p.position
         var ms=Time.get_ticks_msec()
@@ -114,6 +115,16 @@ func run(root,path):
             "barred":p.parkour.blocked,"vertical":p.velocity.y,"height":p.position.y,
             "last_vault":p.parkour.last_kind,"impact":p.parkour.last_impact,
             "support":p.parkour.hand_contact.length(),"vault_phase":p.parkour.phase})
+        var tour=world.tour
+        row.merge({"tour":tour.state,"drive_auto":tour.cruise,"tour_view":tour.view,"tour_shots":tour.lens.seen,"tour_scene":tour.lens.scene,
+            "tour_cut":tour.lens.running,"tour_stills":tour.stills,"trip_pics":world.journey.state.tour_pics.size(),"tour_stop":tour.route.segment,
+            "guests":tour.guests.seated if tour.guests else 0,"tour_count":tour.finish_count,"tour_board":tour.has_passengers,
+            "tour_pass":tour.passed,"tour_off":tour.off_lane,"tour_max":tour.off_max,"tour_lag":tour.slow_time,
+            "tour_arc":tour.route.axis,"tour_left":tour.route.remaining,"tour_dst":tour.route.distance,
+            "tour_bump":tour.bumps,"tour_comfort":tour.ease,"tour_ann":tour.beats,"tour_voice":not tour.voice.is_empty(),
+            "tour_tts":tour.spoken_lines,"door":tour.bus.aperture if is_instance_valid(tour.bus) else .0,
+            "grip_error":tour.bus.grip_error if is_instance_valid(tour.bus) else 0.,
+            "station":world.moments.seat_index,"tour_lines":world.journey.state.tour_lines.size(),"tour_time":tour.age,"tour_places":tour.visited,"visitors":world.journey.state.visitors})
         var court=world.athletics
         var orb=court.ball
         row.merge({"sport":court.kind,"court":court.court_id,"holding":court.owner_id,"last_touch":court.last_shooter,
@@ -275,6 +286,25 @@ func walk_path(points:Array,run_fast:bool)->bool:
     for id in controls:send_control(id,0.)
     Input.flush_buffered_events()
     return clear
+
+func ride_tour(stop:int,limit:float):
+    var tour=world.tour
+    var ticks=0
+    while tour.active and (stop<0 or tour.passed<stop) and ticks<limit*60:
+        await get_tree().physics_frame
+        ticks+=1
+        if ticks%240==0:
+            print("ROUTE %d %.1f  %s  %s    %.1f m/s, arc %.1f, left %.1f, off %.2f, bumps %d, %s"%[
+                tour.route.segment,tour.age,tour.state,str(p.global_position),p.ground_speed,tour.route.axis,
+                tour.route.remaining,tour.route.lateral,tour.bumps,tour.obstruction])
+            if tour.slow_time>2.8:
+                for ped in world.people.live:
+                    if ped.where.distance_to(p.global_position)<6.:
+                        print("BLOCK ",ped.index," ",ped.type," ",ped.where," dir ",ped.travel," speed ",ped.velocity," pause ",ped.pause," actual ",ped.actor.position)
+                for vehicle in world.traffic.cars:
+                    if vehicle.origin.distance_to(p.global_position)<9.:
+                        print("WAIT ",vehicle.id," ",vehicle.origin," head ",vehicle.head," speed ",vehicle.speed," yield ",vehicle.tour_wait)
+        if tour.state=="road" and not tour.cruise:break
 
 func follow_course(limit:float):
     var trial=world.course
