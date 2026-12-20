@@ -1,0 +1,17 @@
+[
+ {"id": "apron", "ticks": 40, "pos": [371, 0.19, 91], "heading": 90, "time": 16.5, "expect": {"mode": 0, "ground": true, "action": "flight_lesson"}},
+ {"id": "runway", "ticks": 41, "key": "E", "expect": {"mode": 3, "trainer": true, "throttle_pct": 0, "on_strip": true, "air_error": ""}},
+ {"id": "canopy", "ticks": 40, "keys": ["S"], "lens": {"angle": 135, "height": 2.7, "aim": 0.45, "range": 12.0, "fov": 40}, "expect": {"air_wheels": true, "speed": 0}},
+ {"id": "idle", "ticks": 82, "keys": ["S"], "expect": {"altitude": [0, 0.01], "air_wheels": true}},
+ {"id": "thrust", "ticks": 120, "keys": ["E"], "expect": {"throttle_pct": 100, "air_wheels": true, "speed": [4, 8]}},
+ {"id": "roll", "ticks": 280, "keys": [], "expect": {"speed": [18, 24], "air_wheels": true}},
+ {"id": "rotate", "ticks": 290, "keys": ["S"], "expect": {"air_wheels": false, "takeoff_count": 1, "altitude": [4.0, 29]}},
+ {"id": "gate", "ticks": 120, "keys": [], "expect": {"air_gate": 1, "air_error": ""}},
+ {"id": "controls", "ticks": 60, "key": "V", "keys": ["A"], "expect": {"cockpit": true, "air_bank": [-60, -25]}},
+ {"id": "pause", "ticks": 20, "key": "Escape", "keys": [], "expect": {"screen": "pause", "trainer": true, "air_bank": [-60, -25]}},
+ {"id": "resume", "ticks": 70, "key": "Escape", "expect": {"screen": "play", "air_error": ""}},
+ {"id": "save", "ticks": 20, "key": "F5", "expect": {"saved": true}},
+ {"id": "home", "ticks": 36, "key": "F", "expect": {"mode": 0, "trainer": false, "ground": true, "action": "flight_lesson"}},
+ {"id": "classic", "ticks": 44, "key": "3", "expect": {"mode": 3, "trainer": false, "model": "glider"}},
+ {"id": "club", "ticks": 42, "key": "3", "expect": {"mode": 0}}
+]

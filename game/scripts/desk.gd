@@ -7,7 +7,7 @@ const PAUSED=[
     ["继续漫游","continue"],["校园地图","map"],["来信与相册","journal"],["计时挑战","trials"],["保存旅程","save"],["设置","settings"],["操作指南","guide"],["回到标题","return"],["保存并离开","exit"]]
 const MAP_TABS=["地标","朋友","校园生活","校园各区","楼宇入口","可拾物品"]
 const LOG_TABS=["来信","相册","纪念章","足迹","观光车票","运动纪录"]
-const GUIDE_TABS=["漫游","交通与挑战","摄影与时间","潜水与动作","接驳与观光","球场","装备"]
+const GUIDE_TABS=["漫游","交通与挑战","摄影与时间","潜水与动作","接驳与观光","球场","装备","飞行社"]
 # [native world stop, index in LIVING]. The starting curb changes the chapter order.
 const STATIONS=[[0,5],[1,7],[4,6],[2,4],[3,8]]
 const PINS=[

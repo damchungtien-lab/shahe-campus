@@ -210,8 +210,9 @@ func _process(dt):
     var e_mode=hero.mode==1 and hero.vehicle.electric
     fade("engine",(.05+.047*smoothstep(0.,9.,speed))*active if hero.mode==2 else (.042*active*smoothstep(.2,5.,speed) if e_mode else .0),dt)
     loops.engine.pitch_scale=clampf(1.23+speed*.093,1.23,2.7) if e_mode else clampf(.62+speed*.052,.62,1.96)
-    fade("rotor",.084*active if flight else .0,dt)
-    loops.rotor.pitch_scale=.65+.021*speed
+    var rotor_on=flight and (not hero.school.active or not hero.school.m.failed)
+    fade("rotor",.084*active if rotor_on else .0,dt)
+    loops.rotor.pitch_scale=(.59+.93*hero.vehicle.rpm) if hero.school.active else .65+.021*speed
     fade("bus",.068 if world.screen=="bus" else .0,dt)
     var channel=radio if radio>=0 else (1 if flight or hero.mode==2 else (2 if env.darkness>.54 else 0))
     var mix=score*(.38 if world.screen=="title" else .186)

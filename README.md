@@ -13,9 +13,18 @@
 | 直接玩 | [下载 Shahe-v0.13.0-win64.zip](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.13.0/Shahe-v0.13.0-win64.zip)。完整解压后双击 `Shahe.exe`，保留同目录的 `Shahe.pck`。 |
 | 找其他版本或校验下载 | [全部发行版](https://github.com/damchungtien-lab/shahe-campus/releases) · [v0.13.0 校验文件](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.13.0/SHA256SUMS.txt) |
 | 继续开发 | [从源码运行](#从源码运行)。也可下载[含完整世界数据的源码包](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.13.0/Shahe-v0.13.0-source.zip)。 |
-| 已有本地构建 | 双击根目录的 `启动沙河.cmd`，优先启动 `build/WindLetters-0.13.0/`，其次检查 `build/WindLetters/`。 |
+| 已有本地构建 | 双击根目录的 `启动沙河.cmd`，优先启动 `build/WindLetters-0.14.0/`，其次检查 `build/WindLetters/`。 |
 
 Windows 10 / 11 64 位，需要支持 Vulkan 的显卡。首次启动会编译着色器。按 Esc 调整画质，卡顿时试试“均衡”和 85% 渲染比例。普通漫游可离线游玩。
+
+## 本地开发版 v0.14.0
+
+上方下载链接仍指向已发布的 v0.13.0。当前分支的本地构建可用 `启动沙河.cmd` 或 `build/WindLetters-0.14.0/Shahe.exe` 启动。
+
+- 室外按 **F3** 参加飞行社训练。按住 E 加油门，约 80 km/h 拉 S，离地约 12 米松开。A / D 转向，V 切座舱，B 练着陆，X 重试，F 退出。数字 3 保留遥控滑翔机。
+- 东篮球场按 **U** 捡球，按住 Y 运球，松开收球，K 传球。按住左键瞄准，绿区松手投篮，失手后可追篮板。
+- 通缉时巡警按视线和最后目击位置搜寻。步行站稳，空出双手，靠近巡警按住 **F4** 配合。可在手记查看记录。
+- 骑车时前后轮会碰墙。下车、起身前检查落脚点。纸箱可推到墙边。详见[校园行动计划与验证](docs/校园行动计划.md)。
 
 ## v0.13.0 新增玩法
 

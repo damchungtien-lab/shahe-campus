@@ -70,7 +70,7 @@ var last_position:=HOME
 var mark_seen:={}
 
 func empty()->Dictionary:
-    return {"condition":{},"inventory":{},"armory":{},"daily":{},"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{},"sections":{},"houses":{},"sessions":{},"pool_best":0.,"base_camp":[],"meals":0,"health":100.,"wanted":0,"alert_timer":.0,"peak_wanted":0,"injuries":0,"takeovers":0,"caught":0,"cooperated":0,"last_report":[],"shootaround":{},"fainted":0,"air_records":{},"jump_count":0,"sports":{},"tour_lines":{},"tour_pics":{},"tour_best":0,"tours":0,"visitors":0}
+    return {"condition":{},"inventory":{},"armory":{},"daily":{},"photos":[],"letters":{},"places":{},"badges":{},"best":{},"friends":{},"time":15.35,"weather":0,"day":1,"where":[HOME.x,HOME.y,HOME.z],"yaw":PI,"walk":[0.,0.,0.,0.],"seconds":0.,"hint":0,"delivery":0,"stamp":"","outfit":0,"area":"世纪之钟","waypoint":[],"marked":"","album_count":0,"drinks":0,"night":false,"swim":0.,"swum":{},"stars":{},"sections":{},"houses":{},"sessions":{},"pool_best":0.,"base_camp":[],"meals":0,"health":100.,"wanted":0,"alert_timer":.0,"peak_wanted":0,"injuries":0,"takeovers":0,"caught":0,"cooperated":0,"last_report":[],"pilot_log":{},"shootaround":{},"fainted":0,"air_records":{},"jump_count":0,"sports":{},"tour_lines":{},"tour_pics":{},"tour_best":0,"tours":0,"visitors":0}
 func initialize(root):
     world=root
     hero=root.player

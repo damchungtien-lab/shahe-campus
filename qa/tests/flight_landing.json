@@ -1,0 +1,12 @@
+[
+ {"id": "prep", "ticks": 35, "key": "F3", "expect": {"trainer": true}},
+ {"id": "final", "ticks": 50, "key": "B", "expect": {"landing_practice": true, "air_wheels": false, "air_flaps": true}},
+ {"id": "threshold", "ticks": 370, "keys": [], "expect": {"speed": [23, 30], "altitude": [1.0, 9.0]}},
+ {"id": "touch", "ticks": 200, "keys": ["Q"], "expect": {"air_wheels": true, "air_landed": true, "air_error": ""}},
+ {"id": "park", "ticks": 260, "keys": ["Space"], "expect": {"speed": 0, "air_stopped": true, "land_count": 1, "takeoff_count": 0}},
+ {"id": "book", "ticks": 45, "keys": [], "key": "F5", "expect": {"land_count": 1, "saved": true}},
+ {"id": "rerun", "ticks": 35, "key": "X", "expect": {"land_count": 1, "air_wheels": true, "air_landed": false, "air_flaps": false}},
+ {"id": "quit", "ticks": 46, "key": "F", "expect": {"ground": true, "mode": 0, "trainer": false}},
+ {"id": "guide", "ticks": 7, "keylist": ["F1", "Q"], "expect": {"screen": "guide", "tab": 7}},
+ {"id": "log", "ticks": 9, "keylist": ["Escape", "J", "Q"], "expect": {"screen": "journal", "tab": 5, "land_count": 1}}
+]

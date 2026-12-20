@@ -1,0 +1,10 @@
+[
+ {"id": "trainer", "ticks": 33, "key": "F3", "expect": {"trainer": true, "air_error": ""}},
+ {"id": "right_tip", "ticks": 370, "keys": ["E"], "partition": [-122, 1.4, 554, 0.08, 2.8, 0.25], "expect": {"air_error": "右翼碰撞", "speed": 0, "on_strip": true}},
+ {"id": "hold", "ticks": 17, "keys": ["1"], "expect": {"air_error": "右翼碰撞", "move": 0}},
+ {"id": "clear", "ticks": 18, "keys": [], "key": "X", "partition": [], "expect": {"air_error": "", "speed": 0, "trainer": true}},
+ {"id": "overrun", "ticks": 1060, "keys": ["E"], "expect": {"air_error": "冲出跑道", "air_wheels": true}},
+ {"id": "rearm", "ticks": 35, "key": "X", "keys": [], "expect": {"air_error": "", "throttle_pct": 0}},
+ {"id": "night", "ticks": 40, "keylist": ["F7", "F9"], "expect": {"air_error": ""}},
+ {"id": "home", "ticks": 37, "key": "Home", "expect": {"mode": 0, "trainer": false}}
+]

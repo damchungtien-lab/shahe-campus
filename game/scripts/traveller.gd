@@ -11,6 +11,7 @@ const CAR:=2
 const PLANE:=3
 const HOME=Vector3(2.65,.145,268.8)
 var world
+var school=preload("res://scripts/flight_school.gd").new()
 var road=preload("res://scripts/road_motion.gd").new()
 var parkour=preload("res://scripts/traversal.gd").new()
 var steps=preload("res://scripts/stair_motion.gd").new()
@@ -78,6 +79,7 @@ signal collided
 func initialise(root,camera:Camera3D):
     world=root
     space_check.setup(self)
+    school.setup(self)
     road.setup(root,self)
     parkour.setup(root,self)
     water.initialize(self,root)
@@ -213,6 +215,7 @@ func park_here():
     vehicle=null
 
 func _remove_vehicle():
+    if school.active:school.finish()
     stopping=false
     if vehicle:
         if mode==PLANE:
@@ -308,10 +311,15 @@ func dismount()->bool:
         return false
     stopping=false
     var prior=mode
+    var flying_lesson=school.active
     var out=global_position
     park_time=.0
     if prior==PLANE:
         out=return_location
+        if flying_lesson:
+            world.wings.ensure(out,true)
+            out=space_check.landing(out,out,.65)
+            if not out.is_finite():out=world.journey.landing(return_location)
         heading=saved_heading
         view_yaw=heading
         view_pitch=-.15
@@ -342,7 +350,8 @@ func dismount()->bool:
     rotation=Vector3(0,heading,0)
     reset_physics_interpolation()
     update_camera(.01,true)
-    if prior==PLANE:notice.emit("滑翔机已回收  ·  回到放飞处")
+    if flying_lesson:notice.emit("飞行训练已结束  ·  回到出发处")
+    elif prior==PLANE:notice.emit("滑翔机已回收  ·  回到放飞处")
     return true
 
 func seat_pose():
@@ -530,7 +539,8 @@ func _physics_process(dt):
         if ds>.0001:distance_moved+=ds
         return
     if mode==PLANE:
-        _fly(dt,turn,throttle,boost,handbrake)
+        if school.active:school.advance(dt,turn,-throttle,handbrake)
+        else:_fly(dt,turn,throttle,boost,handbrake)
     else:
         if mode==WALK:
             var intent=right(view_yaw)*direction.x+forward(view_yaw)*direction.y
@@ -740,6 +750,9 @@ func _process(dt):
 
 func update_camera(dt:float,snap:=false):
     if not is_inside_tree():return
+    if school.active and not photo:
+        school.camera(cam,dt,snap)
+        return
     if world.tour.active and world.tour.camera(cam,dt,snap):return
     var tilt:=view_pitch
     var dir=forward(view_yaw)*cos(tilt)+Vector3.UP*sin(tilt)

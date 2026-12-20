@@ -214,6 +214,11 @@ func athletic_records():
         pen(x,top+472.,labels[i],22,CELADON,zh)
         pen(x+410.,top+469.,figures[i],35,GOLD,NUM,2)
         stroke(x,top+515.,x+410.,top+515.,Color(CELADON,.22))
+    var air=player.school.log_book()
+    pen(left,top+560.,"飞行社",20,GOLD)
+    var best="%.1f s"%air.best if air.has("best") else "—"
+    var text="起飞 %d 次       着陆 %d 次（含练习 %d 次）       环校 %d 圈       最快 %s"
+    pen(left+1398.,top+560.,text%[air.get("takeoffs",0),air.get("landings",0),air.get("practice",0),air.get("circuits",0),best],20,TEXT,zh,2)
     footer([["Q / E","分类"],["ESC","返回"]])
 
 func letters():

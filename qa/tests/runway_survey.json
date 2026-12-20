@@ -1,0 +1,6 @@
+[
+ {"id": "level", "ticks": 55, "pos": [-202, 0.27, 550], "heading": 90, "check_strip": true, "time": 16.4, "expect": {"runway_samples": 505, "clear_samples": 505, "runway_delta": [0, 0.025]}},
+ {"id": "strip", "ticks": 8, "lens": {"angle": -75, "height": 8, "aim": 2.5, "range": 14.8, "fov": 63}, "expect": {}},
+ {"id": "ahead", "ticks": 8, "lens": {"angle": 180, "height": 74, "aim": 0, "range": 48, "fov": 60, "at": [0, 0, 550]}, "expect": {}},
+ {"id": "approach", "ticks": 8, "lens": {"angle": -90, "height": 12, "aim": 0, "range": 37, "fov": 65, "at": [230, 0, 550]}, "expect": {}}
+]

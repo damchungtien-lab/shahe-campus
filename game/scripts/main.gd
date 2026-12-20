@@ -278,6 +278,7 @@ func to_title():
         traffic.player_aboard=null
         player.collision_layer=1
     if projection:projection.stop()
+    if player.school.active:player._remove_vehicle()
     player.hide()
     if player.in_seat:player.stand(true)
     moments.finale=.0
@@ -468,6 +469,7 @@ func _input(e):
             if k==KEY_SPACE:player.parkour.climb.command="up"
             if k==KEY_X:player.parkour.climb.command="drop"
         return
+    if screen=="play" and player.school.active and player.school.input(k):return
     match k:
         KEY_ESCAPE:open_page("pause")
         KEY_F1:open_page("guide")
@@ -501,6 +503,7 @@ func _input(e):
                 moments.use_ride()
     if screen!="play":return
     match k:
+        KEY_F3:player.school.start()
         KEY_SPACE:player.jump_pending=true
         KEY_C:
             if not course.running:player.change_height(not player.crouching)

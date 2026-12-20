@@ -197,13 +197,14 @@ func start_book(title:String,sup:String,tabs:Array=[]):
     pen(mx-655,my-380,title,38,TEXT,WEN)
     pen(mx-652,my-348,sup,16,CELADON,NUM)
     if not tabs.is_empty():
-        var x=mx+566-tabs.size()*143
+        var pitch=minf(143.,1032./tabs.size())
+        var x=mx+566-tabs.size()*pitch
         for i in tabs.size():
             var c=GOLD if i==tab else SOFT
-            pen(x+70,my-370,tabs[i],21,c,null,1)
-            if i==tab:stroke(x+17,my-333,x+122,my-333,GOLD,3.)
-            button(x,my-406,140,75,"tab",i)
-            x+=143
+            pen(x+pitch*.5,my-370,tabs[i],21,c,null,1)
+            if i==tab:stroke(x+17,my-333,x+pitch-17,my-333,GOLD,3.)
+            button(x,my-406,pitch-3.,75,"tab",i)
+            x+=pitch
     cap(mx+608,my-370,"ESC","返回")
     button(mx+596,my-408,143,79,"back")
 func footer(items:Array):

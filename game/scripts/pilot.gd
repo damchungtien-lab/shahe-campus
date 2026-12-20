@@ -49,6 +49,27 @@ func patrol_motion(sample:Dictionary):
 
 # Signed clearance between the closest finger and an approximate sleeve
 # capsule. This remains measurable when the first-person mesh is hidden.
+func check_strip(row):
+    var space=p.get_world_3d().direct_space_state
+    var found=0
+    var clear=0
+    var lo=INF
+    var hi=-INF
+    for x in range(-250,251,5):
+        for dz in [-12,-6,0,6,12]:
+            var point=Vector3(x,0,550+dz)
+            var q=PhysicsRayQueryParameters3D.create(point+Vector3.UP*14.,point-Vector3.UP*2.,1|4|8,[p.get_rid()])
+            var hit=space.intersect_ray(q)
+            if hit:
+                found+=1
+                lo=minf(lo,hit.position.y)
+                hi=maxf(hi,hit.position.y)
+                if hit.position.y<.35 and hit.normal.y>.99:clear+=1
+    row.runway_samples=found
+    row.clear_samples=clear
+    row.runway_delta=hi-lo if found else -1.
+    row.strip_height=hi if found else -1.
+
 func check_hoops(row):
     var space=p.get_world_3d().direct_space_state
     var probe=PhysicsShapeQueryParameters3D.new()
@@ -258,6 +279,8 @@ func run(root,path):
             "keys_view":instrument.angle,"take":instrument.rec,"playback":instrument.replay,
             "events":instrument.score.size(),"octave":instrument.shift,"exported":not instrument.saved_file.is_empty()})
         if item.get("check_hoops",false):check_hoops(row)
+        if item.get("check_strip",false):check_strip(row)
+        row.merge(p.school.inspect())
         row.merge(world.hands.inspect())
         row.merge(world.hands.basketball.inspect())
         row.crouching=p.crouching
@@ -332,7 +355,7 @@ func run(root,path):
         row.merge(life.patrol.pulse.inspect())
         row.merge(world.furniture.inspect())
         row.merge({"dents":car.bent_panels if car else 0,"lamps_out":car.lamps_out.size() if car else 0,
-            "crumple":car.crumple if car else .0,"unique_skin":car!=null and car.body.mesh!=car.Shapes.get_model(car.source)})
+            "crumple":car.crumple if car else .0,"unique_skin":car!=null and not p.school.active and car.body.mesh!=car.Shapes.get_model(car.source)})
         if watch:
             row.merge(motion)
             row.unit=life.patrol.team.map(func(a):return [a.body.position.x,a.body.position.y,a.body.position.z,a.jogging])
