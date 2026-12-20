@@ -232,7 +232,9 @@ func change(id:String):
     if athletics.active and id!="play":
         athletics.pressed=0
         athletics.charge=.0
-    if id!="play":armory.cease()
+    if id!="play":
+        armory.cease()
+        if hands and hands.basketball.pressed:hands.end_action()
     if id in ["bus","photo","talk","piano"]:armory.holster()
     screen=id
     frozen=not id in ["play","bus","title"]

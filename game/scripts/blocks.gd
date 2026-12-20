@@ -44,6 +44,21 @@ static func read_into(root: Node3D, path: String, materials: Array) -> Array:
 static func position3(row: Array) -> Vector3:
     return Vector3(row[0],row[1],row[2])
 
+# The source archive bounds the hoop by a single filled box. Give the
+# free-roam rigid ball the same opening as the organised basketball game.
+const HOOP_PARTS=16
+const HOOP_RADIUS=.239
+
+static func hoop(body:StaticBody3D,at:Vector3,wire:CapsuleShape3D):
+    for i in HOOP_PARTS:
+        var angle=TAU*(i+.5)/HOOP_PARTS
+        var radial=Vector3(sin(angle),0,cos(angle))
+        var basis=Basis(Vector3.UP,Vector3.UP.cross(radial),-radial)
+        var center=at+radial*HOOP_RADIUS*cos(PI/HOOP_PARTS)
+        var k=body.create_shape_owner(body)
+        body.shape_owner_set_transform(k,Transform3D(basis,center))
+        body.shape_owner_add_shape(k,wire)
+
 static func colliders(root:Node3D, metadata:Dictionary, replaced:Dictionary={}):
     var solid := StaticBody3D.new()
     solid.name = "Solids"
@@ -56,10 +71,16 @@ static func colliders(root:Node3D, metadata:Dictionary, replaced:Dictionary={}):
     var bounds=metadata.get("shore_range",[0,0])
     var skip={}
     for h in metadata.get("houses",[]):skip[int(h.collider)]=true
+    var wire=CapsuleShape3D.new()
+    wire.radius=.022
+    wire.height=2.*HOOP_RADIUS*sin(PI/HOOP_PARTS)+2.*wire.radius
     var columns=metadata.hit+metadata.get("indoor_hits",[])
     for i in columns.size():
         if skip.has(i) or replaced.has(i):continue
         var row=columns[i]
+        if row[3]==.48 and row[4]==.068 and row[5]==.477 and absf(row[1]-3.13)<.001:
+            hoop(solid,position3(row)+Vector3.UP*.02,wire)
+            continue
         var body=water if i>=bounds[0] and i<bounds[1] else solid
         var shape := BoxShape3D.new()
         shape.size = Vector3(row[3],row[4],row[5])

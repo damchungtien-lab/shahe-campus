@@ -321,6 +321,7 @@ func ambient_ui():
     if player.crouching and not player.parkour.active:tips="C   站起       WASD   蹲行"
     if player.water.active:tips="Q   下潜      E   上浮      SHIFT   加速      空格   蹬水      F   回岸"
     if world.hands.hint!="":tips=world.hands.hint
+    if world.hands.held and world.hands.held.kind=="ball":practice_meter()
     if world.daily.open:tips="F2   收伞      "+tips
     if player.parkour.climb.stage=="hang":
         tips="握力  %d 秒      A / D   横移      SPACE   攀上或翻墙      X   松手"%ceili(player.parkour.climb.grip)
@@ -336,6 +337,33 @@ func ambient_ui():
     race_time()
     status()
     popups()
+func practice_meter():
+    var ball=world.hands.basketball
+    var state=world.hands.action
+    if state=="dribble":
+        pen(mx+128.,my+104.,"运球  %d"%ball.dribbles,20,CREAM,zh,0,-1,true)
+        return
+    if not state in ["aim_ball","release_ball"]:return
+    var point=ball.target
+    var cam=world.camera
+    var label="自由投篮"
+    if point.is_finite() and not cam.is_position_behind(point):
+        var loc=cam.unproject_position(point)
+        var dist=(point-player.position).slide(Vector3.UP).length()
+        var radius=clampf(166./maxf(1.,dist),13.,43.)
+        ring(loc,radius+2.,Color(OIL,.68),3.)
+        ring(loc,radius,Color(CELADON,.88),2.)
+        label=("三分" if dist>=6.75 else "两分")+"    %.1f 米"%dist
+    var x=mx+106.
+    var y=my+67.
+    wash(x,y,219.,73.,Color(OIL,.88))
+    pen(x+13.,y+22.,label,19,TEXT)
+    pen(x+205.,y+21.,"%d / %d"%[ball.stats.made,ball.stats.attempts],18,GOLD,NUM,2)
+    var bar=x+14.
+    wash(bar,y+48.,190.,6.,FAINT)
+    wash(bar+190.*ball.LOW,y+45.,190.*(ball.HIGH-ball.LOW),12.,CELADON)
+    wash(bar+190.*ball.power-1.75,y+40.,3.5,22.,CREAM)
+
 func equipment(kit):
     var i=kit.active
     if kit.inspect_left>.0:return

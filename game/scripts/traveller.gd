@@ -67,6 +67,7 @@ var wheel_drag:=0.
 var ground_mat_id:=0
 var pose_height:=0.
 var audience:=0.
+var shot_view:=.0
 var no_auto:=false
 signal notice(message)
 signal moved(mode,metres)
@@ -566,7 +567,7 @@ func _physics_process(dt):
             velocity.x=hvel.x
             velocity.z=hvel.z
             ground_speed=hvel.length()
-            if world.armory.active>=0:
+            if world.armory.active>=0 or world.hands.action in ["aim_ball","release_ball"]:
                 heading=rotate_toward(heading,view_yaw,dt*18.)
             elif intent.length_squared()>.015:
                 var target_angle=atan2(intent.x,intent.z)
@@ -759,6 +760,13 @@ func update_camera(dt:float,snap:=false):
         boom=lerpf(boom,1.46,focus)
         side=lerpf(side,.516,focus)
         pivot.y+=.149*focus
+    var sight=mode==WALK and not fps_cam and not photo and world.hands.action in ["aim_ball","release_ball"]
+    shot_view=move_toward(shot_view,1. if sight else .0,dt*(4.4 if sight else 2.1))
+    if shot_view>.0 and mode==WALK and not fps_cam and not photo:
+        var weight=smoothstep(.0,1.,shot_view)
+        side+=.62*weight
+        pivot.y+=.35*weight
+        boom+=.34*weight
     if world.athletics.active and mode==WALK:
         var action=world.athletics
         boom=zoom*(5.47 if action.is_net() else 4.64)

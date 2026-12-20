@@ -1,0 +1,8 @@
+[
+ {"id": "court", "ticks": 40, "pos": [263.8, 0.21, 163.55], "heading": 0, "time": 16.5, "expect": {"near_prop": "ball", "ground": true}},
+ {"id": "pickup", "ticks": 54, "key": "U", "expect": {"carried": "ball", "manual": ""}},
+ {"id": "push", "ticks": 13, "keys": ["Y"], "expect": {"manual": "dribble", "free_ball": true}},
+ {"id": "lose", "ticks": 41, "keys": ["Y", "Shift", "W"], "expect": {"lost_balls": 1, "carried": "", "manual": ""}},
+ {"id": "noRecall", "ticks": 49, "keys": [], "expect": {"lost_balls": 1, "carried": "", "manual": ""}},
+ {"id": "noDuplicates", "ticks": 32, "key": "O", "expect": {"packed": 0, "carried": ""}}
+]

@@ -1,0 +1,10 @@
+[
+ {"id": "court", "ticks": 40, "pos": [263.8, 0.21, 163.55], "heading": 0, "time": 16.5, "expect": {"near_prop": "ball", "ground": true}, "observe_prop": "court.ball"},
+ {"id": "pickup", "ticks": 54, "key": "U", "expect": {"carried": "ball", "manual": ""}, "observe_prop": "court.ball"},
+ {"id": "focus", "ticks": 25, "click": [800, 450], "pressed": true, "look": [266.875, 3.15, 170.43333], "expect": {"manual": "aim_ball", "rim_lock": true}, "observe_prop": "court.ball"},
+ {"id": "green", "ticks": 16, "lens": {"angle": 50, "height": 1.34, "aim": 1.05, "range": 3.82}, "expect": {"rim_lock": true, "shot_power": [0.64, 0.74]}, "observe_prop": "court.ball"},
+ {"id": "release", "ticks": 12, "click": [800, 450], "pressed": false, "expect": {"attempts": 1, "carried": "", "shooting": true, "rim_lock": false}, "observe_prop": "court.ball"},
+ {"id": "flight", "ticks": 39, "pitch": 9, "expect": {"shooting": true, "field_goals": 0, "prop_y": [3.55, 5.86]}, "observe_prop": "court.ball"},
+ {"id": "three", "ticks": 55, "expect": {"field_goals": 1, "practice_points": 3, "streak": 1, "shooting": false}, "observe_prop": "court.ball"},
+ {"id": "once", "ticks": 77, "key": "F5", "expect": {"field_goals": 1, "practice_points": 3, "attempts": 1}, "observe_prop": "court.ball"}
+]

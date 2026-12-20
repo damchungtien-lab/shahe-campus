@@ -28,6 +28,7 @@ const CAPACITY=6
 var bag=[]
 var spent=[]
 var selected_item
+var basketball=preload("res://scripts/pickup_ball.gd").new()
 var gym=preload("res://scripts/training_yard.gd").new()
 var guarding:=false
 var buffered:=false
@@ -59,6 +60,7 @@ func setup(root):
     hero=root.player
     process_physics_priority=12
     add_child(gym)
+    basketball.setup(self)
 
 func reset():
     interrupt()
@@ -78,6 +80,7 @@ func reset():
                 props.append(prop)
     else:
         for prop in props:prop.restore()
+    basketball.reset()
     load_items(world.journey.state.inventory)
     last=null
     hits=0
@@ -200,6 +203,7 @@ func eligible()->bool:
 
 func input(e)->bool:
     if not eligible():return false
+    if held and held.kind=="ball" and basketball.input(e):return true
     var cmd=""
     if e is InputEventKey and e.pressed and not e.echo:
         var code=e.physical_keycode if e.physical_keycode else e.keycode
@@ -216,6 +220,7 @@ func input(e)->bool:
     return true
 
 func end_action():
+    basketball.interrupt()
     if held and held.kind=="water":held.open_lid(.0)
     action=""
     if straighten and hero.crouching:hero.change_height(false)
@@ -229,6 +234,7 @@ func interrupt():
     if hero and hero.parkour.climb.stage=="":hero.figure.manual_grip=Vector2(-1.,-1.)
     hint=""
     nearby=null
+    if basketball.free:held=null
     end_action()
     if held:drop(hero.velocity)
 
@@ -296,7 +302,7 @@ func sweep_query():
 func limit_walk(v:Vector3,dt:float)->Vector3:
     var planar=Vector3(v.x,0,v.z)
     if action=="lift":return UP*v.y
-    if not held or planar.length_squared()<.0001:return v
+    if basketball.free or not held or planar.length_squared()<.0001:return v
     var query=sweep_query()
     query.motion=planar*dt
     var safe=get_world_3d().direct_space_state.cast_motion(query)[0]
@@ -466,10 +472,11 @@ func _physics_process(dt:float):
     if not world:return
     var paused=world.frozen or not world.journey.active
     for obj in props:
-        if obj.visible and obj!=held:obj.pause_motion(paused)
+        if obj.visible and (obj!=held or basketball.free):obj.pause_motion(paused)
     if paused:
         request=""
         return
+    basketball.track(dt)
     var available=eligible() and world.screen=="play"
     if not available:interrupt()
     nearby=null
@@ -497,7 +504,7 @@ func _physics_process(dt:float):
     gym.tick(self,dt)
     if action=="jab":jab()
     elif action=="sip":world.daily.taps.sip(elapsed)
-    elif held:carry(dt)
+    elif held:basketball.controls(dt)
     elif guarding:guard_pose()
     var grip=Vector2(-1.,-1.)
     if action=="jab" or guarding:grip=Vector2(1.1,1.1)
@@ -508,6 +515,10 @@ func _physics_process(dt:float):
     hero.figure.manual_grip=grip
     if action=="sip":hint="正在捧水喝      移动中断"
     elif action=="refill":hint="正在接水      移动或 X   中断"
+    elif held and held.kind=="ball":
+        if action=="dribble":hint="连续运球   ·   松开 Y 收球      X   松手"
+        elif action=="aim_ball":hint="瞄向篮筐   ·   绿区松开左键投篮      X   松手"
+        else:hint="篮球      按住 Y 运球      长按左键投篮      K 传球      O 背包      U 放下"
     elif held:
         var use=Prop.USE[held.kind]
         hint=held.label+"      O   背包      U   放下      X   松手      左键 / K   "+use

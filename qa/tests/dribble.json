@@ -1,0 +1,13 @@
+[
+ {"id": "court", "ticks": 40, "pos": [263.8, 0.21, 163.55], "heading": 0, "time": 16.5, "expect": {"near_prop": "ball", "ground": true}},
+ {"id": "pickup", "ticks": 54, "key": "U", "expect": {"carried": "ball", "manual": ""}},
+ {"id": "start", "ticks": 15, "keys": ["Y"], "lens": {"angle": 50, "height": 1.34, "aim": 1.05, "range": 3.82}, "expect": {"manual": "dribble", "free_ball": true}},
+ {"id": "pause", "ticks": 39, "key": "Escape", "expect": {"screen": "pause", "manual": "dribble"}},
+ {"id": "resume", "ticks": 12, "key": "Escape", "lens": {"angle": 50, "height": 1.34, "aim": 1.05, "range": 3.82}, "expect": {"screen": "play"}},
+ {"id": "repeat", "ticks": 156, "lens": {"angle": 50, "height": 1.34, "aim": 1.05, "range": 3.82}, "expect": {"dribbles": [3, 8], "manual": "dribble", "lost_balls": 0}},
+ {"id": "gather", "ticks": 68, "keys": [], "expect": {"carried": "ball", "manual": "", "free_ball": false, "lost_balls": 0}},
+ {"id": "walking", "ticks": 65, "keys": ["W", "Y"], "lens": {"angle": 50, "height": 1.34, "aim": 1.05, "range": 3.82}, "expect": {"move": [1.5, 2.6], "manual": "dribble", "lost_balls": 0}},
+ {"id": "moveWithIt", "ticks": 67, "lens": {"angle": 50, "height": 1.34, "aim": 1.05, "range": 3.82}, "expect": {"move": [1.6, 2.6], "dribbles": [5, 13], "manual": "dribble"}},
+ {"id": "collect", "ticks": 60, "keys": ["W"], "expect": {"carried": "ball", "manual": "", "lost_balls": 0}},
+ {"id": "pass", "ticks": 31, "key": "K", "keys": [], "expect": {"carried": "", "prop_passes": 1}}
+]

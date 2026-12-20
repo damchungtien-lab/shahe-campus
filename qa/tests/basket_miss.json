@@ -1,0 +1,7 @@
+[
+ {"id": "court", "ticks": 40, "pos": [263.8, 0.21, 163.55], "heading": 0, "time": 16.5, "expect": {"near_prop": "ball", "ground": true}},
+ {"id": "pickup", "ticks": 54, "key": "U", "expect": {"carried": "ball", "manual": ""}},
+ {"id": "long", "ticks": 74, "click": [800, 450], "pressed": true, "look": [266.875, 3.15, 170.43333], "expect": {"rim_lock": true, "shot_power": 1}},
+ {"id": "release", "ticks": 16, "click": [800, 450], "pressed": false, "expect": {"attempts": 1, "carried": "", "shooting": true}},
+ {"id": "miss", "ticks": 235, "expect": {"field_goals": 0, "attempts": 1, "streak": 0, "practice_points": 0, "shooting": false}}
+]

@@ -201,6 +201,10 @@ func athletic_records():
             var dash=(stat=="longest" and i<2) or row.is_empty()
             pen(left+columns[j+1],y,"—" if dash else str(number),26,SOFT if dash else (tint if j==1 else TEXT),NUM,2)
     stroke(left,top+392.,left+1398.,top+392.,Color(CELADON,.181))
+    var practice=stats.shootaround
+    pen(left,top+426.,"自由投篮",20,GOLD)
+    var tally="进球 %d / %d       累计 %d 分       最多连中 %d 球"%[practice.made,practice.attempts,practice.points,practice.best]
+    pen(left+1398.,top+426.,tally,20,TEXT,zh,2)
     var longest=.0
     for x in stats.air_records.values():longest=maxf(longest,x)
     var labels=["泳池最快","最远飞跃","车辆腾跃"]

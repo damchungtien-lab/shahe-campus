@@ -49,6 +49,28 @@ func patrol_motion(sample:Dictionary):
 
 # Signed clearance between the closest finger and an approximate sleeve
 # capsule. This remains measurable when the first-person mesh is hidden.
+func check_hoops(row):
+    var space=p.get_world_3d().direct_space_state
+    var probe=PhysicsShapeQueryParameters3D.new()
+    probe.shape=SphereShape3D.new()
+    probe.shape.radius=.12
+    probe.motion=Vector3.DOWN*.6
+    probe.collision_mask=1
+    row.open_hoops=0
+    row.solid_rims=0
+    for c in world.athletics.courts:
+        if c[0]!="basket":continue
+        for end in [-1,1]:
+            var at=Vector3(c[1],3.15,c[3])+p.forward(c[4])*(c[6]*.5-1.55)*end
+            probe.transform=Transform3D(Basis.IDENTITY,at+Vector3.UP*.3)
+            if space.cast_motion(probe)[0]>.999:row.open_hoops+=1
+            for side in 8:
+                # Offset the eight drop points by half a step so the initial
+                # sphere does not already intersect the backboard.
+                var hit=at+p.forward((side+.5)*PI/4.)*.239
+                probe.transform=Transform3D(Basis.IDENTITY,hit+Vector3.UP*.3)
+                if space.cast_motion(probe)[0]<.5:row.solid_rims+=1
+
 func sleeve_gap(officer)->float:
     var rig=officer.person.rig
     var subject=p.figure.rig
@@ -235,7 +257,9 @@ func run(root,path):
             "range":instrument.played.size(),"held":instrument.down.size(),"pedal":instrument.pedal,
             "keys_view":instrument.angle,"take":instrument.rec,"playback":instrument.replay,
             "events":instrument.score.size(),"octave":instrument.shift,"exported":not instrument.saved_file.is_empty()})
+        if item.get("check_hoops",false):check_hoops(row)
         row.merge(world.hands.inspect())
+        row.merge(world.hands.basketball.inspect())
         row.crouching=p.crouching
         row.foot_x=p.position.x
         row.foot_z=p.position.z
@@ -246,6 +270,7 @@ func run(root,path):
                 row.prop_push=Vector2(obj.position.x-obj.home.x,obj.position.z-obj.home.z).length()
                 row.prop_clearance=(obj.position-p.position).dot(p.forward(p.heading))
                 row.item_speed=obj.linear_velocity.length()
+                row.prop_v=[obj.linear_velocity.x,obj.linear_velocity.y,obj.linear_velocity.z]
         if divider:
             var probe=PhysicsShapeQueryParameters3D.new()
             probe.shape=p.collider.shape
