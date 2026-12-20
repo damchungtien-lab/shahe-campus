@@ -89,7 +89,7 @@ var boot_args:PackedStringArray
 var recovering:=false
 
 func bind_inputs():
-    for pair in [["forward",KEY_W],["back",KEY_S],["left",KEY_A],["right",KEY_D],["sprint",KEY_SHIFT],["jump",KEY_SPACE],["ascend",KEY_E],["descend",KEY_Q],["stroll",KEY_CTRL],["guard",KEY_Y]]:
+    for pair in [["forward",KEY_W],["back",KEY_S],["left",KEY_A],["right",KEY_D],["sprint",KEY_SHIFT],["jump",KEY_SPACE],["ascend",KEY_E],["descend",KEY_Q],["stroll",KEY_CTRL],["guard",KEY_Y],["cooperate",KEY_F4]]:
         if not InputMap.has_action(pair[0]):InputMap.add_action(pair[0])
         var key=InputEventKey.new()
         key.physical_keycode=pair[1]

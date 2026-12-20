@@ -294,6 +294,15 @@ func run(root,path):
             "npc_head_at":[post.down.head_at.x,post.down.head_at.y,post.down.head_at.z] if post else [],
             "fall_clear_wait":struck.wait_for_space if struck else .0,"pack_floor":struck.pack_floor if struck else .0,
             "face_down":struck.face_down if struck else false,"npc_fall_stage":post.down.stage if post else "","npc_face_down":post.down.face_down if post else false})
+        var search=life.patrol.search
+        row.sighted=search.sighted
+        row.searching=search.searching()
+        row.clue_x=search.clue.x if search.clue.is_finite() else .0
+        row.alert_left=life.hold
+        row.hands_up=search.hands_up
+        row.voluntary=album.cooperated
+        var skeleton=p.figure.rig
+        row.both_raised=[5,11].all(func(j):return skeleton.get_bone_global_pose(j+2).origin.y>skeleton.get_bone_global_pose(j).origin.y+.19)
         row.merge({"health":life.hp,"wanted":life.stars,"reason":life.last_reason,"cause":life.last_cause,"arrests":album.caught,"injured":album.fainted,"recovery":life.recovery,"wardens":life.patrol.team.size(),"runners":life.patrol.team.filter(func(a):return a.on_bike).size(),"pressure":life.patrol.pinch,"distance":minf(1000.,life.patrol.nearest),"body_hits":life.walker_contacts,"bump":life.crowd_contacts,"collision":life.car_contacts,"traffic_hits":life.traffic_contacts,"integrity":car.integrity if car else 0.,"hurt":world.people.live.filter(func(x):return x.hurt>.0).size()})
         row.merge(life.patrol.pulse.inspect())
         row.merge(world.furniture.inspect())

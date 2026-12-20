@@ -48,6 +48,7 @@ func attach(a):
     a.projector.hide()
 
 func ready_for_shot(patrol,a)->bool:
+    if patrol.search.cooperating:return false
     var hero=patrol.hero
     if not is_instance_valid(a.body) or a.down or a.stagger>.0 or a.on_bike:return false
     var to=hero.global_position-a.body.global_position

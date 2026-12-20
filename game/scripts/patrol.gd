@@ -25,6 +25,7 @@ var nearest:=1000.
 var route_total:=0
 var active:=false
 var rest:=.0
+var search=preload("res://scripts/patrol_search.gd").new()
 var pulse=preload("res://scripts/patrol_pulse.gd").new()
 
 class Steward:
@@ -48,6 +49,7 @@ class Steward:
     var on_bike:=false
     var wait:=.0
     var plan:=.0
+    var reached:=.0
     var lag:=.0
     var elapsed:=.0
     var id=0
@@ -71,6 +73,7 @@ func setup(root,manager):
 
 func reset():
     pulse.reset()
+    search.reset()
     for a in team:
         if is_instance_valid(a.body):a.body.queue_free()
     team.clear()
@@ -105,7 +108,7 @@ func ground(test:Vector3)->Vector3:
     return result.position+Vector3.UP*.012
 
 func arrive():
-    var loc=hero.global_position
+    var loc=search.clue
     var place=Vector3.INF
     var distance=16.3+team.size()*3.1
     var best=-INF
@@ -214,6 +217,18 @@ func bypass_direction(a,here:Vector3,goal:Vector3,dt:float,intent:Vector3)->Vect
                 best=cost
                 a.bypass=p
         if a.bypass.is_finite():break
+    # Very close to opposite faces of a wide bench, neither corner
+    # sees both endpoints. Go to the near corner and replan from there.
+    if not a.bypass.is_finite() and here.distance_squared_to(goal)<10.:
+        for width in [1.06,1.68,2.31]:
+            for side in [1.,-1.]:
+                var first=here+across*width*side
+                var second=goal+across*width*side
+                if not foot_path(here,first) or not foot_path(first,second) or not foot_path(second,goal):continue
+                if not hero._can_fit(first,false,a.heading) or not hero._can_fit(second,false,a.heading):continue
+                a.bypass=first
+                break
+            if a.bypass.is_finite():break
     if not a.bypass.is_finite():return intent
     detours+=1
     a.bypass_time=1.1
@@ -226,9 +241,9 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
     a.bumped=maxf(.0,a.bumped-dt)
     var here=a.body.position
     var dist=here.distance_to(loc)
-    var goal=loc+Vector3(hero.velocity.x,0,hero.velocity.z)*(.25 if dist>5.1 else .0)
+    var goal=loc+Vector3(hero.velocity.x,0,hero.velocity.z)*(.25 if search.sighted and dist>5.1 else .0)
     var waiting=game.response.at_scene(hero)
-    var avoiding=hero.mode in [1,2] and absf(hero.ground_speed)>1.16
+    var avoiding=search.sighted and hero.mode in [1,2] and absf(hero.ground_speed)>1.16
     var lanes=hero.right(hero.heading)
     var side=lanes.dot(here-loc)
     var away=signf(side) if absf(side)>.13 else (-1. if a.id%2 else 1.)
@@ -318,6 +333,16 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
     var velocity=hero.forward(a.heading)*a.jogging+a.kick
     velocity.y=-.27 if a.body.is_on_floor() else a.body.velocity.y-20.*dt
     a.kick=a.kick.move_toward(Vector3.ZERO,dt*12.)
+    # Steering a search around the last sighting must not let a runner
+    # pass straight through a stationary player hidden by a cloud.
+    if not search.sighted and hero.mode==0 and absf(hero.position.y-here.y)<1.34:
+        var offset=floor_vector(hero.position,here)
+        var gap=offset.length()
+        if gap>.001 and gap<1.14:
+            var normal=offset/gap
+            var closing=-velocity.dot(normal)
+            var permitted=maxf(.0,gap-.64)/dt
+            if closing>permitted:velocity+=normal*(closing-permitted)
     a.body.velocity=velocity
     a.body.move_and_slide()
     var rate=floor_vector(here,a.body.position).length()/maxf(.001,dt)
@@ -341,7 +366,7 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
     dist=here.distance_to(loc)
     var reach=(2.77 if hero.mode==2 else 1.52)+(.34 if a.on_bike else .0)
     var touches=absf(side)<(1.44 if hero.mode==2 else .78)
-    if dist<reach and not a.down and a.stagger<=0. and rest<=0. and not hero.street.active:
+    if search.sighted and dist<reach and not a.down and a.stagger<=0. and rest<=0. and not hero.street.active:
         var impact=absf(hero.ground_speed)
         if touches and impact>4.1 and hero.mode in [1,2] and a.bumped<=.0:
             a.bumped=2.1
@@ -349,7 +374,7 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
             a.kick=floor_vector(loc,a.body.position).normalized()*minf(7.,impact*.68)
             game.impact_vehicle(impact,1.)
             game.incident(1,"撞到巡逻队")
-        elif impact<3.89 and not a.on_bike and not game.down and game.clear_line(here+Vector3.UP,loc+Vector3.UP,5):
+        elif impact<3.89 and absf(here.y-loc.y)<.79 and not a.on_bike and not game.down and search.sees(self,a) and game.clear_line(here+Vector3.UP,loc+Vector3.UP,5):
             if (hero.mode!=0 or foot_path(here,loc)) and hero.forward(a.heading).dot(floor_vector(here,loc).normalized())>.64:
                 if not leading or a==escort or (leading!=escort and dist<leading.body.position.distance_to(loc)):leading=a
     return dist
@@ -360,7 +385,7 @@ func present_team(dt:float,loc:Vector3,waiting:bool):
     if leading:escort=leading
     if escort and (not team.has(escort) or escort.down or escort.stagger>.0 or escort.body.position.distance_to(loc)>3.22):
         escort=null
-    if not escort and nearest<2.65:
+    if search.sighted and not escort and nearest<2.65:
         for a in team:
             if a.on_bike or a.down or a.stagger>.0:continue
             if a.body.position.distance_to(loc)<2.65 and (not escort or a.body.position.distance_to(loc)<escort.body.position.distance_to(loc)):escort=a
@@ -368,7 +393,7 @@ func present_team(dt:float,loc:Vector3,waiting:bool):
     for a in team:
         if a!=escort and a.gesture.signal_weight>.05:changing=true
     for a in team:
-        var stop=a==escort and not changing and not waiting and not game.down and not hero.street.active and absf(hero.ground_speed)<3.89
+        var stop=search.sighted and a==escort and not changing and not waiting and not game.down and not hero.street.active and absf(hero.ground_speed)<3.89
         if stop:
             stop=hero.forward(a.heading).dot(floor_vector(a.body.position,loc).normalized())>.58 and game.clear_line(a.body.position+Vector3.UP,loc+Vector3.UP,5)
         a.gesture.update(a,hero,dt,stop,pinch if a==leading else .0)
@@ -396,24 +421,32 @@ func update(dt:float):
     since_join-=dt
     var desired=mini(5,game.stars)
     var paused=hero.water.active or hero.mode==3 or world.screen!="play" or world.course.running
+    if not paused:
+        search.observe(self,dt)
+        if not game.stars:return
+        desired=mini(5,game.stars)
     if not paused and team.size()<desired and since_join<=.0 and not hero.street.active:
         arrive()
         since_join=1.63
     for i in range(team.size()-1,-1,-1):
         var a=team[i]
-        var gap=a.body.position.distance_to(loc)
-        if gap>92. or a.body.position.y< -11. or (absf(a.body.position.y-loc.y)>4.1 and a.elapsed>6.2) or (team.size()>desired and gap>11.):
+        if paused:continue
+        var gap=a.body.position.distance_to(search.clue)
+        if gap>92. or a.body.position.y< -11. or (absf(a.body.position.y-search.clue.y)>4.1 and a.elapsed>6.2) or (team.size()>desired and gap>11.):
             a.body.queue_free()
             team.remove_at(i)
             continue
-        if paused:continue
-        var dist=tick_agent(a,dt,loc)
-        nearest=minf(nearest,dist)
+        if search.sighted or not search.searching():a.reached=.0
+        elif gap<1.45 or a.reached>.0:a.reached+=dt
+        tick_agent(a,dt,loc if search.sighted else search.destination(self,a))
+        nearest=minf(nearest,a.body.position.distance_to(loc))
     pulse.step(self,dt,paused)
     if game.timer>.0:return
     # Wait beside a driver who has parked to check on a fallen person.
     # The incident stays on record, and the normal response resumes shortly.
-    if leading and not paused and not game.response.at_scene(hero):pinch=minf(1.,pinch+dt*(.65+.05*game.stars))
+    if leading and not paused and not game.response.at_scene(hero):
+        var rate=1.42 if search.cooperating and search.hands_up>.9 else .65+.05*game.stars
+        pinch=minf(1.,pinch+dt*rate)
     else:pinch=maxf(.0,pinch-dt*.88)
     if not paused:present_team(dt,loc,game.response.at_scene(hero))
     if pinch>=.9999:game.recover("caught")

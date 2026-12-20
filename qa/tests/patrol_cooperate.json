@@ -1,0 +1,15 @@
+[
+ {"id": "case_0", "pos": [41, 0.18, 288.02], "heading": 180, "pitch": -18, "ticks": 45, "expect": {"action": "locker"}},
+ {"id": "open_0", "key": "E", "ticks": 35, "expect": {"equipped": 5, "equipped_mesh": true}},
+ {"id": "line", "ticks": 24, "pitch": -12},
+ {"id": "shot", "click": [802, 455], "ticks": 6, "expect": {"wanted": 1, "rounds_fired": 1}},
+ {"id": "arrival", "ticks": 120, "patrol": true, "expect": {"wardens": 1, "distance": [13, 17], "patrol_shots": 0}},
+ {"id": "raise", "ticks": 31, "patrol": true, "keys": ["F4"], "lens": {"angle": 161, "height": 1.44, "range": 3.86, "aim": 1.16}, "expect": {"sighted": true, "hands_up": [0.95, 1.01], "both_raised": true, "equipped": 0, "patrol_aim": false, "arrests": 0}},
+ {"id": "interrupt", "ticks": 23, "keys": ["W", "F4"], "expect": {"hands_up": 0, "arrests": 0}},
+ {"id": "stop", "ticks": 34, "keys": [], "expect": {"arrests": 0}},
+ {"id": "comply", "ticks": 40, "keys": ["F4"], "patrol": true, "expect": {"hands_up": [0.95, 1.01], "both_raised": true, "patrol_aim": false, "arrests": 0}, "lens": {"angle": 161, "height": 1.44, "range": 3.86, "aim": 1.16}},
+ {"id": "approach", "ticks": 100, "patrol": true, "expect": {"arrests": 0, "patrol_aim": false, "health": 100}, "lens": {"angle": 161, "height": 1.44, "range": 3.86, "aim": 1.16}},
+ {"id": "complete", "ticks": 157, "expect": {"arrests": 1, "voluntary": 1, "recovery": "caught", "health": 100, "wanted": 0}, "patrol": true},
+ {"id": "back", "ticks": 226, "keys": [], "expect": {"arrests": 1, "voluntary": 1, "wardens": 0, "wanted": 0, "recovery": "", "mode": 0, "hands_up": 0, "ground": true}, "patrol": true},
+ {"id": "free", "ticks": 35, "keys": ["F4"], "expect": {"hands_up": 0, "arrests": 1}, "patrol": true}
+]

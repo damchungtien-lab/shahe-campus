@@ -27,6 +27,7 @@ var crowd_contacts:=0
 var traffic_contacts:=0
 var recovery:=""
 var returned:=false
+var voluntary:=false
 var convalescence:=.0
 var clock:=.0
 var clear_time:=.0
@@ -59,7 +60,9 @@ func begin():
     var s=world.journey.state
     hp=clampf(s.health,1.,100.)
     stars=clampi(int(s.wanted),0,5)
-    hold=clampf(s.alert_timer,0.,62.) if stars else .0
+    hold=clampf(s.alert_timer,.1,alert_duration()) if stars else .0
+    if stars:patrol.search.restore(s,hero.global_position)
+    voluntary=false
     immunity=1.1
     car_interval=.0
     timer=.0
@@ -89,6 +92,11 @@ func sync():
     s.health=hp
     s.wanted=stars
     s.alert_timer=hold
+    var report=patrol.search.clue
+    s.last_report=[report.x,report.y,report.z] if stars and report.is_finite() else []
+
+func alert_duration()->float:
+    return 19.+3.*stars
 
 func incident(points:int,why:String):
     if points==0 or timer>.0 or world.course.running or not world.journey.active:return
@@ -96,8 +104,9 @@ func incident(points:int,why:String):
     stars=clampi(stars+points,0,5)
     last_reason=why
     notice_time=3.4
-    hold=19.+3.*stars if stars>0 else .0
+    hold=alert_duration() if stars>0 else .0
     if prev<=0:patrol.reset()
+    if points>0:patrol.search.report(hero.global_position)
     if stars>prev:
         world.sound.emit("alert",.142,.94+.035*stars)
         world.journey.state.peak_wanted=maxi(int(world.journey.state.peak_wanted),stars)
@@ -138,6 +147,8 @@ func recover(reason:String):
     recovery=reason
     timer=3.35
     returned=false
+    voluntary=reason=="caught" and patrol.search.cooperating and patrol.search.hands_up>.9
+    if voluntary:world.journey.state.cooperated+=1
     if reason=="caught":world.journey.state.caught+=1
     else:world.journey.state.fainted+=1
     stars=0
@@ -170,7 +181,7 @@ func release(dt:float):
         else:
             world.journey.go(Vector3(438.02,.177,-34.),PI*.5,"沙河门诊部")
             hp=100.
-        world.atmosphere.clock+=.66 if caught else 1.
+        world.atmosphere.clock+=(.25 if voluntary else .66) if caught else 1.
         if world.atmosphere.clock>=24.:
             world.atmosphere.clock-=24.
             world.climate.day+=1
@@ -429,10 +440,6 @@ func _physics_process(dt):
     flash=move_toward(flash,.0,dt*1.338)
     notice_time=maxf(.0,notice_time-dt)
     if clear_time<=.0 and hp<45. and stars==0:hp=move_toward(hp,45.,dt*1.59)
-    if stars:
-        hold-=dt
-        if hold<=.0:incident(-1,"事态平息")
-        sync()
     var free=hero.visible and world.screen=="play" and not hero.street.active and not hero.in_seat and not hero.water.active and hero.mode!=3 and not world.course.running
     if free:
         for d in world.traffic.cars:traffic_and_player(d)

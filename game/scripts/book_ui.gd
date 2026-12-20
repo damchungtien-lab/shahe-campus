@@ -348,6 +348,8 @@ func statistics():
         pen(x+654.,y,dlabel(v),26,CELADON,NUM,2)
         wash(x,y+30.,654.,4.,FAINT)
         wash(x,y+30.,654.*v/maxf(.01,total),4.,GOLD)
+    if s.peak_wanted>0:
+        pen(x,my+315,"最高 %d 星      拦停 %d 次      其中主动配合 %d 次"%[s.peak_wanted,s.caught,s.cooperated],18,SOFT)
     x=mx+113.
     pen(x,my-233,"来信进度",30,TEXT,WEN)
     paragraph(x,my-155.,diary.guidance(),531.,22,GOLD)
