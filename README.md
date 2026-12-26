@@ -2,7 +2,7 @@
 
 以北京航空航天大学沙河校区为蓝本的非官方 3D 校园漫游游戏。可以从世纪之钟骑车去南湖，在图书馆看穹顶，傍晚到咏曼剧场弹钢琴，或放飞滑翔机俯瞰校园。
 
-**Windows x64** · **Godot 4.8** · [下载 Windows 游戏包 v0.14.0](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.14.0/Shahe-v0.14.0-win64.zip) · [更新内容](https://github.com/damchungtien-lab/shahe-campus/releases/tag/v0.14.0) · [完整操作说明](docs/运行说明.txt) · [开发协作规则](AGENTS.md)
+**Windows x64** · **Godot 4.8** · [下载 Windows 游戏包 v0.15.0](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.15.0/Shahe-v0.15.0-win64.zip) · [更新内容](https://github.com/damchungtien-lab/shahe-campus/releases/tag/v0.15.0) · [完整操作说明](docs/运行说明.txt) · [开发协作规则](AGENTS.md)
 
 ![雨中的世纪之钟，0.12.0 Windows 实机画面](docs/screenshots/rain-012.png)
 
@@ -10,12 +10,27 @@
 
 | 你想做什么 | 操作 |
 | --- | --- |
-| 直接玩 | [下载 Shahe-v0.14.0-win64.zip](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.14.0/Shahe-v0.14.0-win64.zip)（约 244 MiB）。完整解压后双击 `Shahe.exe`，保留同目录的 `Shahe.pck`。 |
-| 找其他版本或校验下载 | [全部发行版](https://github.com/damchungtien-lab/shahe-campus/releases) · [v0.14.0 校验文件](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.14.0/SHA256SUMS.txt) |
-| 继续开发 | [从源码运行](#从源码运行)。也可下载[含完整世界数据的源码包](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.14.0/Shahe-v0.14.0-source.zip)。 |
-| 已有本地构建 | 双击根目录的 `启动沙河.cmd`，优先启动 `build/WindLetters-0.14.0/`，其次检查 `build/WindLetters/`。 |
+| 直接玩 | [下载 Shahe-v0.15.0-win64.zip](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.15.0/Shahe-v0.15.0-win64.zip)。完整解压后双击 `Shahe.exe`，保留同目录的 `Shahe.pck`。 |
+| 找其他版本或校验下载 | [全部发行版](https://github.com/damchungtien-lab/shahe-campus/releases) · [v0.15.0 校验文件](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.15.0/SHA256SUMS.txt) |
+| 继续开发 | [从源码运行](#从源码运行)。也可下载[含完整世界数据的源码包](https://github.com/damchungtien-lab/shahe-campus/releases/download/v0.15.0/Shahe-v0.15.0-source.zip)。 |
+| 已有本地构建 | 双击根目录的 `启动沙河.cmd`，优先启动 `build/WindLetters-0.15.0/`，其次检查 `build/WindLetters/`。 |
 
 Windows 10 / 11 64 位，需要支持 Vulkan 的显卡。首次启动会编译着色器。按 Esc 调整画质，卡顿时试试“均衡”和 85% 渲染比例。普通漫游可离线游玩。
+
+## v0.15.0 背包、地面补给与巡警出勤
+
+**收好装备，腾出双手**　手持装备时直接按 **0** 收进背包，或按 **O** 查看「武器与弹药」。用 **Q / E / Tab** 切换分栏，上下键或装备键选中，**Enter** 取出或收起，**M** 查找同类装备箱。武器与弹药计入负重，日用品仍有六格。
+
+**在路上捡到补给**　室外新增 1,072 组、室内 501 组地面物资。走近按 **E** 拾取提示中的一件，按 **U** 收取身旁能装下的物资。可以先存弹药，装不下的余量留在原处。拾取后经过 180 秒旅程时间并离开 35 米范围，或到了游戏内次日，地面物资会补充。**M → G** 仍可查找 21 处装备箱。
+
+**巡警从南门外出勤**　地图「校园生活」里可以找到虚构的南风巡警局。四名巡警分批骑车到场，下车步行接近，结束后返程。普通通缉以二星为主，严重或反复事件可到三星。四、五星需要持续发生多次严重事件。同一名巡警示停并持续接触约 4.47 秒才会完成强制登记，拉开距离会中断进度。也可按住 **F4** 配合。
+
+| 地面物资 | 武器与弹药 |
+| --- | --- |
+| ![地面装备和独立弹药包](docs/screenshots/ground-015.png) | ![在背包查看手中装备和备弹](docs/screenshots/kit-015.png) |
+| ![南风巡警局与四个固定车位](docs/screenshots/station-015.png) | ![巡警骑行通过南门](docs/screenshots/gate-015.png) |
+
+[本版操作、升级与已知问题](docs/releases/v0.15.0.md) · [问题记录](docs/BUGS.md)。可选的装备玩法含虚构战斗、受伤和血迹表现，物资、巡警局及相关情节均为游戏创作，与现实校园无关。
 
 ## v0.14.0 新增玩法
 
@@ -105,7 +120,7 @@ Windows 10 / 11 64 位，需要支持 Vulkan 的显卡。首次启动会编译�
 git lfs install
 git clone https://github.com/damchungtien-lab/shahe-campus.git
 Set-Location shahe-campus
-git switch --detach v0.14.0
+git switch --detach v0.15.0
 git lfs pull
 python src/get_engine.py
 $godot = (Resolve-Path .tools/Godot_v4.8-stable_win64_console.exe).Path
@@ -117,11 +132,15 @@ $godot = (Resolve-Path .tools/Godot_v4.8-stable_win64_console.exe).Path
 
 装备模型与音效已随工程提供。如需重新生成，安装 Python 包 `numpy`、`scipy`、`soundfile`，执行 `python src/armory_art.py` 并重新导入 Godot。
 
+地面物资表与巡警路线也已随工程提供。重新烘焙需要 `numpy`、`Pillow`、`opencv-python` 和 `scipy`。在工程根目录依次运行 `python src/field_items.py` 和 `python src/patrol_routes.py`。
+
 ### 导出与验证
 
 在上面的 PowerShell 会话中退出游戏后执行。导出命令生成 EXE 和 PCK，发行包还需附带运行说明和许可。
 
 ```powershell
+& $godot --headless --path game --script "$PWD/qa/wanted_scale.gd"
+python tools/playtest.py --headless --name check_015 field_audit field_pickup field_reload field_partial field_remaining kit_pocket patrol_support patrol_breakaway fiveStars
 & $godot --headless --path game --script "$PWD/qa/test_now.gd"
 & $godot --headless --path game --script "$PWD/qa/test_services.gd"
 New-Item -ItemType Directory -Force build/WindLetters | Out-Null
