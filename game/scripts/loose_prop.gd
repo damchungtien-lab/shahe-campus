@@ -127,7 +127,7 @@ func slots()->int:
 
 func detail()->String:
     if kind=="water":return "还剩 %d 口，M → F3 找饮水点"%portions
-    if kind=="ball":return "传球时抬高镜头，球会飞得更高"
+    if kind=="ball":return "按住 Y 运球，K 传球。长按左键瞄准，绿区松手投篮。"
     if kind=="box":return "太大，无法装进背包。按 U 放下"
     if kind=="book":return "读一页手记，标记下一处风景"
     return "吃完恢复 12 点生命，只能吃一次"
@@ -152,7 +152,7 @@ func grasp():
 func release(v:Vector3,pass_ball:=false):
     open_lid(.0)
     previous=position
-    collision_layer=16
+    collision_layer=16|preload("res://scripts/body_clearance.gd").BOX_LAYER if kind=="box" else 16
     collision_mask=MASK
     freeze=false
     sleeping=false

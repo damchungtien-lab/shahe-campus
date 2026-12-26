@@ -1,0 +1,13 @@
+[
+ {"id": "court", "ticks": 40, "pos": [263.8, 0.21, 163.55], "heading": 0, "time": 16.5, "expect": {"near_prop": "ball", "ground": true}},
+ {"id": "pickup", "ticks": 54, "key": "U", "expect": {"carried": "ball", "manual": ""}},
+ {"id": "bag", "ticks": 28, "keylist": ["O", "Enter"], "expect": {"packed": 1, "carried": ""}},
+ {"id": "north", "ticks": 74, "pos": [-39, 0.19, -270], "heading": 0, "time": 18.37, "expect": {"ground": true, "action": "sport"}},
+ {"id": "retrieve", "ticks": 38, "keylist": ["O", "Enter"], "expect": {"packed": 0, "carried": "ball"}},
+ {"id": "startAim", "ticks": 33, "click": [800, 450], "pressed": true, "look": [-39, 3.15, -264.15], "expect": {"rim_lock": true}},
+ {"id": "holdMenu", "ticks": 33, "key": "Escape", "expect": {"manual": "", "screen": "pause", "attempts": 0}},
+ {"id": "noPhantom", "ticks": 18, "key": "Escape", "expect": {"manual": "", "screen": "play", "attempts": 0, "carried": "ball"}},
+ {"id": "setPower", "ticks": 42, "click": [800, 450], "pressed": true, "look": [-39, 3.15, -264.15], "expect": {"rim_lock": true, "shot_power": [0.64, 0.74]}},
+ {"id": "stood", "ticks": 33, "click": [800, 450], "pressed": false, "expect": {"attempts": 1, "shooting": true}},
+ {"id": "two", "ticks": 91, "expect": {"field_goals": 1, "practice_points": 2, "streak": 1, "attempts": 1}}
+]

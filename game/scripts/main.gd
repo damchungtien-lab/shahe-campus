@@ -89,7 +89,7 @@ var boot_args:PackedStringArray
 var recovering:=false
 
 func bind_inputs():
-    for pair in [["forward",KEY_W],["back",KEY_S],["left",KEY_A],["right",KEY_D],["sprint",KEY_SHIFT],["jump",KEY_SPACE],["ascend",KEY_E],["descend",KEY_Q],["stroll",KEY_CTRL],["guard",KEY_Y]]:
+    for pair in [["forward",KEY_W],["back",KEY_S],["left",KEY_A],["right",KEY_D],["sprint",KEY_SHIFT],["jump",KEY_SPACE],["ascend",KEY_E],["descend",KEY_Q],["stroll",KEY_CTRL],["guard",KEY_Y],["cooperate",KEY_F4]]:
         if not InputMap.has_action(pair[0]):InputMap.add_action(pair[0])
         var key=InputEventKey.new()
         key.physical_keycode=pair[1]
@@ -232,7 +232,9 @@ func change(id:String):
     if athletics.active and id!="play":
         athletics.pressed=0
         athletics.charge=.0
-    if id!="play":armory.cease()
+    if id!="play":
+        armory.cease()
+        if hands and hands.basketball.pressed:hands.end_action()
     if id in ["bus","photo","talk","piano"]:armory.holster()
     screen=id
     frozen=not id in ["play","bus","title"]
@@ -276,8 +278,9 @@ func to_title():
         traffic.player_aboard=null
         player.collision_layer=1
     if projection:projection.stop()
+    if player.school.active:player._remove_vehicle()
     player.hide()
-    if player.in_seat:player.stand()
+    if player.in_seat:player.stand(true)
     moments.finale=.0
     moments.had_coffee=.0
     moments.meal_time=.0
@@ -331,7 +334,7 @@ func travel(pos:Vector3,yaw:float,label:String):
     if traffic.player_aboard:moments.leave_bus()
     if course.running:course.cancel(false)
     resume_play()
-    if player.in_seat:player.stand()
+    if player.in_seat:player.stand(true)
     armory.holster()
     journey.go(pos,yaw,label)
     fading=.46
@@ -340,7 +343,7 @@ func start_trial(index:int):
     if tour.active:tour.finish(false,false)
     if athletics.active:athletics.stop(true)
     if traffic.player_aboard:moments.leave_bus()
-    if player.in_seat:player.stand()
+    if player.in_seat:player.stand(true)
     resume_play()
     course.start(index)
     fading=.41
@@ -466,6 +469,7 @@ func _input(e):
             if k==KEY_SPACE:player.parkour.climb.command="up"
             if k==KEY_X:player.parkour.climb.command="drop"
         return
+    if screen=="play" and player.school.active and player.school.input(k):return
     match k:
         KEY_ESCAPE:open_page("pause")
         KEY_F1:open_page("guide")
@@ -499,6 +503,7 @@ func _input(e):
                 moments.use_ride()
     if screen!="play":return
     match k:
+        KEY_F3:player.school.start()
         KEY_SPACE:player.jump_pending=true
         KEY_C:
             if not course.running:player.change_height(not player.crouching)
@@ -509,7 +514,7 @@ func _input(e):
                 if not player.crouching or player.change_height(false):player.dancing=not player.dancing
         KEY_1,KEY_2,KEY_3,KEY_4:
             if course.running:course.cancel(false)
-            if player.in_seat:player.stand()
+            if player.in_seat and not player.stand():return
             if k==KEY_4:player.ride(1,"scooter")
             else:player.ride(k-KEY_0)
         KEY_Y:

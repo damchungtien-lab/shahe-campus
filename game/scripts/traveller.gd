@@ -3,12 +3,15 @@ const Person=preload("res://scripts/person.gd")
 const Vehicle=preload("res://scripts/vehicle.gd")
 const Shapes=preload("res://scripts/objects.gd")
 const Fixture=preload("res://scripts/street_fixture.gd")
+const Clearance=preload("res://scripts/body_clearance.gd")
+var space_check=Clearance.new()
 const WALK:=0
 const BIKE:=1
 const CAR:=2
 const PLANE:=3
 const HOME=Vector3(2.65,.145,268.8)
 var world
+var school=preload("res://scripts/flight_school.gd").new()
 var road=preload("res://scripts/road_motion.gd").new()
 var parkour=preload("res://scripts/traversal.gd").new()
 var steps=preload("res://scripts/stair_motion.gd").new()
@@ -65,6 +68,7 @@ var wheel_drag:=0.
 var ground_mat_id:=0
 var pose_height:=0.
 var audience:=0.
+var shot_view:=.0
 var no_auto:=false
 signal notice(message)
 signal moved(mode,metres)
@@ -74,6 +78,8 @@ signal collided
 
 func initialise(root,camera:Camera3D):
     world=root
+    space_check.setup(self)
+    school.setup(self)
     road.setup(root,self)
     parkour.setup(root,self)
     water.initialize(self,root)
@@ -107,8 +113,10 @@ func initialise(root,camera:Camera3D):
     teleport(HOME,PI)
 
 func _shape():
+    space_check.wheels.disabled=mode!=BIKE
+    space_check.wheels.rotation=Vector3.ZERO
     collider.rotation=Vector3.ZERO
-    collision_mask=5 if mode==WALK else 5|8
+    collision_mask=(5|Clearance.BOX_LAYER) if mode==WALK else 5|8
     if mode==CAR:
         # A bevel between the wheels and bumpers gives the vehicle a real
         # approach angle. The front of a flat box catches at the first seam.
@@ -130,9 +138,9 @@ func _shape():
         collider.shape=sphere
         collider.position=Vector3.ZERO
     else:
-        var cap=CapsuleShape3D.new()
-        cap.radius=.32 if mode==WALK else .49
-        cap.height=(1.015 if crouching else 1.78) if mode==WALK else 1.84
+        var radius=Clearance.WALK_RADIUS if mode==WALK else Clearance.BIKE_RADIUS
+        var height=Clearance.LOW_HEIGHT if crouching else Clearance.WALK_HEIGHT
+        var cap=space_check.capsule(radius,height if mode==WALK else Clearance.BIKE_HEIGHT)
         collider.shape=cap
         collider.position=Vector3(0,cap.height*.5,0)
 
@@ -172,7 +180,7 @@ func teleport(pos:Vector3,angle:float):
         _shape()
     dancing=false
     if mode!=WALK:_remove_vehicle()
-    if in_seat:stand()
+    if in_seat:stand(true)
     gesture=""
     gesture_time=0.
     ground_speed=0.
@@ -207,6 +215,7 @@ func park_here():
     vehicle=null
 
 func _remove_vehicle():
+    if school.active:school.finish()
     stopping=false
     if vehicle:
         if mode==PLANE:
@@ -265,9 +274,12 @@ func ride(kind:int,model:String="",quiet:=false)->bool:
     elif under_roof():
         notice.emit("请在室外使用车辆")
         return false
-    elif not _can_fit(global_position,kind==CAR,heading,summons[model].blocker if summons.has(model) else null):
-        notice.emit("这里太窄了，往开阔处走几步")
-        return false
+    else:
+        var ignore=summons[model].blocker if summons.has(model) else null
+        var fits=space_check.bike(global_position,heading,ignore) if kind==BIKE else _can_fit(global_position,true,heading,ignore)
+        if not fits:
+            notice.emit("这里太窄了，往开阔处走几步")
+            return false
     mode=kind
     if not model:model=["","bike","ev","glider"][mode]
     if summons.has(model):
@@ -299,10 +311,15 @@ func dismount()->bool:
         return false
     stopping=false
     var prior=mode
+    var flying_lesson=school.active
     var out=global_position
     park_time=.0
     if prior==PLANE:
         out=return_location
+        if flying_lesson:
+            world.wings.ensure(out,true)
+            out=space_check.landing(out,out,.65)
+            if not out.is_finite():out=world.journey.landing(return_location)
         heading=saved_heading
         view_yaw=heading
         view_pitch=-.15
@@ -318,14 +335,9 @@ func dismount()->bool:
         for j in [-1,1]:
             for k in [-1,1]:options.append(f*j*corner+dir*k*d)
         for offset in options:
-            var dest=out+offset
-            if not _can_fit(dest,false,heading):continue
-            var q=PhysicsRayQueryParameters3D.create(dest+Vector3.UP*.57,dest-Vector3.UP*1.92,1,[get_rid()])
-            var hit=get_world_3d().direct_space_state.intersect_ray(q)
-            if hit.is_empty() or hit.normal.y<.71:continue
-            var clear=PhysicsRayQueryParameters3D.create(out+Vector3.UP*.85,dest+Vector3.UP*.85,1,[get_rid()])
-            if not get_world_3d().direct_space_state.intersect_ray(clear).is_empty():continue
-            out=hit.position+Vector3.UP*.045
+            var dest=space_check.landing(out+offset,out,.68)
+            if not dest.is_finite():continue
+            out=dest
             found=true
             break
         if not found:
@@ -338,7 +350,8 @@ func dismount()->bool:
     rotation=Vector3(0,heading,0)
     reset_physics_interpolation()
     update_camera(.01,true)
-    if prior==PLANE:notice.emit("滑翔机已回收  ·  回到放飞处")
+    if flying_lesson:notice.emit("飞行训练已结束  ·  回到出发处")
+    elif prior==PLANE:notice.emit("滑翔机已回收  ·  回到放飞处")
     return true
 
 func seat_pose():
@@ -414,14 +427,19 @@ func sit(where:Vector3,angle:float):
     view_pitch=-.24
     update_camera(.01,true)
 
-func stand():
-    if not in_seat:return
+func stand(travelling:=false)->bool:
+    if not in_seat:return true
+    var dest=seat_return if travelling else space_check.leave_seat()
+    if not dest.is_finite():
+        notice.emit("座位周围没有落脚处，请稍等")
+        return false
     in_seat=false
     figure.backpack.visible=true
-    global_position=seat_return
+    global_position=dest
     cast_shadow.visible=true
     reset_physics_interpolation()
     view_yaw=heading
+    return true
 
 func perform(key:String,duration:float,target:Vector3):
     dancing=false
@@ -444,13 +462,29 @@ func scroll(amount:float):
 
 func change_height(low:bool)->bool:
     if mode!=WALK or in_seat or water.active:return false
-    if not low and not _can_fit(global_position,false,heading):
+    if low==crouching:return true
+    if not low and not space_check.stand_here():
         notice.emit("头顶空间不足")
         return false
     crouching=low
     dancing=false
     _shape()
     return true
+
+func push_crate(wish:Vector3,dt:float):
+    # Floor and crate may share the same slide. Apply a single horizontal
+    # impulse at the first side contact, including when the floor hit is first.
+    for i in get_slide_collision_count():
+        var hit=get_slide_collision(i)
+        for j in hit.get_collision_count():
+            var body=hit.get_collider(j)
+            if not body is RigidBody3D or not body.collision_layer&Clearance.BOX_LAYER:continue
+            var normal=hit.get_normal(j)
+            if absf(normal.y)>.55:continue
+            var dir=-normal.slide(Vector3.UP).normalized()
+            var gain=clampf((wish.limit_length(2.4)-body.linear_velocity).dot(dir),.0,dt*20.)
+            if gain>.0:body.apply_central_impulse(dir*gain*body.mass)
+            return
 
 func _physics_process(dt):
     if not active or not initialised or photo:return
@@ -470,6 +504,7 @@ func _physics_process(dt):
     var throttle=Input.get_axis("back","forward")
     var boost=Input.is_action_pressed("sprint")
     var handbrake=Input.is_action_pressed("jump")
+    var walk_goal=Vector3.ZERO
     if world.tour.active:
         var input=world.tour.controls(throttle,turn,handbrake)
         throttle=input[0]
@@ -504,7 +539,8 @@ func _physics_process(dt):
         if ds>.0001:distance_moved+=ds
         return
     if mode==PLANE:
-        _fly(dt,turn,throttle,boost,handbrake)
+        if school.active:school.advance(dt,turn,-throttle,handbrake)
+        else:_fly(dt,turn,throttle,boost,handbrake)
     else:
         if mode==WALK:
             var intent=right(view_yaw)*direction.x+forward(view_yaw)*direction.y
@@ -532,6 +568,7 @@ func _physics_process(dt):
                 steps.sample(global_position)
                 if not crouching:desired*=steps.limit_speed(intent,boost)
             else:steps.reset()
+            walk_goal=desired
             var hvel=Vector3(velocity.x,0,velocity.z)
             if is_on_floor():
                 var accel=24.
@@ -543,7 +580,7 @@ func _physics_process(dt):
             velocity.x=hvel.x
             velocity.z=hvel.z
             ground_speed=hvel.length()
-            if world.armory.active>=0:
+            if world.armory.active>=0 or world.hands.action in ["aim_ball","release_ball"]:
                 heading=rotate_toward(heading,view_yaw,dt*18.)
             elif intent.length_squared()>.015:
                 var target_angle=atan2(intent.x,intent.z)
@@ -577,7 +614,10 @@ func _physics_process(dt):
             steering=lerpf(steering,-turn*max_angle,1.-exp(-dt*(9. if bicycle else 6.)))
             var delta_angle=ground_speed*tan(steering)/(1.18 if bicycle else (3.34 if vehicle.is_bus else 2.77))*dt
             var new_heading=heading+clampf(delta_angle,-dt*2.46,dt*2.46)
-            if not road.air and (bicycle or _can_fit(global_position,true,new_heading) or road.run_up):heading=new_heading
+            if not road.air and new_heading!=heading:
+                if bicycle:
+                    if space_check.fits(space_check.wheels.shape,global_position,new_heading):heading=new_heading
+                elif road.run_up or _can_fit(global_position,true,new_heading):heading=new_heading
             if since_look>.88 and not no_auto and not (world.tour.active and world.tour.view==2):
                 view_yaw=lerp_angle(view_yaw,heading,1.-exp(-dt*3.9))
                 view_pitch=lerpf(view_pitch,-.157,1.-exp(-dt*.89))
@@ -602,11 +642,14 @@ func _physics_process(dt):
         var deflected=false
         var solid_wall=false
         if mode==WALK and water.maybe_enter(impact):return
+        if was_floor and mode==WALK and not jump and walk_goal.length_squared()>.01:
+            push_crate(walk_goal,dt)
         if is_on_wall():
             for i in get_slide_collision_count():
                 var hit=get_slide_collision(i)
                 if absf(hit.get_normal().y)<.55:
                     var surface=hit.get_collider()
+                    if mode==WALK and surface is RigidBody3D and surface.collision_layer&Clearance.BOX_LAYER:continue
                     world.life.contact(surface,before_hit,hit.get_normal(),hit.get_position())
                     if surface is Fixture and surface.damaged:
                         deflected=true
@@ -710,6 +753,9 @@ func _process(dt):
 
 func update_camera(dt:float,snap:=false):
     if not is_inside_tree():return
+    if school.active and not photo:
+        school.camera(cam,dt,snap)
+        return
     if world.tour.active and world.tour.camera(cam,dt,snap):return
     var tilt:=view_pitch
     var dir=forward(view_yaw)*cos(tilt)+Vector3.UP*sin(tilt)
@@ -730,6 +776,13 @@ func update_camera(dt:float,snap:=false):
         boom=lerpf(boom,1.46,focus)
         side=lerpf(side,.516,focus)
         pivot.y+=.149*focus
+    var sight=mode==WALK and not fps_cam and not photo and world.hands.action in ["aim_ball","release_ball"]
+    shot_view=move_toward(shot_view,1. if sight else .0,dt*(4.4 if sight else 2.1))
+    if shot_view>.0 and mode==WALK and not fps_cam and not photo:
+        var weight=smoothstep(.0,1.,shot_view)
+        side+=.62*weight
+        pivot.y+=.35*weight
+        boom+=.34*weight
     if world.athletics.active and mode==WALK:
         var action=world.athletics
         boom=zoom*(5.47 if action.is_net() else 4.64)

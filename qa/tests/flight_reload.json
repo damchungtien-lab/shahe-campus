@@ -1,0 +1,3 @@
+[
+ {"id": "load", "ticks": 40, "expect": {"mode": 0, "trainer": false, "land_count": 1, "ground": true}}
+]

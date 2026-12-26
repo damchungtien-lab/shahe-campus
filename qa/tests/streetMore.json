@@ -83,9 +83,23 @@
   "key": "F",
   "ticks": 40,
   "expect": {
-   "mode": 0
+   "mode": 2,
+   "stopping": true,
+   "speed": [
+    1.0,
+    8.0
+   ]
   },
-  "id": "busOff"
+  "id": "busOffBraking"
+ },
+ {
+  "id": "busOff",
+  "ticks": 83,
+  "expect": {
+   "mode": 0,
+   "stopping": false,
+   "ground": true
+  }
  },
  {
   "street": {
@@ -137,9 +151,23 @@
   "keys": [],
   "key": "F",
   "ticks": 28,
-  "id": "offbike",
+  "id": "offbikeBraking",
   "expect": {
-   "mode": 0
+   "mode": 1,
+   "stopping": true,
+   "speed": [
+    1.0,
+    8.0
+   ]
+  }
+ },
+ {
+  "id": "offbike",
+  "ticks": 83,
+  "expect": {
+   "mode": 0,
+   "stopping": false,
+   "ground": true
   }
  },
  {
@@ -192,9 +220,23 @@
   "keys": [],
   "key": "F",
   "ticks": 28,
-  "id": "offscooter",
+  "id": "offscooterBraking",
   "expect": {
-   "mode": 0
+   "mode": 1,
+   "stopping": true,
+   "speed": [
+    1.0,
+    8.0
+   ]
+  }
+ },
+ {
+  "id": "offscooter",
+  "ticks": 83,
+  "expect": {
+   "mode": 0,
+   "stopping": false,
+   "ground": true
   }
  },
  {
@@ -247,9 +289,23 @@
   "keys": [],
   "key": "F",
   "ticks": 28,
-  "id": "offscooter_cream",
+  "id": "offscooter_creamBraking",
   "expect": {
-   "mode": 0
+   "mode": 1,
+   "stopping": true,
+   "speed": [
+    1.0,
+    8.0
+   ]
+  }
+ },
+ {
+  "id": "offscooter_cream",
+  "ticks": 83,
+  "expect": {
+   "mode": 0,
+   "stopping": false,
+   "ground": true
   }
  }
 ]

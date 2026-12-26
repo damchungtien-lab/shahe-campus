@@ -19,7 +19,7 @@ func partition(where):
     divider=StaticBody3D.new()
     var collider=CollisionShape3D.new()
     collider.shape=BoxShape3D.new()
-    collider.shape.size=Vector3(4.,2.6,.06)
+    collider.shape.size=Vector3(where[3],where[4],where[5]) if where.size()==6 else Vector3(4.,2.6,.06)
     divider.add_child(collider)
     world.add_child(divider)
     divider.position=Blocks.position3(where)
@@ -49,6 +49,49 @@ func patrol_motion(sample:Dictionary):
 
 # Signed clearance between the closest finger and an approximate sleeve
 # capsule. This remains measurable when the first-person mesh is hidden.
+func check_strip(row):
+    var space=p.get_world_3d().direct_space_state
+    var found=0
+    var clear=0
+    var lo=INF
+    var hi=-INF
+    for x in range(-250,251,5):
+        for dz in [-12,-6,0,6,12]:
+            var point=Vector3(x,0,550+dz)
+            var q=PhysicsRayQueryParameters3D.create(point+Vector3.UP*14.,point-Vector3.UP*2.,1|4|8,[p.get_rid()])
+            var hit=space.intersect_ray(q)
+            if hit:
+                found+=1
+                lo=minf(lo,hit.position.y)
+                hi=maxf(hi,hit.position.y)
+                if hit.position.y<.35 and hit.normal.y>.99:clear+=1
+    row.runway_samples=found
+    row.clear_samples=clear
+    row.runway_delta=hi-lo if found else -1.
+    row.strip_height=hi if found else -1.
+
+func check_hoops(row):
+    var space=p.get_world_3d().direct_space_state
+    var probe=PhysicsShapeQueryParameters3D.new()
+    probe.shape=SphereShape3D.new()
+    probe.shape.radius=.12
+    probe.motion=Vector3.DOWN*.6
+    probe.collision_mask=1
+    row.open_hoops=0
+    row.solid_rims=0
+    for c in world.athletics.courts:
+        if c[0]!="basket":continue
+        for end in [-1,1]:
+            var at=Vector3(c[1],3.15,c[3])+p.forward(c[4])*(c[6]*.5-1.55)*end
+            probe.transform=Transform3D(Basis.IDENTITY,at+Vector3.UP*.3)
+            if space.cast_motion(probe)[0]>.999:row.open_hoops+=1
+            for side in 8:
+                # Offset the eight drop points by half a step so the initial
+                # sphere does not already intersect the backboard.
+                var hit=at+p.forward((side+.5)*PI/4.)*.239
+                probe.transform=Transform3D(Basis.IDENTITY,hit+Vector3.UP*.3)
+                if space.cast_motion(probe)[0]<.5:row.solid_rims+=1
+
 func sleeve_gap(officer)->float:
     var rig=officer.person.rig
     var subject=p.figure.rig
@@ -236,7 +279,30 @@ func run(root,path):
             "range":instrument.played.size(),"held":instrument.down.size(),"pedal":instrument.pedal,
             "keys_view":instrument.angle,"take":instrument.rec,"playback":instrument.replay,
             "events":instrument.score.size(),"octave":instrument.shift,"exported":not instrument.saved_file.is_empty()})
+        if item.get("check_hoops",false):check_hoops(row)
+        if item.get("check_strip",false):check_strip(row)
+        row.merge(p.school.inspect())
         row.merge(world.hands.inspect())
+        row.merge(world.hands.basketball.inspect())
+        row.crouching=p.crouching
+        row.foot_x=p.position.x
+        row.foot_z=p.position.z
+        if item.has("observe_prop"):
+            for obj in world.hands.props:
+                if obj.uid!=item.observe_prop:continue
+                row.observed=[obj.position.x,obj.position.y,obj.position.z]
+                row.prop_push=Vector2(obj.position.x-obj.home.x,obj.position.z-obj.home.z).length()
+                row.prop_clearance=(obj.position-p.position).dot(p.forward(p.heading))
+                row.item_speed=obj.linear_velocity.length()
+                row.prop_v=[obj.linear_velocity.x,obj.linear_velocity.y,obj.linear_velocity.z]
+        if divider:
+            var probe=PhysicsShapeQueryParameters3D.new()
+            probe.shape=p.collider.shape
+            probe.transform=p.collider.global_transform
+            probe.exclude=[p.get_rid()]
+            row.in_fixture=false
+            for hit in p.get_world_3d().direct_space_state.intersect_shape(probe):
+                if hit.collider==divider:row.in_fixture=true
         row.merge(world.armory.inspect())
         if item.get("check_loot",false):row.loot_rejected=world.armory.loot.audit_failed
         row.merge(world.daily.inspect())
@@ -278,11 +344,20 @@ func run(root,path):
             "npc_head_at":[post.down.head_at.x,post.down.head_at.y,post.down.head_at.z] if post else [],
             "fall_clear_wait":struck.wait_for_space if struck else .0,"pack_floor":struck.pack_floor if struck else .0,
             "face_down":struck.face_down if struck else false,"npc_fall_stage":post.down.stage if post else "","npc_face_down":post.down.face_down if post else false})
+        var search=life.patrol.search
+        row.sighted=search.sighted
+        row.searching=search.searching()
+        row.clue_x=search.clue.x if search.clue.is_finite() else .0
+        row.alert_left=life.hold
+        row.hands_up=search.hands_up
+        row.voluntary=album.cooperated
+        var skeleton=p.figure.rig
+        row.both_raised=[5,11].all(func(j):return skeleton.get_bone_global_pose(j+2).origin.y>skeleton.get_bone_global_pose(j).origin.y+.19)
         row.merge({"health":life.hp,"wanted":life.stars,"reason":life.last_reason,"cause":life.last_cause,"arrests":album.caught,"injured":album.fainted,"recovery":life.recovery,"wardens":life.patrol.team.size(),"runners":life.patrol.team.filter(func(a):return a.on_bike).size(),"pressure":life.patrol.pinch,"distance":minf(1000.,life.patrol.nearest),"body_hits":life.walker_contacts,"bump":life.crowd_contacts,"collision":life.car_contacts,"traffic_hits":life.traffic_contacts,"integrity":car.integrity if car else 0.,"hurt":world.people.live.filter(func(x):return x.hurt>.0).size()})
         row.merge(life.patrol.pulse.inspect())
         row.merge(world.furniture.inspect())
         row.merge({"dents":car.bent_panels if car else 0,"lamps_out":car.lamps_out.size() if car else 0,
-            "crumple":car.crumple if car else .0,"unique_skin":car!=null and car.body.mesh!=car.Shapes.get_model(car.source)})
+            "crumple":car.crumple if car else .0,"unique_skin":car!=null and not p.school.active and car.body.mesh!=car.Shapes.get_model(car.source)})
         if watch:
             row.merge(motion)
             row.unit=life.patrol.team.map(func(a):return [a.body.position.x,a.body.position.y,a.body.position.z,a.jogging])

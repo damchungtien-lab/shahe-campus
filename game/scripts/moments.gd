@@ -107,6 +107,8 @@ func detect():
         if not bay.is_empty():
             var elevated=bay[5]>0 and bay[1].dot(p-bay[0])<.0 and world.wings.locate(p)>=0
             offer("vault","翻窗出去  ·  高处会受伤" if elevated else "翻过窗台  ·  也可按空格",null,-.56)
+    if p.distance_to(hero.school.CLUB)<2.3 and hero.is_on_floor():
+        offer("flight_lesson","飞行社   ·   驾驶教练机",null,-1.1)
     world.life.response.offer(self,p)
     world.furniture.offer(self,p)
     world.armory.offer(self,p)
@@ -161,6 +163,7 @@ func interact():
         return
     if world.armory.active>=0:world.armory.holster()
     match command:
+        "flight_lesson":hero.school.start()
         "assist":world.life.response.begin(world,candidate)
         "maintenance":world.furniture.report(candidate)
         "locker":world.armory.search(candidate)
@@ -223,7 +226,7 @@ func bulletin(row)->String:
     var name_:String=row[4]
     if "图书馆" in name_:return "读书会在中庭等你。带一本读到一半的书来，或是替书里那张迷路的明信片走一段。"
     if "剧场" in name_:return "今晚的排练向所有人开放。程音把旋律留在了琴谱上，依次是 S、D、G、H、L。"
-    if "航空" in name_:return "林展的航模社招募体验飞手。按 G 选择空中穿环，按 3 直接升空。"
+    if "航空" in name_:return "林展的航模社招募体验飞手。按 F3 驾驶教练机，按 3 放飞滑翔机。"
     if "南湖" in name_:return "观察组今天的值班人是周小满。沿岸可以近距离看野鸭，别把它们吓跑了。"
     if "西区" in name_:return "周末环校骑行从体育馆附近出发。按 G 报名，记得在弯道前松开加速。"
     return "校园摄影计划征集八张沙河的照片，陆遥会在大钟旁等你。按 P 取景，按 J 阅读每张照片背后的来信。"

@@ -274,6 +274,7 @@ func after(dt:float,impact:float):
         elif hero.is_on_ceiling():flight.y=minf(.0,flight.y)
     if hero.mode==2:
         hero.collider.rotation=Vector3(-pitch,0.,roll*.64)
+    elif hero.mode==1:hero.space_check.wheels.rotation.x=-pitch
     spring_v+=dt*(-202.*spring-17.4*spring_v)
     spring+=dt*spring_v
     spring=clampf(spring,-.095,.055)

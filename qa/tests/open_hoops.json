@@ -1,0 +1,3 @@
+[
+ {"id": "hoops", "ticks": 32, "check_hoops": true, "expect": {"open_hoops": 42, "solid_rims": 336}}
+]

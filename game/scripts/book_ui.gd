@@ -201,6 +201,10 @@ func athletic_records():
             var dash=(stat=="longest" and i<2) or row.is_empty()
             pen(left+columns[j+1],y,"—" if dash else str(number),26,SOFT if dash else (tint if j==1 else TEXT),NUM,2)
     stroke(left,top+392.,left+1398.,top+392.,Color(CELADON,.181))
+    var practice=stats.shootaround
+    pen(left,top+426.,"自由投篮",20,GOLD)
+    var tally="进球 %d / %d       累计 %d 分       最多连中 %d 球"%[practice.made,practice.attempts,practice.points,practice.best]
+    pen(left+1398.,top+426.,tally,20,TEXT,zh,2)
     var longest=.0
     for x in stats.air_records.values():longest=maxf(longest,x)
     var labels=["泳池最快","最远飞跃","车辆腾跃"]
@@ -210,6 +214,11 @@ func athletic_records():
         pen(x,top+472.,labels[i],22,CELADON,zh)
         pen(x+410.,top+469.,figures[i],35,GOLD,NUM,2)
         stroke(x,top+515.,x+410.,top+515.,Color(CELADON,.22))
+    var air=player.school.log_book()
+    pen(left,top+560.,"飞行社",20,GOLD)
+    var best="%.1f s"%air.best if air.has("best") else "—"
+    var text="起飞 %d 次       着陆 %d 次（含练习 %d 次）       环校 %d 圈       最快 %s"
+    pen(left+1398.,top+560.,text%[air.get("takeoffs",0),air.get("landings",0),air.get("practice",0),air.get("circuits",0),best],20,TEXT,zh,2)
     footer([["Q / E","分类"],["ESC","返回"]])
 
 func letters():
@@ -348,6 +357,8 @@ func statistics():
         pen(x+654.,y,dlabel(v),26,CELADON,NUM,2)
         wash(x,y+30.,654.,4.,FAINT)
         wash(x,y+30.,654.*v/maxf(.01,total),4.,GOLD)
+    if s.peak_wanted>0:
+        pen(x,my+315,"最高 %d 星      拦停 %d 次      其中主动配合 %d 次"%[s.peak_wanted,s.caught,s.cooperated],18,SOFT)
     x=mx+113.
     pen(x,my-233,"来信进度",30,TEXT,WEN)
     paragraph(x,my-155.,diary.guidance(),531.,22,GOLD)

@@ -323,6 +323,7 @@ func ambient_ui():
     if player.crouching and not player.parkour.active:tips="C   站起       WASD   蹲行"
     if player.water.active:tips="Q   下潜      E   上浮      SHIFT   加速      空格   蹬水      F   回岸"
     if world.hands.hint!="":tips=world.hands.hint
+    if world.hands.held and world.hands.held.kind=="ball":practice_meter()
     if world.daily.open:tips="F2   收伞      "+tips
     if player.parkour.climb.stage=="hang":
         tips="握力  %d 秒      A / D   横移      SPACE   攀上或翻墙      X   松手"%ceili(player.parkour.climb.grip)
@@ -383,6 +384,33 @@ func ground_supplies(kit):
         pen(x+27,y,"E" if selected else "·",19,GOLD if selected else SOFT,zh,1)
         pen(x+48,y,loot.label(piece),18,TEXT,zh,0,155)
         pen(x+266,y,loot.units(piece) if loot.can_fit(piece) else "已满",18,color,zh,2)
+
+func practice_meter():
+    var ball=world.hands.basketball
+    var state=world.hands.action
+    if state=="dribble":
+        pen(mx+128.,my+104.,"运球  %d"%ball.dribbles,20,CREAM,zh,0,-1,true)
+        return
+    if not state in ["aim_ball","release_ball"]:return
+    var point=ball.target
+    var cam=world.camera
+    var label="自由投篮"
+    if point.is_finite() and not cam.is_position_behind(point):
+        var loc=cam.unproject_position(point)
+        var dist=(point-player.position).slide(Vector3.UP).length()
+        var radius=clampf(166./maxf(1.,dist),13.,43.)
+        ring(loc,radius+2.,Color(OIL,.68),3.)
+        ring(loc,radius,Color(CELADON,.88),2.)
+        label=("三分" if dist>=6.75 else "两分")+"    %.1f 米"%dist
+    var x=mx+106.
+    var y=my+67.
+    wash(x,y,219.,73.,Color(OIL,.88))
+    pen(x+13.,y+22.,label,19,TEXT)
+    pen(x+205.,y+21.,"%d / %d"%[ball.stats.made,ball.stats.attempts],18,GOLD,NUM,2)
+    var bar=x+14.
+    wash(bar,y+48.,190.,6.,FAINT)
+    wash(bar+190.*ball.LOW,y+45.,190.*(ball.HIGH-ball.LOW),12.,CELADON)
+    wash(bar+190.*ball.power-1.75,y+40.,3.5,22.,CREAM)
 
 func equipment(kit):
     var i=kit.active
@@ -646,13 +674,24 @@ func status():
             pen(x,top-17,"口渴   M → F3 找水" if daily.water<25. else "饥饿   去食堂用餐",17,GOLD,zh,0,-1,true)
     if life.stars>0:
         var top=Vector2(w-65,91)
-        fade(w-320.,68.,284.,75.,Color(NAVY,0.),Color(NAVY,.6))
+        var search=life.patrol.search
+        var can_stop=search.free_to_raise(life.patrol)
+        fade(w-338.,68.,302.,99. if can_stop else 80.,Color(NAVY,0.),Color(NAVY,.68))
         pen(top.x-151,top.y,"通缉",19,TEXT,zh,2,-1,true)
         for i in range(5):
             var center=top-Vector2((4-i)*31.,0.)
             wanted_star(center,13.9,Color(NAVY,.76))
             wanted_star(center,11.47,(danger if life.stars>=4 else GOLD) if i<life.stars else Color(TEXT,.27))
-        var label=life.last_reason if life.notice_time>0 else ("巡逻队正在赶来" if life.patrol.team.is_empty() else "校园巡查    /    %d 人"%life.patrol.team.size())
+        var label=life.last_reason if life.notice_time>0 else "巡逻队正在赶来"
+        if search.searching():
+            label="正在搜索   ·   %d 秒后降星"%ceili(life.hold)
+            wash(w-231.,top.y+48.,178.,3.,FAINT)
+            wash(w-231.,top.y+48.,178.*life.hold/life.alert_duration(),3.,CELADON)
+        elif search.sighted and life.notice_time<=0:
+            label="追踪中   ·   巡逻队 %d 人"%life.patrol.team.size()
+        if can_stop:
+            var prompt="保持举手   ·   松开取消" if search.cooperating else "停稳后按住 F4 举手配合"
+            pen(w-53.,top.y+59.,prompt,16,CELADON,zh,2,270.,true)
         var pulse=life.patrol.pulse
         if pulse.shooter or pulse.recent>.0 or pulse.bolts.size()>0:
             var d=(pulse.source-player.global_position).slide(Vector3.UP).normalized()
@@ -667,13 +706,13 @@ func status():
             draw_colored_polygon(PackedVector2Array([c+v*113.,c+v*103.+v.orthogonal()*5.,c+v*103.-v.orthogonal()*5.]),color)
             if pulse.shooter:
                 label="巡警瞄准   ·   注意躲避"
-                wash(w-234.,top.y+53.,180.,3.,Color(NAVY,.65))
-                wash(w-234.,top.y+53.,180.*t,3.,color)
+                wash(w-234.,top.y+45.,180.,2.,Color(NAVY,.65))
+                wash(w-234.,top.y+45.,180.*t,2.,color)
             else:label="脉冲命中" if pulse.recent>.0 else "脉冲来袭"
         pen(w-53.,top.y+33.,label,18,TEXT,zh,2,261.,true)
         if life.patrol.pinch>.001:
             wash(mx-107,h-227,214,54,Color(OIL,.88))
-            pen(mx,h-206,"正在被拦停",20,CREAM,zh,1)
+            pen(mx,h-206,"正在登记" if search.cooperating else "正在被拦停",20,CREAM,zh,1)
             wash(mx-86,h-188,172.,4.,FAINT)
             wash(mx-86,h-188,172.*life.patrol.pinch,4.,danger)
     var cam=world.camera
@@ -698,9 +737,11 @@ func aftermath():
     var f=clampf((3.35-life.timer)*3.,.0,1.)*smoothstep(.05,.56,life.timer)
     wash(0.,0.,w,h,Color(NAVY,.49*f))
     var color=Color(CORAL if caught else GOLD,f)
-    pen(mx,my-44.,"被巡逻队拦下" if caught else "暂时失去意识",65,color,WEN,1)
+    var title="配合巡查" if life.voluntary else "被巡逻队拦下"
+    pen(mx,my-44.,title if caught else "暂时失去意识",65,color,WEN,1)
     stroke(mx-105,my+18.,mx+105,my+18.,color,2.)
-    pen(mx,my+65.,"通缉解除    ·    返回世纪之钟" if caught else "送往沙河门诊部    ·    生命恢复",23,Color(TEXT,f),zh,1)
+    var result="登记 15 分钟    ·    通缉解除" if life.voluntary else "通缉解除    ·    返回世纪之钟"
+    pen(mx,my+65.,result if caught else "送往沙河门诊部    ·    生命恢复",23,Color(TEXT,f),zh,1)
 
 
 func scoreboard():

@@ -97,6 +97,16 @@
  },
  {
   "ticks": 123,
+  "id": "highApproach",
+  "patrol": true,
+  "expect": {
+   "max_signals": 1,
+   "stop_starts": 1,
+   "pressure": [0.55, 1]
+  }
+ },
+ {
+  "ticks": 28,
   "id": "highOfficer",
   "patrol": true,
   "expect": {
@@ -106,7 +116,7 @@
   }
  },
  {
-  "ticks": 87,
+  "ticks": 59,
   "id": "highRoad",
   "patrol": true,
   "expect": {
