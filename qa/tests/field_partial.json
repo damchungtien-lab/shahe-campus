@@ -1,0 +1,13 @@
+[
+ {"id":"site","pos":[41,0.18,288.02],"heading":180,"pitch":-20,"ticks":44,"expect":{"action":"locker"}},
+ {"id":"hand","key":"E","ticks":32,"expect":{"equipped":5,"kit_packed":0,"sable":9,"sable_reserve":54}},
+ {"id":"stow","key":"0","ticks":13,"expect":{"equipped":0}},
+ {"id":"other","pos":[-407,0.18,-177.58],"heading":180,"pitch":-19,"ticks":54,"expect":{"action":"locker"}},
+ {"id":"full","key":"E","ticks":28,"expect":{"sable":9,"sable_reserve":108}},
+ {"id":"one","click":[644,330],"ticks":20,"expect":{"sable":8},"pitch":30},
+ {"id":"reload","key":"R","ticks":90,"expect":{"sable":9,"sable_reserve":107}},
+ {"id":"third","pos":[-178,0.18,-425.9],"heading":180,"pitch":-18,"ticks":51,"expect":{"loose_near":2,"loot_part":0,"loot_pack":false,"loot_left":18}},
+ {"id":"partial","key":"E","ticks":22,"expect":{"loose_near":2,"loot_part":0,"loot_pack":true,"loot_left":17,"sable_reserve":108}},
+ {"id":"keep","key":"U","ticks":20,"expect":{"loose_near":2,"loot_pack":true,"loot_left":17,"sable_reserve":108}},
+ {"id":"save","keylist":["0","F5"],"ticks":28,"expect":{"saved":true,"kit_packed":1}}
+]

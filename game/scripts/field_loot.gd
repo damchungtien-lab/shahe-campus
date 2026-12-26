@@ -153,8 +153,9 @@ func materialize(spot:Dictionary):
     var parts=[]
     for part in 2:
         if stock[part]<=0:continue
-        var piece=model(node,kind,part,places[part],spot.yaw)
-        parts.append({"at":places[part],"node":piece,"part":part,"id":spot.id,"slot":kind,"qty":stock[part]})
+        var pack=not kit.throwable(kind) and (part==1 or stock[part]<amount(kind,0))
+        var piece=model(node,kind,1 if pack else part,places[part],spot.yaw)
+        parts.append({"at":places[part],"node":piece,"part":part,"id":spot.id,"slot":kind,"qty":stock[part],"pack":pack})
     live[spot.id]={"node":node,"parts":parts,"spot":spot}
 
 func in_range(spot:Dictionary,p:Vector3)->bool:
@@ -209,15 +210,15 @@ func close_pieces()->Array:
     return pieces
 
 func label(piece:Dictionary)->String:
-    if piece.part==1 and not kit.throwable(piece.slot):return kit.MAG_LABEL[piece.slot]
+    if piece.pack:return kit.MAG_LABEL[piece.slot]
     return kit.TITLES[piece.slot].replace("  ·  ","")
 
 func units(piece:Dictionary)->String:
     if kit.throwable(piece.slot):return "× %d"%piece.qty
-    return ("含 %d 发" if piece.part==0 and not kit.acquired[piece.slot] else "%d 发")%piece.qty
+    return ("%d 发" if piece.pack else "含 %d 发")%piece.qty
 
 func can_fit(piece:Dictionary)->bool:
-    return (piece.part==0 and not kit.acquired[piece.slot]) or kit.available(piece.slot)<kit.capacity(piece.slot)
+    return (not piece.pack and not kit.acquired[piece.slot]) or kit.available(piece.slot)<kit.capacity(piece.slot)
 
 func offer(scene):
     var near=close_pieces()
@@ -236,7 +237,8 @@ func collect(pieces:Array):
         if not reachable(piece) or not can_fit(piece):continue
         var slot=piece.slot
         var fresh=not kit.acquired[slot]
-        var count=kit.grant(slot,piece.qty,piece.part==0 or kit.throwable(slot))
+        var title=label(piece)
+        var count=kit.grant(slot,piece.qty,not piece.pack)
         if count<=0:continue
         if fresh and kit.acquired[slot] and first<0:first=slot
         var h=history.get(piece.id,[amount(slot,0),amount(slot,1),0,0])
@@ -246,7 +248,12 @@ func collect(pieces:Array):
         h[3]=world.climate.day
         history[piece.id]=h
         if piece.qty<=0:piece.node.hide()
-        var title=label(piece)
+        elif not piece.pack and not kit.throwable(slot):
+            # Once the gun is in the bag, only the unclaimed rounds remain.
+            piece.pack=true
+            var entry=live[piece.id]
+            piece.node.queue_free()
+            piece.node=model(entry.node,slot,1,piece.at,entry.spot.yaw)
         if not kit.throwable(slot) and not fresh:title=kit.MAG_LABEL[slot]
         summary.append(title+(" +%d"%count if kit.throwable(slot) else " +%d 发"%count))
         taken+=1
@@ -264,5 +271,5 @@ func inspect()->Dictionary:
     var head=nearest[0] if nearest else null
     return {"loose_near":nearest.size(),"loot_taken":taken,"loot_sites":catalogue.size(),"loot_saved":history.size(),
         "loot_first":head.slot+5 if head else 0,"loot_left":head.qty if head else 0,
-        "loot_id":head.id if head else "","loot_part":head.part if head else -1,
+        "loot_id":head.id if head else "","loot_part":head.part if head else -1,"loot_pack":head.pack if head else false,
         "loot_tested":audit_count,"loot_errors":audit_failed.size(),"loot_floors":audit_levels}

@@ -1,0 +1,14 @@
+[
+ {"id":"near","pos":[9.3,0.18,266.06],"heading":180,"pitch":-28,"ticks":66,"expect":{"action":"loose","loot_id":"welcome","loot_part":1,"loose_near":2,"loot_left":27}},
+ {"id":"collect","key":"U","ticks":48,"expect":{"equipped":5,"sable_reserve":36}},
+ {"id":"empty","pos":[5.97,0.22,268.69],"heading":180,"ticks":51,"expect":{"near_prop":"water"}},
+ {"id":"bottle","key":"U","ticks":46,"expect":{"carried":"water","equipped":0,"kit_packed":1}},
+ {"id":"locked_while_held","key":"5","ticks":14,"expect":{"equipped":0,"carried":"water"}},
+ {"id":"waterBag","key":"O","ticks":15,"expect":{"screen":"bag"}},
+ {"id":"waterPack","key":"Enter","ticks":24,"expect":{"packed":1,"capacity_used":1,"first_packed":"bell.water"}},
+ {"id":"both","key":"O","ticks":12,"expect":{"screen":"bag","tab":0,"capacity_used":1,"kit_packed":1}},
+ {"id":"gear_tab","key":"Tab","ticks":9,"expect":{"tab":1,"kit_focus":5}},
+ {"id":"redraw","key":"Enter","ticks":37,"expect":{"equipped":5,"packed":1,"sable_reserve":36}},
+ {"id":"swap_0","keylist":["O","0"],"ticks":19,"expect":{"equipped":0,"kit_packed":1,"packed":1}},
+ {"id":"back_to_daily","keylist":["O","Q","Enter"],"ticks":59,"expect":{"carried":"water","packed":0,"kit_packed":1}}
+]

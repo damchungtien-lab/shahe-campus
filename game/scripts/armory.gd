@@ -371,6 +371,9 @@ func reload():
 func input(e)->bool:
     if e is InputEventKey and e.pressed and not e.echo:
         var key=e.physical_keycode if e.physical_keycode else e.keycode
+        if key==KEY_U and active>=0 and world.hands.nearby and world.hands.eligible():
+            holster()
+            return false
         if key==KEY_U and not world.hands.held and not world.hands.nearby:
             var pieces=loot.close_pieces()
             if pieces:

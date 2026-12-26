@@ -1,0 +1,5 @@
+[
+ {"id":"continue","ticks":52,"expect":{"equipped":0,"sable":9,"sable_reserve":108,"loot_saved":1}},
+ {"id":"third","pos":[-178,0.18,-425.9],"heading":180,"pitch":-18,"ticks":51,"expect":{"loot_left":17,"loose_near":2,"loot_pack":true,"loot_part":0}},
+ {"id":"keep","key":"E","ticks":20,"expect":{"loot_left":17,"sable_reserve":108}}
+]
