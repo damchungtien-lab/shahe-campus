@@ -46,6 +46,8 @@ func patrol_event(event:String)->bool:
         "bolt":return not patrol.pulse.bolts.is_empty()
         "near":return patrol.nearest<3.5
         "signal":return patrol.contact_owner!=null
+        "warning":return patrol.contact_owner!=null and patrol.contact_time>=.84
+        "secured":return patrol.contact_owner!=null and patrol.pinch>=.72
         "hold":return patrol.pinch>=.24
         "caught":return life.timer>.0 and life.recovery=="caught"
         "support":return patrol.team.size()>1
@@ -291,18 +293,22 @@ func run(root,path):
         var frames=Engine.get_frames_drawn()
         var watch=item.get("patrol",false)
         var motion={"left_step":.0,"right_step":.0,"max_signals":0}
-        if not watch:patrol_wrists.clear()
+        # Keep sampling while waiting for a screenshot. One render frame can
+        # contain several physics ticks, including ticks between two steps.
+        var sampler=patrol_motion.bind(motion)
+        if watch:get_tree().physics_frame.connect(sampler)
+        else:patrol_wrists.clear()
         var event=item.get("until_patrol","")
         var reached_event=event==""
         var waited=0
         for i in int(item.get("ticks",36)):
             await get_tree().physics_frame
             waited+=1
-            if watch:patrol_motion(motion)
             if event!="" and patrol_event(event):
                 reached_event=true
                 break
         if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
+        if watch:get_tree().physics_frame.disconnect(sampler)
         var fps=(Engine.get_frames_drawn()-frames)*1000./maxi(1,Time.get_ticks_msec()-ms)
         var row={"id":item.get("id",""),"stopping":p.stopping,"pos":[p.position.x,p.position.y,p.position.z],"mode":p.mode,"speed":p.ground_speed,"move":start.distance_to(p.position),"yaw":rad_to_deg(p.heading),"game_fps":fps,"ground":p.is_on_floor(),"photo":p.photo,"ok":true}
         row.merge({"air":p.road.air,"airtime":p.road.last_time,"jump_distance":p.road.travel,"takeoffs":p.road.launches,

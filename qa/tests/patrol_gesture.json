@@ -17,9 +17,9 @@
  {"id":"closing","ticks":13,"patrol":true,"expect":{"stop_signals":0}},
  {"id":"near","ticks":87,"patrol":true,"until_patrol":"near","expect":{"projectors":0}},
  {"id":"signal","ticks":380,"patrol":true,"until_patrol":"signal","expect":{"stop_signals":1,"stop_starts":1,"max_signals":1,"arrest_hold":0,"arrests":0}},
- {"id":"plant","ticks":54,"patrol":true,"lens":{"angle":47,"officer":0,"record":true,"range":2.48,"height":1.4,"aim":1.13,"fov":37},"expect":{"stop_weight":1,"stop_signals":1,"arrest_hold":0,"left_step":[0,0.022],"right_step":[0,0.023],"max_signals":1,"planted":true,"pressure":[0,0.003]}},
+ {"id":"plant","ticks":66,"patrol":true,"until_patrol":"warning","lens":{"angle":47,"officer":0,"record":true,"range":2.48,"height":1.4,"aim":1.13,"fov":37},"expect":{"stop_weight":1,"stop_signals":1,"arrest_hold":0,"left_step":[0,0.022],"right_step":[0,0.023],"max_signals":1,"planted":true,"contact_time":[0.84,0.92],"pressure":0}},
  {"id":"reach","ticks":99,"patrol":true,"lens":{"angle":47,"officer":0,"record":true,"range":2.48,"height":1.4,"aim":1.13,"fov":37},"expect":{"planted":true,"arrest_hold":[0.18,1],"projectors":0,"left_step":[0,0.022],"right_step":[0,0.023],"max_signals":1}},
- {"id":"contact","ticks":49,"patrol":true,"lens":{"angle":47,"officer":0,"record":true,"range":2.48,"height":1.4,"aim":1.13,"fov":37},"expect":{"planted":true,"arrest_hold":[0.73,1],"left_step":[0,0.022],"right_step":[0,0.023],"max_signals":1}},
- {"id":"hold","ticks":47,"patrol":true,"lens":{"angle":47,"officer":0,"record":true,"range":2.48,"height":1.4,"aim":1.13,"fov":37},"expect":{"pressure":[0.82,1],"arrest_hold":[0.94,1],"stop_signals":1,"projectors":0,"left_step":[0,0.003],"right_step":[0,0.004],"max_signals":1,"sleeve_gap":[-0.021,0.018],"distance":[0.66,0.76]}},
+ {"id":"contact","ticks":68,"patrol":true,"until_patrol":"secured","lens":{"angle":47,"officer":0,"record":true,"range":2.48,"height":1.4,"aim":1.13,"fov":37},"expect":{"planted":true,"pressure":[0.72,0.75],"arrest_hold":[0.73,1],"left_step":[0,0.022],"right_step":[0,0.023],"max_signals":1}},
+ {"id":"hold","ticks":43,"patrol":true,"lens":{"angle":47,"officer":0,"record":true,"range":2.48,"height":1.4,"aim":1.13,"fov":37},"expect":{"pressure":[0.82,1],"arrest_hold":[0.94,1],"stop_signals":1,"projectors":0,"left_step":[0,0.003],"right_step":[0,0.004],"max_signals":1,"sleeve_gap":[-0.021,0.018],"distance":[0.66,0.76]}},
  {"id":"caught","ticks":65,"patrol":true,"until_patrol":"caught","expect":{"arrests":1,"wanted":0,"patrol_shots":1,"contact_time":[4.46,4.54],"stop_starts":1}}
 ]
