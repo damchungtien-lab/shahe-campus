@@ -156,6 +156,10 @@ func detect():
     prompt=actions[0][2]
 func interact():
     detect()
+    if command=="loose":
+        world.armory.loot.collect([candidate])
+        return
+    if world.armory.active>=0:world.armory.holster()
     match command:
         "assist":world.life.response.begin(world,candidate)
         "maintenance":world.furniture.report(candidate)

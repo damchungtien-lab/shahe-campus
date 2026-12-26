@@ -1,0 +1,19 @@
+[
+ {"id":"near","pos":[9.3,0.18,266.06],"heading":180,"pitch":-28,"ticks":66,"expect":{"action":"loose","loot_id":"welcome","loot_part":1,"loose_near":2,"loot_left":27}},
+ {"id":"close","ticks":15,"lens":{"at":[9.3,0.11,264.8],"range":0.67,"angle":0,"height":0.61,"aim":0.04,"fov":54}},
+ {"id":"ammo","key":"E","ticks":35,"expect":{"equipped":0,"kit_owned":0,"loot_left":18,"loose_near":1,"sable_reserve":27}},
+ {"id":"bag","key":"O","ticks":22,"expect":{"screen":"bag","kit_focus":5,"tab":1}},
+ {"id":"locked","key":"Enter","ticks":8,"expect":{"screen":"bag","equipped":0,"kit_owned":0}},
+ {"id":"close_bag","key":"O","ticks":9},
+ {"id":"take","key":"U","ticks":38,"expect":{"equipped":5,"sable":9,"sable_reserve":36,"loot_taken":2,"loose_near":0}},
+ {"id":"stash","key":"0","ticks":10,"expect":{"equipped":0,"kit_packed":1}},
+ {"id":"second","pos":[20,0.18,290.32],"heading":180,"pitch":-19,"ticks":35,"expect":{"action":"loose","loose_near":2}},
+ {"id":"all","key":"U","ticks":31,"expect":{"equipped":9,"kit_owned":2,"kit_packed":1,"swift":27,"swift_reserve":108,"loot_taken":4,"loose_near":0}},
+ {"id":"pack","keylist":["O","Enter"],"ticks":15,"expect":{"equipped":0,"kit_packed":2}},
+ {"id":"stock","pos":[41,0.18,288.02],"heading":180,"pitch":-20,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"fill","key":"E","ticks":33,"expect":{"equipped":5,"sable":9,"sable_reserve":90}},
+ {"id":"third","pos":[-178,0.18,-425.9],"heading":180,"pitch":-18,"ticks":51,"expect":{"loose_near":2}},
+ {"id":"limited","key":"U","ticks":21,"expect":{"sable_reserve":108,"loot_saved":3,"loot_left":27}},
+ {"id":"keep","key":"U","ticks":20,"expect":{"sable_reserve":108,"loot_left":27}},
+ {"id":"save","keylist":["0","F5"],"ticks":20,"expect":{"saved":true,"kit_packed":2}}
+]

@@ -1,0 +1,17 @@
+[
+ {"id":"site","pos":[41,0.18,288.02],"heading":180,"pitch":-20,"ticks":44,"expect":{"action":"locker"}},
+ {"id":"hand","key":"E","ticks":32,"expect":{"equipped":5,"kit_packed":0,"sable":9,"sable_reserve":54}},
+ {"id":"view","key":"O","ticks":18,"expect":{"equipped":5,"kit_focus":5,"screen":"bag","tab":1}},
+ {"id":"pack","key":"Enter","ticks":15,"expect":{"equipped":0,"kit_packed":1,"packed":0,"screen":"play"}},
+ {"id":"packed","key":"O","ticks":20,"expect":{"kit_focus":5,"kit_packed":1}},
+ {"id":"preview","key":"Equal","ticks":27,"expect":{"kit_focus":11}},
+ {"id":"locked","key":"Enter","ticks":8,"expect":{"kit_focus":11,"screen":"bag","equipped":0}},
+ {"id":"daily","key":"Q","ticks":14,"expect":{"tab":0}},
+ {"id":"gear","key":"E","ticks":10,"expect":{"kit_focus":5}},
+ {"id":"draw","key":"Enter","ticks":35,"expect":{"equipped":5,"kit_packed":0,"screen":"play"}},
+ {"id":"one","click":[644,330],"ticks":20,"expect":{"sable":8}},
+ {"id":"start_reload","key":"R","ticks":13,"expect":{"reload":true}},
+ {"id":"interrupt","keylist":["O","Enter"],"ticks":55,"expect":{"kit_packed":1,"equipped":0,"sable":8,"sable_reserve":54,"reload":false}},
+ {"id":"redraw","key":"5","ticks":34,"expect":{"equipped":5,"sable":8}},
+ {"id":"save","keylist":["0","F5"],"ticks":48,"expect":{"equipped":0,"saved":true,"kit_packed":1,"sable":8}}
+]

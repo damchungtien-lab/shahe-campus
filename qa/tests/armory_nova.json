@@ -1,7 +1,7 @@
 [
  {"id":"map","keylist":["M","G","Equal"],"ticks":16,"expect":{"map_count":3}},
  {"id":"crate","key":"Enter","ticks":82,"expect":{"action":"locker"}},
- {"id":"load","key":"E","ticks":32,"expect":{"equipped":11,"nova":12,"nova_reserve":24}},
+ {"id":"load","key":"E","ticks":32,"expect":{"equipped":11,"nova":12,"nova_reserve":72}},
  {"id":"fps","key":"V","pitch":-5,"ticks":40,"lens":{"record":true}},
  {"id":"detail","key":"X","ticks":60,"lens":{"record":true},"expect":{"inspecting":true}},
  {"id":"rest","ticks":78,"lens":{"record":true}},
@@ -9,5 +9,5 @@
  {"id":"pulse","click":[640,360],"ticks":2,"lens":{"record":true},"expect":{"nova":11,"rounds_fired":1,"arcs":1,"shells":0}},
  {"id":"unfocus","button":2,"click":[640,360],"pressed":false,"ticks":28,"lens":{"record":true}},
  {"id":"cell","key":"R","ticks":33,"lens":{"record":true},"expect":{"reload":true}},
- {"id":"ready","ticks":68,"lens":{"record":true},"expect":{"nova":12,"nova_reserve":23}}
+ {"id":"ready","ticks":68,"lens":{"record":true},"expect":{"nova":12,"nova_reserve":71}}
 ]

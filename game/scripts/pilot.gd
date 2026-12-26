@@ -179,6 +179,7 @@ func run(root,path):
             for last in keys: key(last,false)
             keys=item.keys
             for k in keys:key(k,true)
+        if item.get("check_loot",false):await audit_loot()
         var reached=true
         if item.has("walkto"):reached=await walk_path(item.walkto,item.get("hurry",false))
         if item.has("follow"):await follow_course(item.follow)
@@ -237,6 +238,7 @@ func run(root,path):
             "events":instrument.score.size(),"octave":instrument.shift,"exported":not instrument.saved_file.is_empty()})
         row.merge(world.hands.inspect())
         row.merge(world.armory.inspect())
+        if item.get("check_loot",false):row.loot_rejected=world.armory.loot.audit_failed
         row.merge(world.daily.inspect())
         var personal=world.life.spacing
         row.merge({"bodies":personal.human_contacts,"seated":personal.seat_contacts,"animals":personal.pet_contacts,
@@ -490,6 +492,33 @@ func follow_swim(index:int):
         t+=1
     for id in controls:send_control(id,.0)
     Input.flush_buffered_events()
+
+# Load each actual streamed storey before testing support, including ramps
+# and furniture. No teleport, free-camera view or fake collider is involved.
+func audit_loot():
+    var loot=world.armory.loot
+    var wings=world.wings
+    var old=wings.is_processing()
+    wings.set_process(false)
+    var loaded=[]
+    for spot in loot.catalogue.values():
+        if spot.level>=0 and not wings.active.has(spot.level):
+            var h=wings.houses[spot.level>>5]
+            var group=wings.read_story(h,spot.level%32)
+            if group:
+                wings.active[spot.level]=group
+                loaded.append(spot.level)
+        if spot.level>=0:loot.audit_levels+=1
+        loot.audit_count+=1
+        var found=loot.placement(spot)
+        if found.size()!=2:loot.audit_failed.append(spot.id)
+        if loaded.size()>=8 or loot.audit_count==loot.catalogue.size():
+            for key in loaded:
+                wings.active[key].node.queue_free()
+                wings.active.erase(key)
+            loaded.clear()
+            await get_tree().physics_frame
+    wings.set_process(old)
 
 func camera_figure():
     if camera_pass.has("officer"):

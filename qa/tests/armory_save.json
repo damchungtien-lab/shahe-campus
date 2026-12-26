@@ -17,7 +17,7 @@
  {"id":"take_nova","pos":[-259,0.18,-103.58],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
  {"id":"nova","key":"E","ticks":32,"expect":{"equipped":11,"opened_cases":7}},
  {"id":"find_other","pos":[-407,0.18,-177.58],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
- {"id":"stock","key":"E","ticks":32,"expect":{"equipped":5,"opened_cases":8,"sable_reserve":36}},
+ {"id":"stock","key":"E","ticks":32,"expect":{"equipped":5,"opened_cases":8,"sable_reserve":108}},
  {"id":"swap","key":"8","ticks":24,"expect":{"equipped":8}},
  {"id":"end","key":"0","ticks":10,"expect":{"equipped":0}},
  {"id":"save","key":"F5","ticks":15,"expect":{"saved":true}}

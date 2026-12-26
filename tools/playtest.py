@@ -46,7 +46,7 @@ def main():
         log=out/(name+'.log')
         results=Path(str(fixture)+'.result.json')
         args=base+(['--headless','--disable-render-loop'] if fast else ['--resolution',f'{o.width}x{o.width*9//16}'])
-        earlier={'armory_reload':'armory_save','backpack_reload':'backpack','restore':'connected','day_reload':'water_stops','tour_reload':'postcard_trip'}
+        earlier={'field_reload':'field_pickup','armory_reload':'armory_save','backpack_reload':'backpack','restore':'connected','day_reload':'water_stops','tour_reload':'postcard_trip'}
         profile=earlier.get(name,name)
         args+=['--disable-vsync']
         if not o.live or fast:args+=['--fixed-fps',str(60 if fast else o.fps)]

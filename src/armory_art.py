@@ -662,6 +662,25 @@ box(29,(164,2,-10),(81,38,22),4)
 box(30,(164,2,3),(77,31,6),3)
 for j in range(3):
     for side in [-1,1]:box(32,(164+side*11,11-j*8,7),(25,4,2),.8,0,side*14)
+# A loose supply sleeve, with a coloured fabric band, folded seam, release
+# tab, dimensional end protectors, serial strip and embossed spine.
+part("refill")
+tint=len(palette)
+palette.append(("ffffff",.28,.44,.6))
+box(13,(0,42,0),(214,84,137),8)
+box(7,(0,44,0),(210,76,142),6)
+box(tint,(-41,43,0),(70,87,146),5)
+box(30,(40,84,0),(92,6,112),2)
+for side in [-1,1]:
+    box(2,(side*95,44,0),(13,88,148),4)
+    box(11,(side*96,49,0),(15,7,150),2)
+    for idx in range(4):
+        box(23,(46,89,side*(46-5*idx)),(46+idx*7,2.5,1.9),.4)
+    box(5,(2,43,side*72),(183,8,5),1.6)
+    box(11,(-42,43,side*74),(24,30,8),1.7)
+for q in [-1,0,1]:
+    box(2,(-42+q*12,88,0),(7,4,59),1.4)
+box(8,(43,88,0),(69,2,39),1.3)
 with (ROOT/'art'/'kit.dat').open('wb') as f:
     f.write(b'KIT1')
     f.write(struct.pack('<I',len(parts)))

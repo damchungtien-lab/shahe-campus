@@ -29,6 +29,8 @@ var previous_tab:=0
 var map_index:=0
 var gear_map=false
 var gear_slot=-1
+var kit_view
+var pocket_tab=0
 var press_at:=Vector2.ZERO
 var hold_detail:=false
 var hover_button:=[]
@@ -103,6 +105,12 @@ func enter(id:String,prior:String):
             map_zoom=1.
             map_pos=Vector2.ZERO
             select_map(0,true)
+        "bag":
+            var kit=world.armory
+            if world.hands.held:pocket_tab=0
+            elif kit.active>=0 or (world.hands.bag.is_empty() and (kit.acquired.has(true) or kit.spare.max()>0)):pocket_tab=1
+            elif not kit.acquired.has(true) and kit.spare.max()==0:pocket_tab=0
+            select_pocket(pocket_tab)
         "photo":clean_photo=false
         "slots":
             slot_info=[]
@@ -125,6 +133,12 @@ func enter(id:String,prior:String):
 func _process(dt):
     time+=dt
     here+=dt
+    if world.screen=="bag" and tab==1 and DisplayServer.get_name()!="headless":
+        if not kit_view:
+            kit_view=preload("res://scripts/kit_preview.gd").new()
+            add_child(kit_view)
+        kit_view.preview(world.armory,selection,time,world.archive.preference.motion)
+    elif kit_view:kit_view.stop()
     caption_left=maxf(caption_left-dt,.0)
     if world.screen in ["play","photo","bus","piano"]:
         if messages.size():
@@ -224,7 +238,7 @@ func page_count()->int:
         "slots","trials":return 3
         "lift":return world.interiors.lift_now[2].size()
         "settings":return world.prefs.ROWS[tab].size()
-        "bag":return maxi(1,world.hands.bag_rows().size())
+        "bag":return world.armory.IDS.size() if tab==1 else maxi(1,world.hands.bag_rows().size())
         "map":return map_list.size()
         "talk":return world.moments.choices.size()
         "journal":return [diary.LETTERS.size(),maxi(1,diary.state.photos.size()),diary.EMBLEMS.size(),1,STATIONS.size(),1][tab]
@@ -248,14 +262,43 @@ func advance(step:int):
     if n>1:world.sound.emit("click",.082,.96)
 func adjust(delta:int):
     world.prefs.change(world.prefs.ROWS[tab][selection],delta)
+func select_pocket(index:int):
+    pocket_tab=index
+    tab=index
+    selection=world.armory.pocket_slot() if tab==1 else 0
+
+func bag_move():
+    if tab==0:
+        world.hands.transfer(selection)
+        return
+    var kit=world.armory
+    var i=selection
+    if kit.pocket_block(i)!="":
+        world.sound.emit("click",.09,.68)
+        return
+    world.back()
+    if kit.active==i:kit.stow()
+    else:kit.equip(i)
+
 func key_pressed(k):
     var page=world.screen
     if page=="bag":
+        if k in world.armory.KEYS:
+            select_pocket(1)
+            selection=world.armory.KEYS.find(k)
+            return
         match k:
+            KEY_Q,KEY_E,KEY_TAB,KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D:
+                select_pocket(1-tab)
+                world.sound.emit("mail",.08,1.13)
+            KEY_0:
+                if world.armory.active>=0:
+                    select_pocket(1)
+                    bag_move()
             KEY_O,KEY_ESCAPE:world.back()
             KEY_UP,KEY_W:advance(-1)
             KEY_DOWN,KEY_S:advance(1)
-            KEY_ENTER,KEY_KP_ENTER:world.hands.transfer(selection)
+            KEY_ENTER,KEY_KP_ENTER:bag_move()
             KEY_M:find_items()
         return
     if page=="services":
@@ -475,10 +518,11 @@ func pointer(e):
         "record_keys":world.moments.instrument.record_toggle()
         "play_keys":world.moments.instrument.replay_toggle()
         "leave":world.moments.leave_piano()
+        "pocket":select_pocket(i)
         "bag_focus":
             selection=i
-            if e.double_click:world.hands.transfer(i)
-        "bag_move":world.hands.transfer(selection)
+            if e.double_click:bag_move()
+        "bag_move":bag_move()
         "find_items":find_items()
         "travel":map_go()
         "mark":map_pin()
@@ -496,8 +540,9 @@ func pointer(e):
 
 
 func find_items():
+    var slot=selection if world.screen=="bag" and tab==1 else -1
     world.change("map")
-    select_map(5,true)
+    select_map(5,slot<0,slot>=0,slot)
 
 func open_services():
     if world.screen=="title":world.enter(true)

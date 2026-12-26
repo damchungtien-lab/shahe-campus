@@ -1,0 +1,10 @@
+[
+ {"id":"restored","ticks":48,"expect":{"kit_owned":2,"kit_packed":2,"equipped":0,"loot_saved":3,"sable":9,"sable_reserve":108,"swift_reserve":108}},
+ {"id":"check","pos":[-178,0.18,-425.9],"heading":180,"pitch":-18,"ticks":55,"expect":{"loot_left":27,"loose_near":1}},
+ {"id":"empty","pos":[9.3,0.18,266.06],"heading":180,"pitch":-28,"ticks":51,"expect":{"loose_near":0,"loot_saved":3}},
+ {"id":"next_day","time":23.96,"key":"T","ticks":46,"expect":{"loose_near":2,"loot_saved":0,"loot_left":27}},
+ {"id":"floor_0","pos":[-47.251,0.23,-148.55],"ticks":65,"expect":{"loose_near":2,"loot_id":"w0"}},
+ {"id":"floor_1","pos":[-31.179,6.26,-148.33],"ticks":66,"expect":{"loose_near":2,"loot_id":"w1"}},
+ {"id":"floor_get","key":"U","ticks":33,"expect":{"equipped":7,"ember":3,"loose_near":0,"loot_saved":1}},
+ {"id":"return","pos":[-47.251,0.23,-148.55],"ticks":64,"expect":{"loose_near":2,"loot_id":"w0","ember":3}}
+]

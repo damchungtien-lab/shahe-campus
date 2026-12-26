@@ -519,7 +519,10 @@ func _physics_process(dt):
             if not world.course.running and not world.athletics.active:
                 if boost:desired*=world.daily.pace()
                 if world.daily.open:desired=desired.limit_length(3.75)
-            if world.armory.active>=0:desired=desired.limit_length(lerpf(4.05,1.74,world.armory.focus))
+            if world.armory.active>=0:
+                var kit=world.armory
+                var ready=kit.firing or kit.recovery>.0 or kit.reload_left>.0 or kit.inspect_left>.0
+                desired=desired.limit_length(lerpf(5.95 if boost and not ready else 4.05,1.74,kit.focus))
             if world.hands.guarding:desired=desired.limit_length(1.36)
             if world.hands.held:desired=desired.limit_length(2.35 if world.hands.held.kind=="box" else 4.24)
             if world.life.kick.length_squared()>.0001:

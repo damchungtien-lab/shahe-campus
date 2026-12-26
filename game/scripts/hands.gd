@@ -131,6 +131,7 @@ func bag_rows():
 func bag_reason(item)->String:
     if not item:return "靠近物品按 U 拿起，再打开背包。"
     if not eligible() or action!="" or not hero.is_on_floor():return "请在步行站稳后整理背包。"
+    if world.armory.active>=0:return "请先按 0 收起手中的装备。"
     if held and held!=item:return "手里还有"+held.label+"，请先收好或放下。"
     if not item.slots():return "快递箱过大，只能手抱。"
     if item==held and used()+item.slots()>CAPACITY:return "空间不足，先取出一件物品。"

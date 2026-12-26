@@ -3,7 +3,7 @@
  {"id":"open_5","key":"E","ticks":35,"expect":{"equipped":10,"equipped_mesh":true}},
  {"id":"first","key":"V","ticks":21},
  {"id":"sight","button":2,"click":[815,421],"pressed":true,"ticks":22,"pitch":-17},
- {"id":"release","click":[803,450],"ticks":13,"expect":{"mist":1,"in_flight":1}},
+ {"id":"release","click":[803,450],"ticks":13,"expect":{"mist":5,"in_flight":1}},
  {"id":"billow","ticks":133,"expect":{"mist_count":1,"clouds":1,"wanted":0}},
  {"id":"dense","ticks":56},
  {"id":"clear","ticks":382,"expect":{"clouds":0,"wanted":0}}

@@ -419,13 +419,22 @@ func backpack_page():
     var item=rows[selection] if selection<rows.size() else null
     var x=mx-704.
     var y=my-276.
-    pen(x,y,"手中与包内",26,TEXT,WEN)
+    for i in 2:
+        var left=x+i*173
+        var selected=i==tab
+        wash(left,y-23,164,46,Color(CELADON,.105) if selected else Color(NAVY,.57))
+        pen(left+82,y,["日用品","武器与弹药"][i],21,GOLD if selected else SOFT,zh,1)
+        if selected:stroke(left,y+22,left+164,y+22,GOLD,2.)
+        button(left,y-23,164,46,"pocket",i)
+    if tab==1:
+        weapons_page(x,y)
+        return
     pen(x+746,y,"%d  /  %d 格"%[hands.used(),hands.CAPACITY],22,GOLD,zh,2)
     for i in hands.CAPACITY:
         wash(x+386+i*43,y-4,37,8,GOLD if i<hands.used() else FAINT)
     if rows.is_empty():
         plane_brand(x+354,my-52,50.,CELADON)
-        pen(x+354,my+52,"背包还是空的",32,TEXT,WEN,1)
+        pen(x+354,my+52,"日用品栏为空",32,TEXT,WEN,1)
         pen(x+354,my+107,"按 M 找物品，走近按 U 拿起，再按 O 整理。",21,SOFT,zh,1)
     for i in rows.size():
         var obj=rows[i]
@@ -455,4 +464,58 @@ func backpack_page():
         var label="收进背包" if hands.held else "取到手中"
         label_button(cx-236,my+148,472,"Enter    "+label,true,"bag_move")
     label_button(cx-236,my+235,472,"M    去地图找物品",false,"find_items")
-    footer([["UP / DN","选择物品"],["ENTER","收纳或取出"],["M","物品地图"],["O","返回漫游"]])
+    footer([["Q / E","切换分栏"],["UP / DN","选择物品"],["ENTER","收纳或取出"],["M","物品地图"],["O","返回"]])
+
+func weapons_page(x:float,y:float):
+    var kit=world.armory
+    var k=selection
+    var count=kit.acquired.count(true)
+    pen(x+746,y,"已获得    %d / %d"%[count,kit.IDS.size()],22,GOLD,zh,2)
+    for i in kit.IDS.size():
+        var top=y+74+i*75
+        var picked=i==k
+        var tint=kit.Art.TINT[i]
+        var has=kit.acquired[i]
+        var held=i==kit.active
+        var rounds=kit.ammo[i]+kit.spare[i]
+        var status="手中" if held else ("包内" if has else ("仅弹药" if rounds else "未获得"))
+        if picked:
+            wash(x,top-34,746,68,Color(tint,.105))
+            wash(x,top-34,4,68,tint)
+        wash(x+23,top-21,46,42,Color(tint,.16 if has else .047))
+        pen(x+46,top,kit.LEGENDS[i],26,tint if has else SOFT,NUM,1)
+        pen(x+91,top,kit.TITLES[i],23,TEXT if has else SOFT)
+        pen(x+376,top,kit.MODES[i],18,SOFT)
+        pen(x+504,top,status,19,GOLD if held else (CELADON if has else SOFT))
+        var stock=str(kit.ammo[i]) if kit.throwable(i) else "%d  /  %d"%[kit.ammo[i],kit.spare[i]]
+        pen(x+721,top,stock if has or rounds else "—",23,tint if rounds else SOFT,NUM,2)
+        button(x,top-34,746,68,"bag_focus",i)
+    var cx=mx+411.
+    var color=kit.Art.TINT[k]
+    wash(cx-287,y-24,574,607,Color(NAVY,.78))
+    fade(cx-286,y-23,572,295,Color(color,.112),Color(color,.014),true)
+    for i in 13:
+        var tick=cx-247.+i*41.17
+        stroke(tick,y+255,tick,y+255-(10. if i%3==0 else 4.),Color(color,.33))
+    pen(cx-250,y+7,kit.TITLES[k],25,TEXT,WEN)
+    pen(cx+250,y+7,"%02d   /   07"%(k+1),19,color,NUM,2)
+    if kit_view and kit_view.last==k:
+        draw_texture_rect(kit_view.get_texture(),Rect2(cx-266,y+23,532,222),false)
+    var fields=[["装填",kit.ammo[k],kit.CAP[k]],["备弹",kit.spare[k],kit.capacity(k)]]
+    if kit.throwable(k):fields=[["携带数量",kit.ammo[k],kit.CAP[k]]]
+    var width_=466./fields.size()
+    for i in fields.size():
+        var field=fields[i]
+        var left=cx-233+i*width_
+        pen(left,my+31,field[0],20,SOFT)
+        pen(left+width_-15,my+30,"%d  /  %d"%[field[1],field[2]],23,color,NUM,2)
+        wash(left,my+57,width_-15,4,FAINT)
+        wash(left,my+57,(width_-15)*field[1]/field[2],4,color)
+    var reason=kit.pocket_block(k)
+    if reason!="":
+        pen(cx,my+146,reason,21,CORAL if kit.acquired[k] else CELADON,zh,1,518)
+    else:
+        var label="收进背包" if kit.active==k else ("切换到手中" if kit.active>=0 else "取到手中")
+        label_button(cx-236,my+148,472,"Enter    "+label,true,"bag_move")
+    label_button(cx-236,my+235,472,"M    查找同类装备箱",false,"find_items")
+    footer([["Q / E","切换分栏"],["UP / DN","选择装备"],["ENTER","收纳或取出"],["0","收起"],["O","返回"]])

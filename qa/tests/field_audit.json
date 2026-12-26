@@ -1,0 +1,3 @@
+[
+ {"id":"survey","check_loot":true,"ticks":10,"expect":{"loot_tested":1573,"loot_floors":501,"loot_errors":0}}
+]

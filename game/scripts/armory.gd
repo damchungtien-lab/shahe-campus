@@ -1,6 +1,7 @@
 extends Node3D
 ## Optional equipment for free roam. Resolve actions after body, traffic, IK
-## and patrol ticks. Inventory is distinct from the daily-life bag.
+## and patrol ticks. The equipment pocket, number keys and save data share
+## one set of item records. Switching items never transfers ammunition.
 const Art=preload("res://scripts/kit_art.gd")
 const Fixture=preload("res://scripts/street_fixture.gd")
 const Vehicle=preload("res://scripts/vehicle.gd")
@@ -11,7 +12,11 @@ const TITLES=["玄鸟  ·  手枪","风隼  ·  短卡宾枪","余烬  ·  投�
 const KEYS=[KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_MINUS,KEY_EQUAL]
 const LEGENDS=["5","6","7","8","9","−","="]
 const MODES=["单发","连发","投掷","泵动","三连发","烟幕","脉冲"]
-const CAP=[9,24,3,6,27,2,12]
+const CAP=[9,24,8,6,27,6,12]
+const REFILLS=12
+const WEIGHTS=[.78,2.18,.27,2.68,1.67,.23,2.42]
+const PACK_WEIGHT=[.011,.013,0.,.028,.009,0.,.012]
+const MAG_LABEL=["手枪弹","卡宾枪弹","余烬","霰弹","冲锋枪弹","岚","脉冲电芯"]
 const INTERVAL=[.272,.113,.91,.76,.081,.83,.39]
 const RELOAD=[1.15,1.32,.0,.53,1.06,.0,1.48]
 const SIGHTS=[.102,.165,.0,.117,.123,.0,.165]
@@ -48,6 +53,7 @@ const LIMBS=[[0,1,.159],[1,2,.172],[2,3,.16],[3,4,.102],[4,4,.127],
 var world
 var hero
 var fx=preload("res://scripts/impact_fx.gd").new()
+var loot=preload("res://scripts/field_loot.gd").new()
 var boxes=[]
 var tools=[]
 var thrown=[]
@@ -72,6 +78,7 @@ var splashes=0
 var pellet_count=0
 var smoke_blocks=0
 var active=-1
+var last_slot=-1
 var aim=false
 var firing=false
 var trigger=false
@@ -104,6 +111,7 @@ func setup(root):
     process_physics_priority=21
     add_child(fx)
     fx.setup(root)
+    loot.setup(self)
     process_priority=25
     for name_ in ["right","left"]:
         var glove=Art.attach(self,"glove_"+name_)
@@ -129,6 +137,7 @@ func setup(root):
 func clear_scene():
     end_action()
     pins_visible(false)
+    loot.clear()
     fx.reset()
 
 func end_action():
@@ -141,12 +150,14 @@ func reset():
     clear_scene()
     last_point=Vector3.ZERO
     var saved=world.journey.state.armory
+    loot.reset(saved.get("ground",{}) if saved is Dictionary else {})
+    last_slot=IDS.find(saved.get("last","")) if saved is Dictionary else -1
     for i in IDS.size():
         var data=saved.get(IDS[i],{}) if saved is Dictionary else {}
         if not data is Dictionary:data={}
         acquired[i]=data.get("found",false)==true
         ammo[i]=clampi(int(data.get("rounds",0)),0,CAP[i]) if acquired[i] else 0
-        spare[i]=clampi(int(data.get("reserve",0)),0,CAP[i]*4) if acquired[i] and not throwable(i) else 0
+        spare[i]=clampi(int(data.get("reserve",0)),0,capacity(i)) if not throwable(i) else 0
     var cases=saved.get("cases",{}) if saved is Dictionary else {}
     if not cases is Dictionary:cases={}
     for i in LOCKERS.size():
@@ -181,11 +192,12 @@ func throwable(i:int)->bool:
     return i in [2,5]
 
 func save_items():
-    var inventory={"cases":{}}
+    var inventory={"cases":{},"last":IDS[last_slot] if last_slot>=0 else ""}
     for i in LOCKERS.size():
         if opened[i]>0:inventory.cases[LOCKERS[i][3]]=opened[i]
     for i in IDS.size():
         inventory[IDS[i]]={"found":acquired[i],"rounds":ammo[i],"reserve":spare[i]}
+    inventory.ground=loot.history.duplicate(true)
     world.journey.state.armory=inventory
 
 func depleted(i:int)->bool:
@@ -203,6 +215,7 @@ func map_pin(i:int):
     return [label,boxes[i].position+Vector3(.0,.08,1.42),PI,slot,depleted(i)]
 
 func offer(scene,pos:Vector3):
+    loot.offer(scene)
     for i in boxes.size():
         var at=boxes[i].global_position
         if pos.distance_squared_to(at)>4.84 or absf(pos.y-at.y)>.72:continue
@@ -214,28 +227,83 @@ func offer(scene,pos:Vector3):
 func eligible()->bool:
     return world.hands.eligible() and not world.hands.busy() and not world.hands.selected_item and not world.life.down and not world.life.response.target and not world.tour.active and world.screen=="play" and hero.active
 
+func capacity(i:int)->int:
+    return CAP[i] if throwable(i) else CAP[i]*REFILLS
+
+func available(i:int)->int:
+    return ammo[i] if throwable(i) else spare[i]
+
+func equipment_mass()->float:
+    var kg=.0
+    for i in IDS.size():
+        if throwable(i):kg+=WEIGHTS[i]*ammo[i]
+        else:kg+=WEIGHTS[i]*int(acquired[i])+PACK_WEIGHT[i]*(ammo[i]+spare[i])
+    return kg
+
+func pocket_slot()->int:
+    if active>=0:return active
+    if last_slot>=0 and (acquired[last_slot] or spare[last_slot]>0):return last_slot
+    for i in IDS.size():
+        if acquired[i] or spare[i]>0:return i
+    return 0
+
+func pocket_block(i:int)->String:
+    if active==i:return ""
+    if not acquired[i]:return "已收好弹药，尚未获得装备" if spare[i]>0 else "尚未获得，按 M 查找补给"
+    if throwable(i) and ammo[i]==0:return "已用尽，按 M 查找补给"
+    if world.hands.held:return "请先收好或放下"+world.hands.held.label
+    if not world.hands.eligible() or world.hands.busy() or world.hands.selected_item or world.life.down or world.life.response.target or world.tour.active:
+        return "请结束当前动作再取出装备"
+    return ""
+
+func stow():
+    if active<0:return
+    var name_=TITLES[active].get_slice("  ",0)
+    holster()
+    world.announce("已收进背包   ·   "+name_+"      O   武器与弹药")
+    world.sound.emit("mail",.09)
+    world.journey.pending_save=.45
+
+# Only the issued item fills a magazine. Collecting a loose pack during a
+# reload adds reserve without skipping the remaining animation. Return the
+# amount actually transferred, so partial packs can remain on the ground.
+func grant(i:int,amount:int,includes_weapon:bool,top_up:=false)->int:
+    if i<0 or i>=IDS.size() or amount<=0:return 0
+    var first=includes_weapon and not acquired[i]
+    var moved=0
+    if throwable(i):
+        moved=mini(amount,CAP[i]-ammo[i])
+        ammo[i]+=moved
+    else:
+        if first or top_up:
+            var fill=mini(amount,CAP[i]-ammo[i])
+            ammo[i]+=fill
+            moved+=fill
+        var extra=mini(amount-moved,capacity(i)-spare[i])
+        spare[i]+=extra
+        moved+=extra
+    if moved>0:
+        if includes_weapon:acquired[i]=true
+        last_slot=i
+        world.journey.pending_save=.49
+    return moved
+
 func search(index:int):
     if index<0 or index>=LOCKERS.size() or depleted(index):return
     var i=LOCKERS[index][2]
     if not eligible():
         world.announce("请先空出双手并结束当前动作")
         return
-    if ammo[i]>=CAP[i] and (throwable(i) or spare[i]>=CAP[i]*4):
-        world.announce("携带量已满")
+    var amount=CAP[i]*(6 if acquired[i] else 7)
+    if throwable(i):amount=CAP[i]
+    var count=grant(i,amount,true,true)
+    if count<=0:
+        world.announce("携带量已满，补给已保留")
         return
     opened[index]=world.climate.day
     update_case(index)
-    var carry=ammo[i]+spare[i]
-    # The initial box includes one full load. Daily supplies top up the
-    # weapon first, including when the player has no reserve at all.
-    if not acquired[i]:carry+=CAP[i]
-    var total=carry+CAP[i]*2
-    ammo[i]=CAP[i]
-    spare[i]=0 if throwable(i) else mini(CAP[i]*4,total-CAP[i])
-    acquired[i]=true
     equip(i)
-    world.announce("获得   "+TITLES[i]+"     /     "+LEGENDS[i]+"  切换    0  收起")
-    world.journey.pending_save=.49
+    world.announce(TITLES[i]+"   +%d     /     O   背包     0   收起"%count)
     world.sound.emit("shut",.18,1.18)
 
 func cease():
@@ -267,6 +335,9 @@ func holster():
     pinched=false
 
 func equip(i:int):
+    if acquired[i] and throwable(i) and ammo[i]<=0:
+        world.announce("已用尽，按 M 查找补给")
+        return
     if not acquired[i]:
         world.announce("按 M 打开地图，按 G 查看装备箱，按 "+LEGENDS[i]+" 筛选")
         return
@@ -275,6 +346,7 @@ func equip(i:int):
         return
     holster()
     active=i
+    last_slot=i
     world.hands.request=""
     hero.gesture_time=.0
     previous_view=Vector2(hero.view_yaw,hero.view_pitch)
@@ -299,13 +371,18 @@ func reload():
 func input(e)->bool:
     if e is InputEventKey and e.pressed and not e.echo:
         var key=e.physical_keycode if e.physical_keycode else e.keycode
+        if key==KEY_U and not world.hands.held and not world.hands.nearby:
+            var pieces=loot.close_pieces()
+            if pieces:
+                loot.collect(pieces)
+                return true
         if key in KEYS:
             var slot=KEYS.find(key)
             if active!=slot:equip(slot)
             return true
         if active<0:return false
         if key==KEY_0:
-            holster()
+            stow()
             return true
         if key==KEY_R:
             reload()
@@ -316,7 +393,7 @@ func input(e)->bool:
                 inspect_left=2.18 if inspect_left<=.0 else .0
             return true
         if key in [KEY_U,KEY_K,KEY_Y]:return true
-        if key in [KEY_F,KEY_P,KEY_B,KEY_Z,KEY_O,KEY_H,KEY_E,KEY_F2,KEY_1,KEY_2,KEY_3,KEY_4]:
+        if key in [KEY_F,KEY_P,KEY_B,KEY_Z,KEY_H,KEY_F2,KEY_1,KEY_2,KEY_3,KEY_4]:
             holster()
     if active<0 or not e is InputEventMouseButton:return false
     if e.pressed and e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:inspect_left=.0
@@ -372,6 +449,8 @@ func pose(_dt:float,render_only:=false):
     var turn=smoothstep(.0,.45,inspect_left)*(1.-smoothstep(1.74,2.18,inspect_left))
     var drop=(1.-presenting)*.75+.4*lower
     var walk=minf(1.,absf(hero.ground_speed)*.43)
+    var running=smoothstep(4.05,5.65,hero.ground_speed)*(1.-focus)*(1.-turn)*(1.-lower)
+    drop+=running*.37
     var sway=sin(phase*2.01)*(.006+.021*walk)*(1.-focus)
     var pitch=hero.view_pitch*lift-.49*(1.-lift)-.51*drop+kick*.092+sway
     var rot=Basis(UP,hero.heading+twist*kick)*Basis(Vector3.RIGHT,-pitch)*Basis(Vector3.BACK,-lower*.53+.04*sin(phase))
@@ -405,7 +484,10 @@ func pose(_dt:float,render_only:=false):
         yaw+=turn*(1.01+.22*sin(3.*inspect_left))+bank*(.914 if long_arm else .85)
         var bend=-.061*(1.-focus)-kick*[.105,.075,.0,.16,.049,.0,.068][active]-.04*lower-.12*turn
         var roll=bank*(.51+.079*across)+turn*(-.49+.31*sin(4.*inspect_left))
-        var shift=Vector3(.0,-(1.-presenting)*.124+sway,-kick*.044)
+        yaw+=running*.47
+        bend+=running*.32
+        roll-=running*.22
+        var shift=Vector3(.046*running,-(1.-presenting)*.124+sway-running*.053,-kick*.044)
         shift+=Vector3(velocity_sway.x,velocity_sway.y,.0)*(1.-focus)
         hand=cam.global_position+view*(pos+shift)
         rot=view*Basis(UP,yaw)*Basis(Vector3.RIGHT,bend)*Basis(Vector3.BACK,roll)
@@ -800,6 +882,7 @@ func _physics_process(dt):
         for box in boxes:
             var hit=ray(box.position+UP*1.62,box.position-UP*.53,box)
             if hit and hit.normal.y>.87:box.position.y=hit.position.y
+    loot.tick(dt)
     phase+=dt*2.7
     for i in boxes.size():
         var lid=boxes[i].get_node("lid")
@@ -828,6 +911,9 @@ func _physics_process(dt):
         if pump_clock>.49:pump_clock=.0
     draw_time+=dt
     recovery=maxf(.0,recovery-dt)
+    if throwable(active) and ammo[active]<=0 and recovery<=.0:
+        holster()
+        return
     kick=maxf(.0,kick-dt*6.8)
     rise=maxf(.0,rise-dt*1.76)
     marker=maxf(.0,marker-dt)
@@ -862,7 +948,12 @@ func inspect()->Dictionary:
         "sprays":fx.blood_events,"splashes":splashes,"ripples":fx.rings.size(),"water_returns":fx.wet_falls,
         "wildlife_hits":wildlife_hits,"pellets":pellet_count,"burst_left":burst_left,"pumping":pump_clock>.0,
         "inspecting":inspect_left>.0,"gloves":gloves[0].visible,"stains":fx.stains.size()})
+    out.merge(loot.inspect())
     out.case_count=LOCKERS.size()
+    out.kit_owned=acquired.count(true)
+    out.kit_packed=out.kit_owned-int(active>=0)
+    out.kit_mass=equipment_mass()
+    out.kit_focus=world.ui.selection+5 if world.screen=="bag" and world.ui.tab==1 else 0
     out.opened_cases=opened.count(world.climate.day)
     out.map_count=world.ui.map_list.size() if world.screen=="map" else 0
     for i in IDS.size():

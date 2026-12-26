@@ -151,7 +151,7 @@ func carried_mass()->float:
     var h=world.hands
     var kilograms:float=h.held.mass if h.held else .0
     for item in h.bag:kilograms+=item.mass
-    return kilograms
+    return kilograms+world.armory.equipment_mass()
 
 func exert(dt:float):
     var h=world.hands

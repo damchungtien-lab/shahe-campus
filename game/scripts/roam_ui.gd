@@ -299,6 +299,8 @@ func ambient_ui():
             diamond(dot_pos,6.7,Color(OIL,code.a*.75))
             diamond(dot_pos,4.8,code)
             if d<10.73:pen(dot_pos.x,dot_pos.y-23,agent.full_name,18,TEXT,zh,1,-1,true)
+    if not aboard and player.mode==0 and not (player.water.active or route.running or world.athletics.active or world.tour.active):
+        ground_supplies(world.armory)
     var tips="M   地图      O   背包      J   手记      Z   挥手      P   相机      G   挑战      L   此刻沙河      I   校园服务      F1   操作"
     if diary.elapsed<22.:tips="WASD   移动      SHIFT   跑      M   地图      O   背包      P   相机      L   此刻沙河      I   校园服务      F1   操作"
     if player.mode==1:tips="SHIFT   冲刺      SPACE   制动      H   车铃      F   停车"
@@ -328,7 +330,7 @@ func ambient_ui():
     if route.running:tips="X   结束计时      "+("SHIFT   加速" if not flying else "A / D   转向      E / Q   升降")
     if world.armory.active>=0:
         equipment(world.armory)
-        tips="右键   瞄准      左键   "+("投掷" if world.armory.throwable(world.armory.active) else "射击      R   换弹")+"      V   视角      X   检视      0   收起"
+        tips="右键   瞄准      左键   "+("投掷" if world.armory.throwable(world.armory.active) else "射击      R   换弹")+"      V   视角      X   检视      O   背包      0   收起"
         if world.armory.inspect_left>.0:tips=""
     if world.athletics.active:scoreboard()
     elif world.tour.active:itinerary()
@@ -336,6 +338,52 @@ func ambient_ui():
     race_time()
     status()
     popups()
+func ground_supplies(kit):
+    var loot=kit.loot
+    if kit.focus>.15 or kit.inspect_left>.0 or player.street.active:return
+    var cam=world.camera
+    for entry in loot.live.values():
+        var point=entry.spot.at+Vector3.UP*.34
+        var gap=player.global_position.distance_to(point)
+        if gap>21. or gap<2.18 or absf(player.position.y-point.y)>2.9 or cam.is_position_behind(point):continue
+        var at=cam.unproject_position(point)
+        if not Rect2(70.,124.,w-140.,h-335.).has_point(at):continue
+        if not world.life.clear_line(cam.global_position,point,5):continue
+        var part=0
+        while part<entry.parts.size() and entry.parts[part].qty<=0:part+=1
+        if part==entry.parts.size():continue
+        var piece=entry.parts[part]
+        var slot=piece.slot
+        var a=1.-smoothstep(13.,21.,gap)
+        var tone=Color(kit.Art.TINT[slot],a)
+        var text_=loot.label(piece)+"   "+dlabel(gap)
+        var size_=width_of(text_,17)+24.
+        if gap<11.:
+            wash(at.x-size_*.5,at.y-53,size_,28,Color(OIL,.86*a))
+            pen(at.x,at.y-39,text_,17,tone,zh,1)
+        for j in [0,1]:
+            var tint=Color(OIL,.81*a) if j==0 else tone
+            var span=5.8 if j==0 else 2.6
+            draw_polyline(PackedVector2Array([at+Vector2(-7,-15),at+Vector2(0,-8),at+Vector2(7,-15)]),tint,span,true)
+    if loot.nearest.is_empty():return
+    var x=48.
+    var top=my-106.
+    var n=mini(loot.nearest.size(),3)
+    wash(x,top,288,48+n*49,Color(NAVY,.84))
+    pen(x+17,top+23,"附近物资",19,TEXT,WEN)
+    if not world.hands.held and not world.hands.nearby:
+        pen(x+272,top+23,"U    全部拾取",17,GOLD,zh,2)
+    for i in n:
+        var piece=loot.nearest[i]
+        var y=top+68+i*49
+        var selected=world.moments.command=="loose" and world.moments.candidate==piece
+        var color=kit.Art.TINT[piece.slot]
+        wash(x+7,y-21,274,43,Color(color,.145 if selected else .042))
+        wash(x+7,y-21,3,43,color)
+        pen(x+27,y,"E" if selected else "·",19,GOLD if selected else SOFT,zh,1)
+        pen(x+48,y,loot.label(piece),18,TEXT,zh,0,155)
+        pen(x+266,y,loot.units(piece) if loot.can_fit(piece) else "已满",18,color,zh,2)
+
 func equipment(kit):
     var i=kit.active
     if kit.inspect_left>.0:return

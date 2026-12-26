@@ -7,6 +7,6 @@
  {"id":"hold","ticks":15,"expect":{"swift":24}},
  {"id":"up","click":[800,450],"pressed":false,"ticks":8},
  {"id":"begin","key":"R","ticks":22,"expect":{"reload":true}},
- {"id":"full","ticks":49,"expect":{"swift":27,"swift_reserve":51}},
+ {"id":"full","ticks":49,"expect":{"swift":27,"swift_reserve":159}},
  {"id":"inspect","key":"X","ticks":53}
 ]
