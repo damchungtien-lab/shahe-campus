@@ -1,6 +1,6 @@
 extends RefCounted
 ## Duty projectors belong to the active patrol only. A single warning
-## reserves the next shot, even if five officers reach the player together.
+## reserves the next shot, even if four officers reach the player together.
 const Art=preload("res://scripts/kit_art.gd")
 const UP=Vector3.UP
 const PORT=Vector3(.0,.065,.223)
@@ -48,7 +48,8 @@ func attach(a):
     a.projector.hide()
 
 func ready_for_shot(patrol,a)->bool:
-    if patrol.search.cooperating:return false
+    if patrol.search.cooperating or patrol.cooldown>.0 or a.clearing>.0:return false
+    if not patrol.search.sighted or not patrol.search.sees(patrol,a):return false
     var hero=patrol.hero
     if not is_instance_valid(a.body) or a.down or a.stagger>.0 or a.on_bike:return false
     var to=hero.global_position-a.body.global_position
@@ -147,7 +148,7 @@ func step(patrol,dt:float,paused:bool):
             shooter=pick
             target=goal
             source=pick.body.global_position
-            windup=1.02-.072*game.stars
+            windup=1.53-.065*game.stars
             warning=windup
             warnings+=1
             world.sound.at("kit_lock",source+UP,.46,1.02,56.)
@@ -156,7 +157,7 @@ func step(patrol,dt:float,paused:bool):
         present(patrol,a,target if a==shooter else goal,dt)
     if not shooter:return
     # Commit before launch. The pulse never follows a moving player.
-    if warning>.24:target=goal
+    if warning>.42:target=goal
     var muzzle=shooter.projector.to_global(PORT)
     if patrol.leading or not safe_line(patrol,shooter,shooter.person.shoulder(false),goal) or (shooter.lift>.92 and not safe_line(patrol,shooter,muzzle,target)):
         cancel()
@@ -169,10 +170,10 @@ func step(patrol,dt:float,paused:bool):
         bolts.append({"node":node,"v":dir*23.,"time":1.34,"from":source,"strength":6.+2.*game.stars})
         launches+=1
         previous_id=shooter.id
-        shooter.cooldown=2.32-.184*game.stars
+        shooter.cooldown=3.55-.115*game.stars
         shooter.recoil=1.
         shooter=null
-        quiet=1.08-.126*game.stars
+        quiet=2.78-.115*game.stars
         world.sound.at("kit_pulse",muzzle,.78,1.02,74.)
 
 func advance(patrol,dt:float):

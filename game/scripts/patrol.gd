@@ -1,7 +1,6 @@
 extends Node3D
-## Campus patrol officers. The ground route is replanned on a local
-## patch of the same walkability map the residents use, with physical
-## sliding for doorways and stairs that are smaller than the route grid.
+## Four persistent officers leave a fixed station. Transit, local foot
+## pursuit and a shared radio report have independent lifetimes.
 const Shapes=preload("res://scripts/objects.gd")
 const Person=preload("res://scripts/person.gd")
 const Vehicle=preload("res://scripts/vehicle.gd")
@@ -15,17 +14,33 @@ var team=[]
 var mapped:Vector2i=Vector2i(2000,2000)
 var grid=AStarGrid2D.new()
 var patrol_time:=.0
-var since_join:=.0
+const FIRST_CALL=3.6
+const SUPPORT_CALL=13.
+const WARNING=.92
+const HOLD=3.55
+const RETRY=2.2
+var station=preload("res://scripts/patrol_station.gd").new()
+var transit=preload("res://scripts/patrol_transit.gd").new()
+var pool=[]
+var dispatch_in:=.0
+var issued:=0
+var cooldown:=.0
+var contact_time:=.0
+var contact_owner=null
+var report_time:=.0
+var departures=[]
+var max_step:=.0
+var contact_breaks:=0
 var leading=null
 var escort=null
 var detours:=0
 var pinch:=.0
-var next_id:=0
 var nearest:=1000.
 var route_total:=0
 var active:=false
 var rest:=.0
 var search=preload("res://scripts/patrol_search.gd").new()
+var needs_pose:=false
 var pulse=preload("res://scripts/patrol_pulse.gd").new()
 
 class Steward:
@@ -45,9 +60,7 @@ class Steward:
     var ride
     var jogging:=.0
     var pace:=5.21
-    var forward:=Vector3.FORWARD
     var on_bike:=false
-    var wait:=.0
     var plan:=.0
     var reached:=.0
     var lag:=.0
@@ -60,33 +73,125 @@ class Steward:
     var kick:=Vector3.ZERO
     var bumped:=.0
     var previous:=Vector3.ZERO
+    var home:=Vector3.ZERO
+    var sent_from:=Vector3.ZERO
+    var destination:=Vector3.ZERO
+    var gate:=false
+    var arrival:=.0
+    var arrived:=false
+    var returning:=false
+    var forced_off:=false
+    var flash=[]
+    var way=PackedVector2Array()
+    var remaining=PackedFloat32Array()
+    var cursor:=0
+    var walked=PackedVector2Array()
+    var ridden=PackedVector2Array()
+    var to_go:=.0
+    var last_way:=INF
+    var stuck:=.0
+    var side_step:=.0
+    var pass_side:=1.
+    var replan:=.0
+    var clearing:=.0
+    var boarding:=.0
+    var step_vector:=Vector3.ZERO
+    var exit_dir=Vector3.ZERO
+    var recover_in:=.0
 
 func setup(root,manager):
     world=root
     game=manager
+    # Resolve contact after the held item has posed the player's arms.
+    process_physics_priority=24
     hero=world.player
     grid.cell_size=Vector2.ONE
     grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
     grid.default_compute_heuristic=AStarGrid2D.HEURISTIC_OCTILE
     grid.default_estimate_heuristic=AStarGrid2D.HEURISTIC_OCTILE
     grid.jumping_enabled=true
+    add_child(station)
+    station.setup(world)
+    transit.routes.prepare()
+    Art.load_library()
+    for i in station.BAYS:
+        var a=officer(i)
+        pool.append(a)
+        transit.stand_by(a)
+        dress(a)
 
+# Only called on loading a world or behind the recovery fade.
 func reset():
+    close_case()
+    for a in pool:
+        transit.stand_by(a)
+        dress(a)
+    departures.clear()
+    max_step=.0
+    contact_breaks=0
+
+func close_case():
+    needs_pose=false
     pulse.reset()
     search.reset()
-    for a in team:
-        if is_instance_valid(a.body):a.body.queue_free()
+    for a in team:transit.recall(a)
     team.clear()
     active=false
     patrol_time=.0
-    pinch=.0
-    since_join=1.9
+    report_time=.0
+    dispatch_in=FIRST_CALL
+    issued=0
     leading=null
     escort=null
+    contact_owner=null
+    contact_time=.0
+    pinch=.0
+    cooldown=.0
     detours=0
     nearest=1000.
     rest=.0
-    next_id=0
+
+func request(previous_stars:int):
+    if previous_stars<=0:
+        close_case()
+        departures.clear()
+        max_step=.0
+        contact_breaks=0
+    elif issued>0 and desired_count()>maxi(1,previous_stars-1):
+        dispatch_in=maxf(dispatch_in,SUPPORT_CALL)
+    search.report(hero.global_position)
+    report_time=patrol_time
+
+func desired_count()->int:
+    return clampi(game.stars-1,1,station.BAYS) if game.stars else 0
+
+func on_duty()->int:
+    var count=0
+    for a in team:
+        if not a.down:count+=1
+    return count
+
+func dispatch(dt:float):
+    if issued>=desired_count() or hero.street.active:return
+    dispatch_in=maxf(.0,dispatch_in-dt)
+    if dispatch_in>.0:return
+    for a in pool:
+        if a.returning or team.has(a) or a.body.position.distance_to(a.home)>.16:continue
+        transit.send(a,search.clue)
+        team.append(a)
+        issued+=1
+        departures.append([a.id,patrol_time,a.sent_from.x,a.sent_from.z])
+        dispatch_in=SUPPORT_CALL
+        return
+
+func officer_down(a):
+    if a.on_bike:transit.park(self,a,true)
+    a.clearing=.0
+    if pulse.shooter==a:pulse.cancel()
+    if contact_owner==a:interrupt_contact()
+    if leading==a:leading=null
+    if escort==a:escort=null
+    dispatch_in=maxf(dispatch_in,SUPPORT_CALL)
 
 func rebuild(loc:Vector3):
     var c=Vector2i(roundi(loc.x),roundi(loc.z))
@@ -107,35 +212,16 @@ func ground(test:Vector3)->Vector3:
     if not hero._can_fit(result.position+Vector3.UP*.025,false,0.):return Vector3.INF
     return result.position+Vector3.UP*.012
 
-func arrive():
-    var loc=search.clue
-    var place=Vector3.INF
-    var distance=16.3+team.size()*3.1
-    var best=-INF
-    var can_ride=game.stars>=3 and next_id%2==0 and world.wings.index<0 and not world.interiors.in_stacks(loc)
-    if loc.y>2.4 or world.climate.inside(loc+Vector3.UP):distance=11.8
-    for j in 20:
-        var test=loc+hero.forward(hero.view_yaw+(.69*next_id)+2.39996*j)*(distance-.42*j)
-        if loc.y<.22 and loc.y>-.31 and not world.nav.valid(test):continue
-        var p=ground(test)
-        if not p.is_finite():continue
-        var score=minf(20.,p.distance_to(loc))*.064
-        if game.clear_line(p+Vector3.UP,loc+Vector3.UP):score+=1.84
-        for a in team:
-            if a.body.position.distance_to(p)<4.:score-=2.7
-        if score>best:
-            place=p
-            best=score
-        if best>2.76:break
-    if not place.is_finite():return
+func officer(i:int):
     var a=Steward.new()
-    a.id=next_id
+    a.id=i
+    a.home=station.berth(i)
     a.body=CharacterBody3D.new()
     a.body.collision_layer=0
     a.body.collision_mask=1|4|8
     a.body.floor_snap_length=.38
     a.body.floor_max_angle=deg_to_rad(49.)
-    a.body.position=place
+    a.body.position=a.home
     a.body.add_collision_exception_with(hero)
     var col=CollisionShape3D.new()
     col.shape=CapsuleShape3D.new()
@@ -155,23 +241,14 @@ func arrive():
     a.hat=Art.attach(a.person,"patrol_cap")
     a.radio=Art.attach(a.person,"duty_radio")
     a.shadow=Shapes.drop_shadow(a.body,1.23,1.21,.64)
-    a.heading=atan2(loc.x-place.x,loc.z-place.z)
-    a.body.rotation.y=a.heading
-    a.pace=4.45+game.stars*.51+.33*cos(a.id*7.)
-    if can_ride:
-        a.on_bike=true
-        a.ride=Vehicle.new()
-        a.body.add_child(a.ride)
-        a.ride.assemble(1,"scooter_cream",false)
-        a.ride.source_id="duty-"+str(get_instance_id())+"-"+str(next_id)+"-"+str(Time.get_ticks_msec())
-        a.ride.registration=world.traffic.plate(1600+int(world.journey.state.takeovers)*7+next_id)
-        a.shadow.hide()
-        a.pace=10.51+.53*game.stars
-    a.previous=place
-    a.body.reset_physics_interpolation()
+    a.ride=Vehicle.new()
+    a.body.add_child(a.ride)
+    a.ride.assemble(1,"scooter_cream",false)
+    a.ride.source_id="duty-%d"%i
+    a.ride.registration="南风 0%d"%(i+1)
+    a.flash=station.livery(a.ride,i)
     pulse.attach(a)
-    team.append(a)
-    next_id+=1
+    return a
 
 func valid_near(id:Vector2i)->Vector2i:
     if grid.is_in_boundsv(id) and not grid.is_point_solid(id):return id
@@ -285,7 +362,7 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
         var margin=1.56 if other.down else .808
         if delta.length_squared()<pow(margin+.71,2.):
             intent+=delta.normalized()*(1.-smoothstep(margin-.16,margin+.71,delta.length()))*1.97
-    if not avoiding and not a.on_bike and hero.mode==0 and dist<5.3 and absf(loc.y-here.y)<.25 and not a.down:
+    if not avoiding and hero.mode==0 and dist<5.3 and absf(loc.y-here.y)<.25 and not a.down:
         intent=bypass_direction(a,here,loc,dt,intent)
     else:
         a.bypass=Vector3.INF
@@ -296,27 +373,10 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
     var attending=a==escort and not waiting and not avoiding and not a.bypass.is_finite()
     if attending and dist<1.88:intent=direct.normalized()
     if not a.down and intent.length_squared()>.0001:
-        var turn=4.85 if a.on_bike else (4.2 if a.planted else 9.4)
+        var turn=4.2 if a.planted else 9.4
         a.heading=rotate_toward(a.heading,atan2(intent.x,intent.z),dt*turn)
     a.body.rotation.y=a.heading
-    if a.on_bike and dist<5.17 and (hero.mode==0 or absf(hero.ground_speed)<2.):
-        var kerb=hero.right(a.heading)
-        var space=a.body.position+kerb*.83
-        if not hero._can_fit(space,false,a.heading):space=a.body.position-kerb*.83
-        if hero._can_fit(space,false,a.heading):
-            a.ride.reparent(world.traffic,true)
-            a.ride.park()
-            a.ride.reset_physics_interpolation()
-            world.rides.append(a.ride)
-            a.body.position=space
-            a.ride=null
-            a.shadow.show()
-            a.on_bike=false
-            a.jogging=1.
-            a.pace=5.86
-            a.body.reset_physics_interpolation()
-    var stop=1.89 if hero.mode==2 else (1.39 if a.on_bike else .785)
-    if hero.mode==0 and not a.on_bike:stop=a.gesture.standoff
+    var stop=1.89 if hero.mode==2 else (.785 if hero.mode==1 else a.gesture.standoff)
     if escort and not attending and not avoiding:stop+=.97
     if waiting:stop=2.48
     if a.planted and (dist>stop+.21 or avoiding or a.bypass.is_finite()):a.planted=false
@@ -349,22 +409,13 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
     if a.jogging>2. and rate<.89:a.lag+=dt
     elif a.lag<.42:a.lag=.0
     else:a.lag+=dt
-    if a.on_bike:
-        a.ride.travel(dt,rate,.0,world.atmosphere.darkness)
-        a.person.animate(dt,rate,"scoot")
-    else:
-        var pose="walk"
-        if waiting and dist<stop+.77:pose="talk"
-        a.person.animate(dt,rate,pose)
+    a.person.animate(dt,rate,"talk" if waiting and dist<stop+.77 else "walk")
     if a.down:
-        if a.down.update(dt,world,a.person):a.stagger=maxf(a.stagger,.12)
-        else:
-            a.down=null
-            a.person.movement.clear()
-            a.plan=.0
+        a.down.update(dt,world,a.person,null,true)
+    transit.trace(a.walked,a.body.position,.8)
     here=a.body.position
     dist=here.distance_to(loc)
-    var reach=(2.77 if hero.mode==2 else 1.52)+(.34 if a.on_bike else .0)
+    var reach=2.38 if hero.mode==2 else 1.18
     var touches=absf(side)<(1.44 if hero.mode==2 else .78)
     if search.sighted and dist<reach and not a.down and a.stagger<=0. and rest<=0. and not hero.street.active:
         var impact=absf(hero.ground_speed)
@@ -374,7 +425,7 @@ func tick_agent(a,dt:float,loc:Vector3)->float:
             a.kick=floor_vector(loc,a.body.position).normalized()*minf(7.,impact*.68)
             game.impact_vehicle(impact,1.)
             game.incident(1,"撞到巡逻队")
-        elif impact<3.89 and absf(here.y-loc.y)<.79 and not a.on_bike and not game.down and search.sees(self,a) and game.clear_line(here+Vector3.UP,loc+Vector3.UP,5):
+        elif impact<(.72 if hero.mode else 1.25) and absf(here.y-loc.y)<.67 and not game.down and search.sees(self,a) and game.clear_line(here+Vector3.UP,loc+Vector3.UP,5):
             if (hero.mode!=0 or foot_path(here,loc)) and hero.forward(a.heading).dot(floor_vector(here,loc).normalized())>.64:
                 if not leading or a==escort or (leading!=escort and dist<leading.body.position.distance_to(loc)):leading=a
     return dist
@@ -387,67 +438,106 @@ func present_team(dt:float,loc:Vector3,waiting:bool):
         escort=null
     if search.sighted and not escort and nearest<2.65:
         for a in team:
-            if a.on_bike or a.down or a.stagger>.0:continue
+            if a.on_bike or a.down or a.stagger>.0 or a.clearing>.0 or not search.sees(self,a):continue
             if a.body.position.distance_to(loc)<2.65 and (not escort or a.body.position.distance_to(loc)<escort.body.position.distance_to(loc)):escort=a
     var changing=false
     for a in team:
         if a!=escort and a.gesture.signal_weight>.05:changing=true
     for a in team:
-        var stop=search.sighted and a==escort and not changing and not waiting and not game.down and not hero.street.active and absf(hero.ground_speed)<3.89
+        var stop=search.sighted and a==escort and search.sees(self,a) and cooldown<=.0 and not changing and not waiting and not game.down and not hero.street.active and absf(hero.ground_speed)<3.89
         if stop:
             stop=hero.forward(a.heading).dot(floor_vector(a.body.position,loc).normalized())>.58 and game.clear_line(a.body.position+Vector3.UP,loc+Vector3.UP,5)
         a.gesture.update(a,hero,dt,stop,pinch if a==leading else .0)
         a.gesture.settle(a,dt)
         pulse.follow_hand(a)
-        # Accessories follow the final adjusted spine/head transform.
-        var helmet=a.person.rig.get_bone_global_pose(4)
-        var model=a.person.model_name
-        var brim=maxf(.068,a.person.stature-a.person.joints[4].y-.098)
-        if model=="lu":brim+=.007
-        a.hat.transform=helmet.translated_local(Vector3(.0,brim,-.010))
-        var fit:Vector2=RADIO_FIT[model]
-        a.radio.transform=a.person.rig.get_bone_global_pose(2).translated_local(Vector3(-.082*fit.x,.14,fit.y)).scaled_local(Vector3(fit.x,1.,1.))
+        dress(a)
+
+func dress(a):
+    var helmet=a.person.rig.get_bone_global_pose(4)
+    var model=a.person.model_name
+    var brim=maxf(.068,a.person.stature-a.person.joints[4].y-.098)
+    if model=="lu":brim+=.007
+    a.hat.transform=helmet.translated_local(Vector3(.0,brim,-.010))
+    var fit:Vector2=RADIO_FIT[model]
+    a.radio.transform=a.person.rig.get_bone_global_pose(2).translated_local(Vector3(-.082*fit.x,.14,fit.y)).scaled_local(Vector3(fit.x,1.,1.))
+
+
+func interrupt_contact():
+    if contact_owner:
+        cooldown=RETRY
+        contact_breaks+=1
+    contact_owner=null
+    contact_time=.0
+    pinch=.0
+
+func contact(dt:float):
+    var free=not leading or game.response.at_scene(hero) or game.down or hero.street.active
+    if free or (contact_owner and contact_owner!=leading):
+        interrupt_contact()
+        return
+    if cooldown>.0:return
+    contact_owner=leading
+    contact_time+=dt
+    var voluntary=search.cooperating and search.hands_up>.9
+    var delay=.34 if voluntary else WARNING
+    var duration=1.15 if voluntary else HOLD
+    pinch=clampf((contact_time-delay)/duration,.0,1.)
+    if pinch>=.9999:game.recover("caught")
+
+func home_shift(dt:float):
+    station.lighting(world.atmosphere.darkness)
+    for a in pool:
+        var displacement=a.previous.distance_to(a.body.position)
+        max_step=maxf(max_step,displacement)
+        a.previous=a.body.position
+        if team.has(a):continue
+        if a.returning:
+            if a.down:
+                a.recover_in=maxf(.0,a.recover_in-dt)
+                a.person.animate(dt,.0)
+                if not a.down.update(dt,world,a.person,null,a.recover_in>.0):
+                    a.down=null
+                    a.person.movement.clear()
+            else:transit.drive(self,a,dt)
+        elif hero.position.distance_squared_to(a.home)<150.*150.:
+            a.person.animate(dt,.0,"scoot")
+        else:continue
+        dress(a)
 
 func update(dt:float):
+    home_shift(dt)
     if game.stars<=0:
-        if active or not team.is_empty():reset()
+        if active or not team.is_empty():close_case()
         return
+    var paused=world.screen!="play" or world.course.running
+    if paused:return
     patrol_time+=dt
     var loc=hero.global_position
     active=true
     nearest=INF
     leading=null
     rest=maxf(.0,rest-dt)
-    since_join-=dt
-    var desired=mini(5,game.stars)
-    var paused=hero.water.active or hero.mode==3 or world.screen!="play" or world.course.running
-    if not paused:
-        search.observe(self,dt)
-        if not game.stars:return
-        desired=mini(5,game.stars)
-    if not paused and team.size()<desired and since_join<=.0 and not hero.street.active:
-        arrive()
-        since_join=1.63
-    for i in range(team.size()-1,-1,-1):
-        var a=team[i]
-        if paused:continue
+    cooldown=maxf(.0,cooldown-dt)
+    search.observe(self,dt)
+    if not game.stars:return
+    dispatch(dt)
+    var sheltered=hero.water.active or hero.mode==3 or hero.mode==4
+    for a in team:
         var gap=a.body.position.distance_to(search.clue)
-        if gap>92. or a.body.position.y< -11. or (absf(a.body.position.y-search.clue.y)>4.1 and a.elapsed>6.2) or (team.size()>desired and gap>11.):
-            a.body.queue_free()
-            team.remove_at(i)
-            continue
         if search.sighted or not search.searching():a.reached=.0
         elif gap<1.45 or a.reached>.0:a.reached+=dt
-        tick_agent(a,dt,loc if search.sighted else search.destination(self,a))
-        nearest=minf(nearest,a.body.position.distance_to(loc))
-    pulse.step(self,dt,paused)
+        if a.on_bike:transit.drive(self,a,dt)
+        elif a.clearing>.0:transit.step_off(a,dt)
+        else:tick_agent(a,dt,loc if search.sighted else search.destination(self,a))
+        if not a.down:nearest=minf(nearest,a.body.position.distance_to(loc))
+    pulse.step(self,dt,sheltered)
     if game.timer>.0:return
-    # Wait beside a driver who has parked to check on a fallen person.
-    # The incident stays on record, and the normal response resumes shortly.
-    if leading and not paused and not game.response.at_scene(hero):
-        var rate=1.42 if search.cooperating and search.hands_up>.9 else .65+.05*game.stars
-        pinch=minf(1.,pinch+dt*rate)
-    else:pinch=maxf(.0,pinch-dt*.88)
-    if not paused:present_team(dt,loc,game.response.at_scene(hero))
-    if pinch>=.9999:game.recover("caught")
+    if sheltered:leading=null
+    contact(dt)
+    needs_pose=true
+    game.sync()
 
+func _physics_process(dt:float):
+    if not needs_pose:return
+    needs_pose=false
+    present_team(dt,hero.global_position,game.response.at_scene(hero))

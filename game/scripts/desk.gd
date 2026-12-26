@@ -52,6 +52,7 @@ func init(root):
         map_filters.append(children)
     for stop in world.daily.taps.STOPS:
         map_filters[2].append(["饮水 · "+stop[0],Vector3(stop[1],.18,stop[2]+.89),PI])
+    map_filters[2].append(["南风巡警局   ·   校外",Vector3(29.,.18,495.75),deg_to_rad(-13.)])
     for id in FRIENDS:
         var p=root.people.observers[id]
         var point=diary.nav.safe_point(p.where+p.travel*2.11,4.) if id!="concert" else p.where+p.travel*2.11
@@ -189,10 +190,10 @@ func clamp_map():
     var r=map_view.size*.5/map_factor()
     var limit=Vector2(maxf(.0,540.-r.x),maxf(.0,540.-r.y))
     map_pos=map_pos.clamp(-limit,limit)
-func map_factor()->float:return map_view.size.y*map_zoom/952.
+func map_factor()->float:return map_view.size.y*map_zoom/1082.
 func map_world(p:Vector2)->Vector3:
     var a=map_pos+(p-map_view.get_center())/map_factor()
-    return Vector3(clampf(a.x,-523.,523.),.22,clampf(a.y,-488.,488.))
+    return Vector3(clampf(a.x,-523.,523.),.22,clampf(a.y,-523.,523.))
 func map_screen(p:Vector3)->Vector2:
     return map_view.get_center()+(Vector2(p.x,p.z)-map_pos)*map_factor()
 func zoom_by(delta:float,focus:Vector2):

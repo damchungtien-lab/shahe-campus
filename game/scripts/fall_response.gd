@@ -182,12 +182,13 @@ func update_ground(actor,world):
     var direction=(relative+UP*slope).normalized()
     tilt=Quaternion(relative.normalized(),direction)
 
-func update(dt:float,world,actor,bike=null)->bool:
+func update(dt:float,world,actor,bike=null,stay_down:=false)->bool:
     if finished:return false
     if actor.movement.library.size()<=Motion.RISE_FRONT:return false
     var rig:Skeleton3D=actor.rig
     var move=actor.movement
     var next=elapsed+dt
+    if stay_down and elapsed<settle:next=minf(next,settle-.0001)
     if next>=settle and elapsed<settle and not body_clear(actor,world):
         next=settle-.0001
         wait_for_space+=dt

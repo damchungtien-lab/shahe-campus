@@ -1,0 +1,19 @@
+[
+ {"id":"case_0","pos":[41,0.18,288.02],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_0","key":"E","ticks":35,"expect":{"equipped":5,"equipped_mesh":true}},
+ {"id":"view","key":"V","pitch":-12,"ticks":24},
+ {"id":"shot","click":[802,455],"ticks":6,"expect":{"wanted":1,"rounds_fired":1}},
+ {"id":"dispatch","patrol":true,"ticks":240,"until_patrol":"dispatch","expect":{"wardens":1,"depart_error":[0,0.08],"pressure":0}},
+ {"id":"gate","patrol":true,"ticks":620,"until_patrol":"gate","expect":{"gate":true,"patrol_step":[0.1,0.27]}},
+ {"id":"sighted","patrol":true,"ticks":1800,"until_patrol":"sighted"},
+ {"id":"dismount","patrol":true,"ticks":450,"until_patrol":"dismount"},
+ {"id":"ready","patrol":true,"ticks":68,"until_patrol":"ready","expect":{"duty":1,"health":100}},
+ {"id":"see","expect":{"alert_score":1,"wanted":1},"observe_unit":0,"ticks":6,"patrol":true},
+ {"id":"fire","click":[802,455],"patrol":true,"ticks":16,"expect":{"patrol_down":1,"officer_hits":1,"wardens":1,"wanted":3,"pressure":0,"arrests":0,"highest_alert":3,"serious_reports":1,"alert_score":97}},
+ {"id":"inspect","ticks":352,"patrol":true,"expect":{"patrol_down":1,"issued":1,"duty":0,"dispatch_in":[6,7.4]}},
+ {"id":"no_instant","ticks":361,"patrol":true,"expect":{"patrol_down":1,"issued":1,"duty":0,"dispatch_in":[0.2,1.6]}},
+ {"id":"support","patrol":true,"ticks":140,"until_patrol":"support","expect":{"wardens":2,"duty":1,"patrol_down":1,"distance":[210,220],"officer_id":1,"depart_error":[0,0.08],"patrol_z":[503,503.3],"dispatch_count":2,"patrol_step":[0.1,0.27]}},
+ {"id":"run","ticks":344,"keys":["Shift","W"],"yaw":90,"patrol":true,"expect":{"pressure":0,"arrests":0,"move":[22,36],"searching":true}},
+ {"id":"clear","patrol":true,"ticks":3060,"until_patrol":"clear","keys":[],"pos":[-84,0.18,320],"expect":{"returning":2,"wanted":0,"arrests":0,"wardens":0}},
+ {"id":"home","patrol":true,"ticks":3800,"until_patrol":"home","expect":{"at_base":4,"arrests":0,"returning":0,"patrol_step":[0.1,0.27]}}
+]

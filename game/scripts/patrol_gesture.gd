@@ -5,6 +5,7 @@ var signal_weight:=.0
 var hold_weight:=.0
 var palms=[]
 var contact:=Vector3.ZERO
+var clearance:=Vector3.ZERO
 var sleeve:=5
 var standoff:=.0
 var starts:=0
@@ -72,6 +73,9 @@ func settle(a,dt:float):
     var rig=a.person.rig
     var tracking=smoothstep(.48,.96,maxf(a.lift,signal_weight))
     var follow=lerpf(1.-exp(-dt*21.),1.,tracking)
+    # The walk-to-run blend can reverse the arm swing in a few frames.
+    # Ease that acceleration while keeping the settled contact pose precise.
+    var swing=1.-.21*smoothstep(2.,3.35,a.jogging)*(1.-tracking)
     for i in ARM_BONES.size():
         var bone=ARM_BONES[i]
         var desired=rig.get_bone_pose_rotation(bone)
@@ -79,10 +83,31 @@ func settle(a,dt:float):
             trailing.append(desired)
             continue
         var last=trailing[i]
-        var rate=[5.65,7.35,9.4][i%3]
+        var rate=[5.65,7.35,9.4][i%3]*swing
         var step=minf(follow,rate*dt/maxf(.00001,last.angle_to(desired)))
         trailing[i]=last.slerp(desired,step).normalized()
         rig.set_bone_pose_rotation(bone,trailing[i])
+
+# With a carried object the subject can raise one elbow across the chest.
+# Fit the curled fingertips to the actual upper-arm capsules before the
+# velocity limiter. Pushing the wrist as a whole keeps finger lengths intact.
+func separate(person,subject,space:Transform3D,tangent:Vector3)->Vector3:
+    var best=.088
+    var normal=tangent
+    var rig=person.rig
+    for shoulder in [5,11]:
+        var start=space*subject.get_bone_global_pose(shoulder).origin
+        var end=space*subject.get_bone_global_pose(shoulder+1).origin
+        for tip in [37,40,43,46]:
+            var finger=rig.get_bone_global_pose(tip)
+            var distal=person.joints[tip]-person.joints[tip-1]
+            for p in [rig.get_bone_global_pose(tip-1).origin,finger.origin,finger*(distal*.72)]:
+                var offset=p-Geometry3D.get_closest_point_to_segment(p,start,end)
+                var gap=offset.length()
+                if gap>=best:continue
+                best=gap
+                normal=offset.normalized() if offset.dot(tangent)>gap*.32 else tangent
+    return normal*(.088-best)
 
 func update(a,hero,dt:float,signal_stop:bool,pressure:float):
     var person=a.person
@@ -100,7 +125,7 @@ func update(a,hero,dt:float,signal_stop:bool,pressure:float):
     if palms.is_empty():fit(person)
     var rig=person.rig
     var reach=hero.mode==0 and signal_stop and pressure>.0 and a.planted
-    var follow=smoothstep(.20,.76,pressure) if reach else .0
+    var follow=smoothstep(.18,.73,pressure) if reach else .0
     hold_weight=move_toward(hold_weight,follow,dt*2.41)
     var k=smoothstep(.0,1.,signal_weight)
     var grip=hold_weight
@@ -147,7 +172,20 @@ func update(a,hero,dt:float,signal_stop:bool,pressure:float):
     else:contact=contact.move_toward(contact.lerp(aim,1.-exp(-dt*11.)),dt*.84)
     var front=stop.lerp(contact,grip)
     front.y+=.025*sin(grip*PI)
-    arm(person,false,front,Vector3(-.54,-1.,-.45),open.slerp(secure,grip),signal_weight)
+    var wrist=open.slerp(secure,grip)
+    arm(person,false,front,Vector3(-.54,-1.,-.45),wrist,signal_weight)
+    if grip<=.26:clearance=Vector3.ZERO
+    else:
+        var limit=smoothstep(.26,.88,grip)
+        var shift=Vector3.ZERO
+        for pass_id in 3:
+            var correction=separate(person,subject,shoulders,tangent)
+            if correction.length_squared()<.000004:break
+            shift=(shift+correction*limit).limit_length(.096)
+            arm(person,false,front+shift,Vector3(-.54,-1.,-.45),wrist,signal_weight)
+        var rate=lerpf(.56,.126,smoothstep(.76,.95,grip))
+        clearance=clearance.move_toward(shift,dt*rate)
+        arm(person,false,front+clearance,Vector3(-.54,-1.,-.45),wrist,signal_weight)
     # Keep the other elbow close to the ribs. It comes forward slightly
     # after the signal without mirroring the active hand.
     var support=smoothstep(.13,.96,grip)

@@ -40,6 +40,20 @@ func campus_map():
     for shuttle in world.traffic.buses:
         var marker=map_screen(shuttle.origin)
         if inside.has_point(marker):diamond(marker,5.,CELADON)
+    var patrol=world.life.patrol
+    if tab!=2 and not gear_map:
+        var depot=map_screen(patrol.station.SITE)
+        if inside.has_point(depot):
+            diamond(depot,9.,NAVY)
+            diamond(depot,6.5,Color("8bd4fd"))
+            if map_view.grow(-88.).has_point(depot+Vector2(0,-60)) or map_zoom<=1.:
+                pen(depot.x+15,depot.y,"南风巡警局",16,TEXT,zh,0,135,true)
+    for a in patrol.team:
+        if a.down:continue
+        var dot=map_screen(a.body.position)
+        if inside.has_point(dot):
+            disc(dot,6.5,NAVY)
+            diamond(dot,4.9,Color("ff9269"))
     var base_index=floori(float(selection)/10.)*10
     var paged=map_list.size()>10 or gear_map
     var placed=[]
@@ -490,6 +504,7 @@ func weapons_page(x:float,y:float):
         var held=i==kit.active
         var rounds=kit.ammo[i]+kit.spare[i]
         var status="手中" if held else ("包内" if has else ("仅弹药" if rounds else "未获得"))
+        if has and kit.throwable(i) and rounds==0:status="已用尽"
         if picked:
             wash(x,top-34,746,68,Color(tint,.105))
             wash(x,top-34,4,68,tint)

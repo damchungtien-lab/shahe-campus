@@ -5,6 +5,7 @@ const UP=Vector3.UP
 const GRACE=.85
 var clue:=Vector3.INF
 var sighted:=false
+var en_route:=false
 var lost:=.0
 var nearby:=INF
 var hands_up:=.0
@@ -16,11 +17,13 @@ func reset():
     clue=Vector3.INF
     lost=.0
     sighted=false
+    en_route=false
     nearby=INF
     hands_up=.0
     cooperating=false
 
-func report(at:Vector3):
+func report(at:Vector3,travel:=true):
+    en_route=travel
     clue=at
     lost=.0
 
@@ -29,15 +32,15 @@ func restore(state:Dictionary,at:Vector3):
     if p is Array and p.size()==3 and p.all(func(v):return (v is float or v is int) and is_finite(v)):
         var saved=Vector3(p[0],p[1],p[2])
         if saved.length()<5000.:
-            report(saved)
+            report(saved,state.get("dispatch_pending",false)==true)
             return
     report(at)
 
 func searching()->bool:
     return not sighted and lost>=GRACE
 
-func sees(patrol,a)->bool:
-    if a.down or a.stagger>.0:return false
+func sees(patrol,a,observe_smoke:=false)->bool:
+    if a.down or a.stagger>.0 or patrol.hero.mode in [3,4] or patrol.hero.water.active:return false
     var hero=patrol.hero
     var offset=hero.global_position-a.body.position
     var radius=lerpf(42.,29.,patrol.world.atmosphere.darkness)
@@ -45,7 +48,10 @@ func sees(patrol,a)->bool:
     if offset.length_squared()>36. and hero.forward(a.heading).dot(offset.slide(UP).normalized())<-.12:return false
     var eye=a.body.position+UP*1.55
     var target=hero.global_position+UP*(.82 if hero.crouching else (1.11 if hero.mode==2 else 1.4))
-    return patrol.game.clear_line(eye,target,1|4|8) and not patrol.world.armory.obscured(eye,target)
+    if not patrol.game.clear_line(eye,target,1|4|8):return false
+    if not patrol.world.armory.obscured(eye,target):return true
+    if observe_smoke:patrol.world.armory.smoke_blocks+=1
+    return false
 
 func observe(patrol,dt:float):
     var person=patrol.hero
@@ -54,14 +60,22 @@ func observe(patrol,dt:float):
     sighted=false
     nearby=INF
     for a in patrol.team:
-        if not sees(patrol,a):continue
+        if not sees(patrol,a,true):continue
         sighted=true
         nearby=minf(nearby,person.global_position.distance_to(a.body.position))
     if sighted:
-        report(person.global_position)
+        report(person.global_position,false)
         game.hold=game.alert_duration()
     else:
-        lost+=dt
+        # Travelling to a report is different from losing sight on scene.
+        # Leaving the report area starts the timer without revealing a new
+        # coordinate to the units travelling there.
+        if en_route:
+            var away=person.global_position.distance_to(clue)>12. or person.mode in [3,4] or person.water.active
+            var at_scene=patrol.team.any(func(a):return not a.down and (a.body.position.distance_to(clue)<15. or (not a.on_bike and not a.forced_off)))
+            var unavailable=patrol.on_duty()==0 and patrol.issued>=patrol.desired_count()
+            en_route=not (away or at_scene or unavailable or patrol.patrol_time-patrol.report_time>155.)
+        if not en_route:lost+=dt
         if searching():
             game.hold=maxf(.0,game.hold-dt)
             if game.hold<=.0:

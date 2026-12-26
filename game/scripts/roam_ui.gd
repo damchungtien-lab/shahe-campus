@@ -101,7 +101,13 @@ func minimap():
         for bus in world.traffic.buses:
             var offset=(Vector2(bus.origin.x,bus.origin.z)-map_at)*unit
             if offset.length()<radius-7.:diamond(center+offset,4.7,CELADON)
+    var depot=world.life.patrol.station.SITE
+    var base=(Vector2(depot.x,depot.z)-map_at)*unit
+    if base.length()<radius-8.:
+        diamond(center+base,7.5,NAVY)
+        diamond(center+base,5.4,Color("8bd4fd"))
     for officer in world.life.patrol.team:
+        if officer.down:continue
         var at=officer.body.position
         var offset=(Vector2(at.x,at.z)-map_at)*unit
         if offset.length()<radius-7.:
@@ -344,16 +350,16 @@ func ground_supplies(kit):
     if kit.focus>.15 or kit.inspect_left>.0 or player.street.active:return
     var cam=world.camera
     for entry in loot.live.values():
-        var point=entry.spot.at+Vector3.UP*.34
+        var part=0
+        while part<entry.parts.size() and entry.parts[part].qty<=0:part+=1
+        if part==entry.parts.size():continue
+        var piece=entry.parts[part]
+        var point=piece.at+Vector3.UP*.34
         var gap=player.global_position.distance_to(point)
         if gap>21. or gap<2.18 or absf(player.position.y-point.y)>2.9 or cam.is_position_behind(point):continue
         var at=cam.unproject_position(point)
         if not Rect2(70.,124.,w-140.,h-335.).has_point(at):continue
         if not world.life.clear_line(cam.global_position,point,5):continue
-        var part=0
-        while part<entry.parts.size() and entry.parts[part].qty<=0:part+=1
-        if part==entry.parts.size():continue
-        var piece=entry.parts[part]
         var slot=piece.slot
         var a=1.-smoothstep(13.,21.,gap)
         var tone=Color(kit.Art.TINT[slot],a)
@@ -682,13 +688,24 @@ func status():
             var center=top-Vector2((4-i)*31.,0.)
             wanted_star(center,13.9,Color(NAVY,.76))
             wanted_star(center,11.47,(danger if life.stars>=4 else GOLD) if i<life.stars else Color(TEXT,.27))
-        var label=life.last_reason if life.notice_time>0 else "巡逻队正在赶来"
+        var patrol=life.patrol
+        var label="南风巡警局   ·   调度中"
         if search.searching():
-            label="正在搜索   ·   %d 秒后降星"%ceili(life.hold)
+            label="正在搜索   ·   %d 秒后%s"%[ceili(life.hold),"解除" if life.stars==1 else "降星"]
             wash(w-231.,top.y+48.,178.,3.,FAINT)
             wash(w-231.,top.y+48.,178.*life.hold/life.alert_duration(),3.,CELADON)
-        elif search.sighted and life.notice_time<=0:
-            label="追踪中   ·   巡逻队 %d 人"%life.patrol.team.size()
+        elif search.sighted:
+            label="追踪中   ·   现场 %d 人"%patrol.team.filter(func(a):return not a.down and a.body.position.distance_to(player.position)<44.).size()
+        elif patrol.on_duty()>0:
+            var gap=INF
+            for a in patrol.team:
+                if a.down:continue
+                gap=minf(gap,a.to_go if a.on_bike else a.body.position.distance_to(search.clue))
+            label="巡警赶来   ·   距现场 %d 米"%ceili(gap)
+        elif patrol.dispatch_in>.0:
+            label="南风巡警局   ·   %d 秒后出发"%ceili(patrol.dispatch_in)
+        else:label="等待巡警返局"
+        if life.notice_time>1.1:label=life.last_reason+"   ·   "+("已发现" if search.sighted else "已接报")
         if can_stop:
             var prompt="保持举手   ·   松开取消" if search.cooperating else "停稳后按住 F4 举手配合"
             pen(w-53.,top.y+59.,prompt,16,CELADON,zh,2,270.,true)
@@ -710,9 +727,12 @@ func status():
                 wash(w-234.,top.y+45.,180.*t,2.,color)
             else:label="脉冲命中" if pulse.recent>.0 else "脉冲来袭"
         pen(w-53.,top.y+33.,label,18,TEXT,zh,2,261.,true)
-        if life.patrol.pinch>.001:
-            wash(mx-107,h-227,214,54,Color(OIL,.88))
-            pen(mx,h-206,"正在登记" if search.cooperating else "正在被拦停",20,CREAM,zh,1)
+        if patrol.contact_owner:
+            wash(mx-158,h-241,316,72,Color(OIL,.88))
+            var notice="正在登记" if search.cooperating else ("巡警示停" if patrol.pinch<=.0 else "正在被拦停")
+            pen(mx,h-223,notice,20,CREAM,zh,1)
+            var hint="保持 F4 配合登记" if search.cooperating else ("Shift + WASD   跑开" if player.mode==0 else "移动车辆可中断")
+            pen(mx,h-202,hint,16,CELADON,zh,1)
             wash(mx-86,h-188,172.,4.,FAINT)
             wash(mx-86,h-188,172.*life.patrol.pinch,4.,danger)
     var cam=world.camera

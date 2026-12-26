@@ -657,13 +657,15 @@ func alert_people(at:Vector3):
 func react(row,bone:int,point:Vector3,dir:Vector3,strength:float):
     var actor=row[0]
     var fig=row[1]
+    var was_down=actor.down!=null
     var impulse=dir.slide(UP).normalized()*strength
     if row[2]:
         actor.kick=impulse
         actor.stagger=1.64
         actor.bumped=1.41
         actor.jogging=.0
-        if not actor.on_bike and not actor.down:
+        if not actor.down:
+            world.life.patrol.officer_down(actor)
             actor.down=Fall.new()
             actor.down.begin(world,fig,impulse,4.8)
             actor.stagger=actor.down.duration()
@@ -679,7 +681,7 @@ func react(row,bone:int,point:Vector3,dir:Vector3,strength:float):
     fx.mark_body(fig,bone,point,dir)
     marker=.24
     marker_kind=last_contact
-    world.life.incident(3 if row[2] else 2,"袭击巡警" if row[2] else "伤及行人")
+    if not was_down:world.life.incident(3 if row[2] else 2,"袭击巡警" if row[2] else "伤及行人")
 
 func surface(hit,dir:Vector3):
     var body=hit.collider

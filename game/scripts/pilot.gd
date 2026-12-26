@@ -32,6 +32,56 @@ var patrol_wrists={}
 
 # Sample every physics tick, including transitions between camera cuts.
 # Root-space steps exclude movement across the map and turns in place.
+func patrol_event(event:String)->bool:
+    var life=world.life
+    var patrol=life.patrol
+    var first=patrol.team[0] if patrol.team else null
+    match event:
+        "dispatch":return first!=null
+        "gate":return first and first.gate
+        "sighted":return patrol.search.sighted
+        "dismount":return first and not first.on_bike
+        "ready":return first and not first.on_bike and first.clearing<=.0
+        "aim":return patrol.pulse.shooter!=null
+        "bolt":return not patrol.pulse.bolts.is_empty()
+        "near":return patrol.nearest<3.5
+        "signal":return patrol.contact_owner!=null
+        "hold":return patrol.pinch>=.24
+        "caught":return life.timer>.0 and life.recovery=="caught"
+        "support":return patrol.team.size()>1
+        "clear":return life.stars==0
+        "home":return life.stars==0 and life.timer<=.0 and patrol.team.is_empty() and patrol.pool.all(func(a):return not a.returning and a.body.position.distance_to(a.home)<.16)
+    return false
+
+func monitor(patrol,row:Dictionary):
+    var first=patrol.team[0] if patrol.team else null
+    var last=patrol.team[-1] if patrol.team else null
+    row.merge({"duty":patrol.on_duty(),"pool":patrol.pool.size(),"issued":patrol.issued,
+        "returning":patrol.pool.filter(func(a):return a.returning).size(),
+        "at_base":patrol.pool.filter(func(a):return a.body.position.distance_to(a.home)<.16 and not a.returning and not patrol.team.has(a)).size(),
+        "patrol_time":patrol.patrol_time,"en_route":patrol.search.en_route,"dispatch_in":patrol.dispatch_in,
+        "departures":patrol.departures.duplicate(true),"dispatch_count":patrol.departures.size(),
+        "depart_error":.0,"gate":first.gate if first else false,"patrol_step":patrol.max_step,
+        "arrived":first.arrived if first else false,"forced_off":first.forced_off if first else false,
+        "stuck":first.stuck if first else .0,"remaining":first.to_go if first else .0,
+        "patrol_z":last.body.position.z if last else .0,"patrol_x":last.body.position.x if last else .0,
+        "officer_id":last.id if last else -1,
+        "clue_z":patrol.search.clue.z if patrol.search.clue.is_finite() else .0,
+        "breaks":patrol.contact_breaks,"grace":patrol.cooldown,"contact_time":patrol.contact_time,
+        "pool_pos":patrol.pool.map(func(a):return [a.body.position.x,a.body.position.z,a.on_bike,a.returning]),
+        "sec_since_departure":patrol.patrol_time-patrol.departures[-1][1] if patrol.active and patrol.departures else .0})
+    if first and not first.on_bike:
+        row.radio_ready=patrol.pulse.ready_for_shot(patrol,first)
+        row.radio_delay=first.cooldown
+        var ray_from=first.person.shoulder(false)
+        var ray_to=p.position+Vector3.UP*1.09
+        var hit=world.armory.ray(ray_from,ray_to)
+        row.obstacle=str(hit.collider.name) if hit else ""
+        row.passers=world.people.live.filter(func(actor):return actor.actor and not actor.claimed and patrol.pulse.between(actor.actor.position,ray_from,ray_to)).size()
+    for record in patrol.departures:
+        var home=patrol.pool[record[0]].home
+        row.depart_error=maxf(row.depart_error,Vector2(home.x-record[2],home.z-record[3]).length())
+
 func patrol_motion(sample:Dictionary):
     var signals=0
     for a in world.life.patrol.team:
@@ -208,6 +258,14 @@ func run(root,path):
         if item.has("key"):
             key(item.key,true)
             key(item.key,false)
+        if item.has("observe_unit"):
+            var id=int(item.observe_unit)
+            var who=world.life.patrol.pool[id]
+            var pt=who.person.rig.global_transform*who.person.rig.get_bone_global_pose(2).origin
+            var look=pt-world.camera.global_position
+            p.view_yaw=atan2(look.x,look.z)
+            p.view_pitch=asin(look.normalized().y)
+            p.since_look=-15.
         if item.has("look"):
             var delta=Blocks.position3(item.look)-p.global_position-Vector3.UP*1.39
             p.view_yaw=atan2(delta.x,delta.z)
@@ -234,9 +292,16 @@ func run(root,path):
         var watch=item.get("patrol",false)
         var motion={"left_step":.0,"right_step":.0,"max_signals":0}
         if not watch:patrol_wrists.clear()
+        var event=item.get("until_patrol","")
+        var reached_event=event==""
+        var waited=0
         for i in int(item.get("ticks",36)):
             await get_tree().physics_frame
+            waited+=1
             if watch:patrol_motion(motion)
+            if event!="" and patrol_event(event):
+                reached_event=true
+                break
         if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
         var fps=(Engine.get_frames_drawn()-frames)*1000./maxi(1,Time.get_ticks_msec()-ms)
         var row={"id":item.get("id",""),"stopping":p.stopping,"pos":[p.position.x,p.position.y,p.position.z],"mode":p.mode,"speed":p.ground_speed,"move":start.distance_to(p.position),"yaw":rad_to_deg(p.heading),"game_fps":fps,"ground":p.is_on_floor(),"photo":p.photo,"ok":true}
@@ -349,6 +414,9 @@ func run(root,path):
         row.searching=search.searching()
         row.clue_x=search.clue.x if search.clue.is_finite() else .0
         row.alert_left=life.hold
+        row.alert_score=life.heat.score
+        row.serious_reports=life.heat.serious
+        row.highest_alert=album.peak_wanted
         row.hands_up=search.hands_up
         row.voluntary=album.cooperated
         var skeleton=p.figure.rig
@@ -358,7 +426,12 @@ func run(root,path):
         row.merge(world.furniture.inspect())
         row.merge({"dents":car.bent_panels if car else 0,"lamps_out":car.lamps_out.size() if car else 0,
             "crumple":car.crumple if car else .0,"unique_skin":car!=null and not p.school.active and car.body.mesh!=car.Shapes.get_model(car.source)})
+        if event!="":
+            row.event_reached=reached_event
+            row.waited=waited
+            if not reached_event:row.ok=false
         if watch:
+            monitor(life.patrol,row)
             row.merge(motion)
             row.unit=life.patrol.team.map(func(a):return [a.body.position.x,a.body.position.y,a.body.position.z,a.jogging])
             var escort=life.patrol.escort
@@ -383,7 +456,7 @@ func run(root,path):
                 if not row.has(k):row.ok=false
                 elif expected is Array:row.ok=row.ok and row[k]>=expected[0] and row[k]<=expected[1]
                 else:row.ok=row.ok and row[k]==expected
-            if not row.ok:failures+=1
+        if not row.ok:failures+=1
         if item.has("path") and DisplayServer.get_name()!="headless":
             var saved=get_viewport().get_texture().get_image().save_png(item.path)
             if saved!=OK:push_error("Couldn't save test image "+item.path)

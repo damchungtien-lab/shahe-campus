@@ -24,6 +24,11 @@ var look:=0.
 var expression:="walk"
 var ride_phase:=0.
 var seat_mix:=1.
+# A step-through scooter lets the trailing foot cross the board in front
+# of the saddle. The offset is the measured displacement from the bike.
+var scooter_exit:=.0
+var scooter_shift:=.0
+var scooter_side:=1.
 var fold:=0.
 var wheel_turn:=0.
 var bent:=false
@@ -207,9 +212,11 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
         lean=.003*sin(elapsed*3.1)
         twist=-wheel_turn*.066
     elif scooting:
-        hip=Vector3(0.,.956,-.244)
-        pitch=.27
-        lean=.011*breath
+        var lift_body=smoothstep(.08,.83,scooter_exit)
+        hip=Vector3(0.,.956,-.244).lerp(hip,lift_body)
+        hip.y+=.038*sin(scooter_exit*PI)
+        pitch=lerpf(.27,.036,lift_body)
+        lean=.011*breath-.105*scooter_side*sin(scooter_exit*PI)
     elif cycling:
         hip=Vector3(.012*sin(pedal),.961+.012*sin(pedal*2.),-.24)
         twist=.036*sin(pedal)
@@ -263,8 +270,15 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
             standing=Vector3(.135*side,.093,.067*side).lerp(Vector3(side*.13,.297,.399),lift_foot)
             sole=Quaternion(Vector3.RIGHT,-.18*seat_mix)
         elif scooting:
-            standing=Vector3(.137*side,.426,.057)
-            sole=Quaternion(Vector3.RIGHT,.015)
+            var first=side*scooter_side>.0
+            var reach_floor=smoothstep(.02,.47,scooter_exit) if first else smoothstep(.44,.95,scooter_exit)
+            var shift=smoothstep(.0,.66,scooter_exit) if first else smoothstep(.34,.98,scooter_exit)
+            var target_x=.686*scooter_side+.127*side
+            var foot_x=lerpf(.137*side,target_x,shift)-scooter_shift
+            foot_x=lerpf(foot_x,side*.121,smoothstep(.69,1.,scooter_exit))
+            var shoe_height=lerpf(.426,standing.y,reach_floor)+(.065 if first else .096)*sin(reach_floor*PI)
+            standing=Vector3(foot_x,shoe_height,lerpf(.057,standing.z,reach_floor)+.096*sin(reach_floor*PI))
+            sole=Quaternion(Vector3.RIGHT,.015+.17*sin(reach_floor*PI))
         elif cycling:
             standing=Vector3(.157*side,.393+.172*sin(step),.046+.172*cos(step))
             sole=Quaternion(Vector3.RIGHT,.088*sin(step))
@@ -289,7 +303,8 @@ func animate(dt:float, velocity:float,action:String="walk",pedal:float=0.0):
             goal=Vector3(side*.278,1.013,.14).lerp(goal,seat_mix)
             hint=Vector3(side*.51,-1.,-.32)
         elif scooting:
-            goal=Vector3(.29*side,1.083,.235)
+            var release=smoothstep(.25,.87,scooter_exit) if side*scooter_side>.0 else smoothstep(.08,.69,scooter_exit)
+            goal=Vector3(.29*side-scooter_shift,1.083,.235).lerp(goal,release)
             hint=Vector3(side*.48,-1.,-.47)
         elif cycling:
             goal=Vector3(.269*side,1.13,.425)

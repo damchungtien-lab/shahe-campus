@@ -1,146 +1,20 @@
 [
- {
-  "ticks": 80
- },
- {
-  "street": {
-   "driver": 0
-  },
-  "ticks": 12,
-  "expect": {
-   "available": "driver"
-  }
- },
- {
-  "key": "F",
-  "ticks": 297,
-  "id": "afterGrab0",
-  "expect": {
-   "mode": 2,
-   "wanted": [
-    2,
-    5
-   ]
-  }
- },
- {
-  "key": "F",
-  "ticks": 32,
-  "expect": {
-   "mode": 0
-  }
- },
- {
-  "street": {
-   "driver": 3
-  },
-  "ticks": 12,
-  "expect": {
-   "available": "driver"
-  }
- },
- {
-  "key": "F",
-  "ticks": 297,
-  "id": "afterGrab1",
-  "expect": {
-   "mode": 2,
-   "wanted": [
-    4,
-    5
-   ]
-  }
- },
- {
-  "key": "F",
-  "ticks": 32,
-  "expect": {
-   "mode": 0
-  }
- },
- {
-  "street": {
-   "driver": 8
-  },
-  "ticks": 12,
-  "expect": {
-   "available": "driver"
-  }
- },
- {
-  "key": "F",
-  "ticks": 297,
-  "id": "afterGrab2",
-  "expect": {
-   "mode": 2,
-   "wanted": [
-    5,
-    5
-   ]
-  }
- },
- {
-  "key": "F",
-  "ticks": 32,
-  "expect": {
-   "mode": 0
-  }
- },
- {
-  "key": "F5",
-  "ticks": 42,
-  "id": "highAlert",
-  "expect": {
-   "wanted": 5,
-   "saved": true
-  }
- },
- {
-  "ticks": 123,
-  "id": "highApproach",
-  "patrol": true,
-  "expect": {
-   "max_signals": 1,
-   "stop_starts": 1,
-   "pressure": [0.55, 1]
-  }
- },
- {
-  "ticks": 28,
-  "id": "highOfficer",
-  "patrol": true,
-  "expect": {
-   "max_signals": 1,
-   "stop_starts": 1,
-   "sleeve_gap": [-0.035, 0.035]
-  }
- },
- {
-  "ticks": 59,
-  "id": "highRoad",
-  "patrol": true,
-  "expect": {
-   "max_signals": [
-    0,
-    1
-   ]
-  }
- },
- {
-  "ticks": 60,
-  "id": "highArrest",
-  "patrol": true
- },
- {
-  "ticks": 147,
-  "id": "highDone",
-  "patrol": true
- },
- {
-  "ticks": 124,
-  "expect": {
-   "arrests": 1,
-   "wanted": 0
-  }
- }
+ {"ticks":80,"id":"stage_0"},
+ {"street":{"driver":0},"ticks":12,"expect":{"available":"driver"},"id":"stage_1"},
+ {"key":"F","ticks":297,"id":"afterGrab0","expect":{"mode":2,"wanted":2,"serious_reports":1}},
+ {"key":"F","ticks":32,"expect":{"mode":0},"id":"stage_3"},
+ {"street":{"driver":3},"ticks":12,"expect":{"available":"driver"},"id":"stage_4"},
+ {"key":"F","ticks":297,"id":"afterGrab1","expect":{"mode":2,"wanted":2,"serious_reports":2}},
+ {"key":"F","ticks":32,"expect":{"mode":0},"id":"stage_6"},
+ {"street":{"driver":8},"ticks":12,"expect":{"available":"driver"},"id":"stage_7"},
+ {"key":"F","ticks":297,"id":"afterGrab2","expect":{"mode":2,"wanted":3,"serious_reports":3}},
+ {"key":"F","ticks":32,"expect":{"mode":0},"id":"stage_9"},
+ {"key":"F5","ticks":42,"id":"highAlert","expect":{"wanted":3,"saved":true,"highest_alert":3}},
+ {"id":"support","ticks":1100,"patrol":true,"until_patrol":"support","expect":{"issued":2,"patrol_z":[502.8,503.3],"depart_error":[0,0.08],"pressure":0}},
+ {"id":"signal","ticks":9700,"patrol":true,"until_patrol":"signal","expect":{"max_signals":1,"stop_starts":1,"arrests":0}},
+ {"id":"highApproach","ticks":174,"patrol":true,"expect":{"max_signals":1,"stop_starts":1,"pressure":[0.55,0.66],"arrests":0}},
+ {"id":"highOfficer","ticks":28,"patrol":true,"expect":{"max_signals":1,"stop_starts":1,"sleeve_gap":[-0.035,0.035]}},
+ {"id":"highRoad","ticks":37,"patrol":true,"expect":{"max_signals":[0,1],"arrests":0}},
+ {"id":"caught","ticks":174,"patrol":true,"until_patrol":"caught","expect":{"arrests":1,"wanted":0,"patrol_step":[0.1,0.27]}},
+ {"id":"highDone","ticks":254,"patrol":true,"expect":{"arrests":1,"wanted":0,"at_base":4}}
 ]

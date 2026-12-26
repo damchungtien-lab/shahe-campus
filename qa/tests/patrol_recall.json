@@ -1,0 +1,11 @@
+[
+ {"id":"case_0","pos":[41,0.18,288.02],"heading":180,"pitch":-18,"ticks":45,"expect":{"action":"locker"}},
+ {"id":"open_0","key":"E","ticks":35,"expect":{"equipped":5,"equipped_mesh":true}},
+ {"id":"view","key":"V","pitch":-12,"ticks":24},
+ {"id":"shot","click":[802,455],"ticks":6,"expect":{"wanted":1,"rounds_fired":1}},
+ {"id":"dispatch","ticks":244,"patrol":true,"until_patrol":"dispatch","expect":{"at_base":3,"distance":[213,218]}},
+ {"id":"leave","ticks":320,"patrol":true,"keys":["Shift","W"],"yaw":90,"expect":{"searching":true,"sighted":false,"pressure":0,"clue_x":[40.9,41.1],"move":[24,36]}},
+ {"id":"lose","ticks":218,"patrol":true,"keys":[],"expect":{"wanted":1,"arrests":0}},
+ {"id":"clear","ticks":1120,"patrol":true,"until_patrol":"clear","expect":{"wanted":0,"wardens":0,"returning":1,"arrests":0,"at_base":3}},
+ {"id":"home","ticks":2500,"patrol":true,"until_patrol":"home","expect":{"wanted":0,"at_base":4,"arrests":0,"patrol_step":[0.11,0.27],"dispatch_count":1}}
+]

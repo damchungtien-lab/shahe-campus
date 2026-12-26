@@ -6,7 +6,10 @@ var world
 var hero
 var spacing=preload("res://scripts/personal_space.gd").new()
 var patrol=preload("res://scripts/patrol.gd").new()
-var stars:=0
+var heat=preload("res://scripts/wanted_level.gd").new()
+var stars:int:
+    get:return heat.level
+    set(value):heat.reset(value)
 var hp:=100.
 var hold:=.0
 var last_reason:=""
@@ -14,6 +17,7 @@ var last_cause:=""
 var timer:=.0
 var flash:=.0
 var notice_time:=.0
+var alert_beep:=.0
 var stun:=.0
 var immunity:=.0
 var car_interval:=.0
@@ -59,7 +63,7 @@ func begin():
     patrol.pulse.begin()
     var s=world.journey.state
     hp=clampf(s.health,1.,100.)
-    stars=clampi(int(s.wanted),0,5)
+    heat.restore(int(s.wanted),s.get("alert_history",{}))
     hold=clampf(s.alert_timer,.1,alert_duration()) if stars else .0
     if stars:patrol.search.restore(s,hero.global_position)
     voluntary=false
@@ -92,26 +96,33 @@ func sync():
     s.health=hp
     s.wanted=stars
     s.alert_timer=hold
+    s.dispatch_pending=stars>0 and patrol.search.en_route
     var report=patrol.search.clue
     s.last_report=[report.x,report.y,report.z] if stars and report.is_finite() else []
 
 func alert_duration()->float:
-    return 19.+3.*stars
+    return 12.+2.*stars
 
 func incident(points:int,why:String):
     if points==0 or timer>.0 or world.course.running or not world.journey.active:return
     var prev=stars
-    stars=clampi(stars+points,0,5)
-    last_reason=why
-    notice_time=3.4
+    var fresh=true
+    if points<0:
+        if stars<=0:return
+        heat.reset(maxi(0,prev+points))
+    else:fresh=heat.record(points)
+    if fresh:
+        last_reason=why
+        notice_time=3.4
     hold=alert_duration() if stars>0 else .0
-    if prev<=0:patrol.reset()
-    if points>0:patrol.search.report(hero.global_position)
+    if points>0:patrol.request(prev)
+    elif stars>0:hold=minf(hold,4.25)
     if stars>prev:
-        world.sound.emit("alert",.142,.94+.035*stars)
+        if prev==0 or alert_beep<=.0:world.sound.emit("alert",.142,.94+.035*stars)
+        alert_beep=.38
         world.journey.state.peak_wanted=maxi(int(world.journey.state.peak_wanted),stars)
     if stars<=0:
-        patrol.reset()
+        patrol.close_case()
         world.announce("通缉已解除")
     sync()
     world.journey.pending_save=.54
@@ -432,6 +443,8 @@ func _physics_process(dt):
         return
     step+=1
     clock+=dt
+    alert_beep=maxf(.0,alert_beep-dt)
+    heat.tick(dt)
     immunity=maxf(.0,immunity-dt)
     clear_time=maxf(.0,clear_time-dt)
     car_interval=maxf(.0,car_interval-dt)

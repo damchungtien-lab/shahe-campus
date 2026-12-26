@@ -161,7 +161,7 @@ func interact():
     if command=="loose":
         world.armory.loot.collect([candidate])
         return
-    if world.armory.active>=0:world.armory.holster()
+    if command!="" and world.armory.active>=0:world.armory.holster()
     match command:
         "flight_lesson":hero.school.start()
         "assist":world.life.response.begin(world,candidate)

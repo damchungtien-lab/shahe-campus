@@ -1,83 +1,12 @@
 [
- {
-  "ticks": 85,
-  "id": "hpIntro"
- },
- {
-  "street": {
-   "driver": 0
-  },
-  "ticks": 18,
-  "id": "reachForCar",
-  "expect": {
-   "available": "driver"
-  }
- },
- {
-  "key": "F",
-  "ticks": 284,
-  "id": "hotStart",
-  "expect": {
-   "wanted": 2,
-   "mode": 2
-  }
- },
- {
-  "key": "F",
-  "ticks": 59,
-  "id": "fleeFoot",
-  "expect": {
-   "mode": 0
-  }
- },
- {
-  "ticks": 116,
-  "patrol": true,
-  "id": "patrol0"
- },
- {
-  "ticks": 88,
-  "patrol": true,
-  "id": "patrol1",
-  "expect": {
-   "max_signals": 1
-  }
- },
- {
-  "ticks": 84,
-  "patrol": true,
-  "id": "patrol2",
-  "expect": {
-   "max_signals": 1,
-   "stop_starts": 1,
-   "planted": true
-  }
- },
- {
-  "ticks": 62,
-  "patrol": true,
-  "id": "patrol3",
-  "expect": {
-   "max_signals": 1
-  }
- },
- {
-  "ticks": 101,
-  "patrol": true,
-  "id": "patrol4"
- },
- {
-  "ticks": 211,
-  "patrol": true,
-  "id": "patrol5",
-  "expect": {
-   "wanted": 0,
-   "arrests": 1,
-   "mode": 0
-  }
- },
- {
-  "ticks": 88,
-  "id": "patrol6"
- }
+ {"ticks":85,"id":"hpIntro"},
+ {"street":{"driver":0},"ticks":18,"id":"reachForCar","expect":{"available":"driver"}},
+ {"key":"F","ticks":284,"id":"hotStart","expect":{"wanted":2,"mode":2}},
+ {"key":"F","ticks":59,"id":"fleeFoot","expect":{"mode":0}},
+ {"id":"dispatch","ticks":290,"patrol":true,"until_patrol":"dispatch","expect":{"runners":1,"wanted":2,"at_base":3,"pressure":0}},
+ {"id":"signal","ticks":9900,"patrol":true,"until_patrol":"signal","expect":{"stop_signals":1,"arrests":0,"patrol_step":[0.1,0.27]}},
+ {"id":"patrol1","ticks":76,"patrol":true,"expect":{"max_signals":1,"planted":true,"stop_starts":1}},
+ {"id":"patrol2","ticks":90,"patrol":true,"expect":{"max_signals":1,"planted":true,"arrests":0}},
+ {"id":"caught","ticks":155,"patrol":true,"until_patrol":"caught","expect":{"max_signals":1,"arrests":1,"wanted":0,"mode":0}},
+ {"id":"free","ticks":250,"patrol":true,"expect":{"arrests":1,"at_base":4,"pressure":0}}
 ]

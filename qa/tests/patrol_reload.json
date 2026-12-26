@@ -1,4 +1,5 @@
 [
- {"id": "remember", "ticks": 35, "expect": {"wanted": 1, "alert_left": [19.1, 21.6], "clue_x": [40.9, 41.1], "foot_x": [-3.5, -1.8]}},
- {"id": "patrolAtClue", "ticks": 129, "patrol": true, "expect": {"sighted": false, "searching": true, "wardens": 1, "distance": [32, 80], "wanted": 1, "pressure": 0, "alert_left": [16.0, 19.9]}}
+ {"id":"remember","ticks":35,"patrol":true,"expect":{"wanted":1,"alert_left":[11.8,13.4],"clue_x":[30.9,31.1],"foot_x":[-3.5,-1.8],"wardens":0}},
+ {"id":"dispatch","ticks":241,"patrol":true,"until_patrol":"dispatch","expect":{"sighted":false,"searching":true,"wardens":1,"distance":[228,252],"wanted":1,"pressure":0,"alert_left":[9,10.7],"patrol_z":[503,503.3]}},
+ {"id":"clear","ticks":850,"patrol":true,"until_patrol":"clear","expect":{"wanted":0,"arrests":0,"returning":1}}
 ]
